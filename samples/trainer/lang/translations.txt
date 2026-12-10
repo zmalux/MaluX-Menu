@@ -1096,7 +1096,6 @@ zMaluX VI is running: press %s, or RB + D-pad left on a controller.|zMaluX VI es
 Theme|Thème|Tema|Tema|主题|المظهر
 Default|Par défaut|Predeterminado|Padrão|默认|الافتراضي
 Pride|Pride|Pride|Pride|Pride|Pride
-Pride: a white and purple menu, with the cat on top.|Pride : un menu blanc et violet, avec le chat au-dessus.|Pride: un menú blanco y morado, con el gato encima.|Pride: um menu branco e roxo, com o gato em cima.|Pride：白紫配色的菜单，上方有猫咪。|Pride: قائمة بيضاء وبنفسجية، مع القطة في الأعلى.
 Take preview pictures|Prendre les photos d'aperçu|Tomar fotos de vista previa|Tirar fotos da prévia|拍摄预览图片|التقاط صور المعاينة
 On: a new vehicle, outfit or weapon gets its picture for the window beside the menu (the screen cuts to it for half a second).|Activé : un nouveau véhicule, une tenue ou une arme reçoit sa photo pour la fenêtre à côté du menu (l'écran s'y coupe une demi-seconde).|Activado: un vehículo, atuendo o arma nuevo recibe su foto para la ventana junto al menú (la pantalla corta a él medio segundo).|Ligado: um veículo, roupa ou arma nova ganha a foto da janelinha ao lado do menu (a tela corta para ele por meio segundo).|开启：新的载具、服装或武器会拍一张照片，显示在菜单旁的小窗口中（画面会切过去半秒）。|تشغيل: تحصل المركبة أو الزي أو السلاح الجديد على صورة للنافذة بجانب القائمة (تنتقل الشاشة إليه لنصف ثانية).
 Take pictures of all outfits|Photographier toutes les tenues|Fotografiar todos los atuendos|Tirar fotos de todas as roupas|为所有服装拍照|تصوير كل الأزياء
@@ -1259,3 +1258,5 @@ Wind speed|Vitesse du vent|Velocidad del viento|Velocidade do vento|风速|سر�
 Bone|Os|Hueso|Osso|骨头|عظمة
 Pride|Pride|Pride|Pride|Pride|Pride
 Loading: becoming %s|Chargement : transformation en %s|Cargando: convirtiéndote en %s|Carregando: virando %s|加载中：变成 %s|جارٍ التحميل: التحول إلى %s
+Pride: white and purple, with the cat on top. Bone: cream, chocolate and orange, with floating bones.|Pride : blanc et violet, avec le chat au-dessus. Os : crème, chocolat et orange, avec des os qui flottent.|Pride: blanco y morado, con el gato encima. Hueso: crema, chocolate y naranja, con huesos flotando.|Pride: branco e roxo, com o gato em cima. Osso: creme, chocolate e laranja, com ossos flutuando.|Pride：白色和紫色，上方有猫咪。骨头：奶油色、巧克力色和橙色，有漂浮的骨头。|Pride: أبيض وبنفسجي، مع القطة في الأعلى. عظمة: كريمي وشوكولاتة وبرتقالي، مع عظام طافية.
+MAIN MENU|MENU PRINCIPAL|MENÚ PRINCIPAL|MENU PRINCIPAL|主菜单|القائمة الرئيسية

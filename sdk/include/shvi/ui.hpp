@@ -1537,7 +1537,7 @@ public:
         std::string count = std::to_string(k) + " / " + std::to_string(total);
         float countW = TextWidth(count, st.subScale, st.font, st);
         text(count, xr, mid(y, st.subHeight, st.subScale), st.subScale, st.font, st.counterText, Align::Right);
-        std::string where = stack_.size() > 1 || st.rootCaption.empty() ? Breadcrumb() : st.rootCaption;
+        std::string where = stack_.size() > 1 || st.rootCaption.empty() ? Breadcrumb() : Tr(st.rootCaption);
         if (banner)
             for (char& c : where)
                 if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
@@ -1836,7 +1836,7 @@ public:
             }
             if (b + 1 < static_cast<int>(tabs.size())) text(">", tx + 0.002f, mid(bodyTop, st.subHeight, st.subScale), st.subScale, st.boldFont, st.textDim, Align::Left);
         } else {
-            std::string where = stack_.size() > 1 || st.rootCaption.empty() ? Breadcrumb() : st.rootCaption;
+            std::string where = stack_.size() > 1 || st.rootCaption.empty() ? Breadcrumb() : Tr(st.rootCaption);
             text(FitText(where, w - 3 * st.padX - countW, st.subScale, st.boldFont, st), x + st.padX,
                  mid(bodyTop, st.subHeight, st.subScale), st.subScale, st.boldFont, st.subText, Align::Left);
         }
@@ -1876,9 +1876,14 @@ public:
                 const float th = st.itemHeight * 0.50f, tw = th * (st.buttonBar ? 2.5f : 1.9f) * ax, kh = th * 0.74f, kw = kh * ax;
                 const bool on = it.flag && *it.flag;
                 const float tx = right - tw, tyy = ry + (st.itemHeight - th) * 0.5f;
+                // dark text means a light panel: there a white "off" track vanished (2026-12-10), so it takes the
+                // text colour, faint, with a visible edge
+                const bool lightPanel = st.text.r < 128 && !sel;
                 if (on) box(tx, tyy, tw, th, st.ocean, st.ocean2, rect::Horizontal, th * 0.5f);
+                else if (lightPanel) box(tx, tyy, tw, th, Color{st.text.r, st.text.g, st.text.b, 46}, {}, rect::Solid, th * 0.5f);
                 else box(tx, tyy, tw, th, Color{255, 255, 255, 38}, {}, rect::Solid, th * 0.5f);
-                box(tx, tyy, tw, th, Color{255, 255, 255, static_cast<std::uint8_t>(on ? 110 : 70)}, Color{255, 255, 255, 20}, rect::Outline, th * 0.5f);
+                if (lightPanel && !on) box(tx, tyy, tw, th, Color{st.text.r, st.text.g, st.text.b, 120}, Color{st.text.r, st.text.g, st.text.b, 60}, rect::Outline, th * 0.5f);
+                else box(tx, tyy, tw, th, Color{255, 255, 255, static_cast<std::uint8_t>(on ? 110 : 70)}, Color{255, 255, 255, 20}, rect::Outline, th * 0.5f);
                 const float pad = (th - kh) * 0.5f;
                 const float kx = on ? tx + tw - kw - pad * ax : tx + pad * ax;
                 box(kx, tyy + pad, kw, kh, st.knob, Color{220, 220, 230, 255}, rect::Vertical, kh * 0.5f);
@@ -1886,7 +1891,8 @@ public:
                     const float ls = st.tagScale * 0.95f;
                     const float lx = on ? tx + (tw - kw - pad * ax) * 0.5f : kx + kw + (tx + tw - kx - kw) * 0.5f;
                     text(on ? Tr("ON") : Tr("OFF"), lx, mid(tyy, th, ls), ls, st.boldFont,
-                         on ? Color{255, 255, 255, 255} : Color{255, 255, 255, 170}, Align::Center);
+                         on ? Color{255, 255, 255, 255} : lightPanel ? Color{st.text.r, st.text.g, st.text.b, 200} : Color{255, 255, 255, 170},
+                         Align::Center);
                 }
                 right = tx - st.padX;
             } else {

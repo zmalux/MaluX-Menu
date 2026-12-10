@@ -4096,7 +4096,7 @@ public:
         set.Float("Menu size", &settings.menuSize, kMenuSizeMin, kMenuSizeMax, 0.1f, 1, [this] { SaveSettings(); })
             .Hint("0.6 to 1.6 times the normal size. Kept for the next sessions.")
             .Choice("Theme", &settings.theme, {"Default", "Pride", "Bone"}, [this] { SaveSettings(); ++carsVersion_; })
-            .Hint("Pride: a white and purple menu, with the cat on top.")
+            .Hint("Pride: white and purple, with the cat on top. Bone: cream, chocolate and orange, with floating bones.")
             .Choice("Keyboard while the menu is open", &settings.keyboard,
                     {"The game gets every key", "Menu keys stay in the menu", "Whole keyboard stays in the menu"}, [this] { SaveSettings(); })
             .Hint("Menu keys: the numpad, the arrows, Enter and Backspace work the menu, not the game, while it is open.")
