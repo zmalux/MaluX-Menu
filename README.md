@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A free, open-source story-mode trainer (mod menu) for <a href="https://github.com/modpapi/scripthook-vi">ScriptHook VI</a>.</b><br>
-  For an Xbox Series title run on Windows by larp 1.1.8 or newer (tested up to 1.3.0). You supply your own legally obtained copy of the title.
+  For an Xbox Series title run on Windows by larp 1.1.8 or newer (tested up to 1.3.0), VODKA or LarpCity Neo. You supply your own legally obtained copy of the title.
   Keyboard (numpad) and controller. Menu in English, French, Spanish, Portuguese, Chinese and Arabic.
 </p>
 
@@ -61,6 +61,9 @@ result at the bottom left of the screen.
 - **Your own legally obtained copy of the title**, the Xbox Series build 1.0.2.1, run on PC by
   **[larp](https://github.com/larpcity/larp) 1.1.8 or newer** (tested on 1.1.8 to 1.3.0).
   The ready-made `larp.exe` works: no patch, no building.
+  **[VODKA](https://github.com/skuza-oss/vodka)** (`vodka.exe`, tested with v0.4.15) and
+  **[LarpCity Neo](https://github.com/larpcity/larpcity-neo)** (`LarpNeo\bin\larp.exe`) work too: they load mods
+  from a `mods` folder the same way.
 - **A keyboard with a numpad, or a controller.**
 
 Older larp or VIctory: see [Other layers](#other-layers-older-larp-victory).
@@ -69,7 +72,7 @@ Older larp or VIctory: see [Other layers](#other-layers-older-larp-victory).
 
 > [!TIP]
 > **Two clicks.** Download **`Chiev-VI-Setup.exe`** from the [latest release](../../releases/latest), close the
-> game, run it, pick your game folder and your larp folder, press **Install**. Then start larp the way you always
+> game, run it, pick your game folder and your larp, VODKA or LarpNeo folder, press **Install**. Then start larp the way you always
 > do, load your story save and press **F4**.
 
 The installer has the Chiev VI files built in. It downloads nothing and sends nothing anywhere. It checks your
@@ -85,6 +88,8 @@ folder on its own and does the same thing. `Install-Chiev-VI.cmd check` says wha
 
 ```
 <Larp>\mods\shvi_core.dll           (or <Larp>\bin\mods, or %LOCALAPPDATA%\larp\mods)
+<VODKA>\mods\shvi_core.dll          (VODKA: the folder with vodka.exe; it reads no other mods folder)
+<LarpNeo>\mods\shvi_core.dll        (LarpCity Neo: or LarpNeo\bin\mods, or %LOCALAPPDATA%\larp-neo\mods)
 <game>\shvi\shvi_core.dll
 <game>\shvi\plugins\trainer.asi
 <game>\shvi\natives\1794606036.json

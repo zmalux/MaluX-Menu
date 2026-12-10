@@ -6,7 +6,7 @@
 //                                         %LOCALAPPDATA%\larp\mods (the first file of a name wins), so a copy already
 //                                         in one of the others is replaced by the new one too.
 // It goes online for one thing only, when the user presses "Check for updates": it asks GitHub for the latest
-// release of Lechefdev/chiev-vi and, if that is newer and the user says yes, downloads its Chiev-VI-Setup.exe,
+// release of zmalux/chiev-vi and, if that is newer and the user says yes, downloads its Chiev-VI-Setup.exe,
 // checks the SHA-256 published with the release, puts it in place of this program and starts it. Nothing about
 // the PC is sent, and nothing runs in the background. The menu and the core in the game never go online.
 //
@@ -224,26 +224,86 @@ std::wstring ErrorText(DWORD e) {
     return s;
 }
 
-// ------------------------------------------------------------------ larp
-// larp.exe from what the user picked: the exe itself, or a folder holding it (the release's Larp\ -> bin\larp.exe,
-// a source build -> target\release\larp.exe).
+// ------------------------------------------------------------------ larp and the layers built on it
+// Three layers run the title and load Chiev VI's core from a mods folder, the same way (every .dll in the folder is
+// loaded before the title is mapped as larp-image-<hash>.dll):
+//   larp (larpcity/larp) 1.1.8+   larp.exe; mods in <root>\mods, <exe dir>\mods, %LOCALAPPDATA%\larp\mods
+//   VODKA (skuza-oss/vodka)       vodka.exe, started by vodka-launcher.exe; mods in <exe dir>\mods only (and
+//                                 LARP_MODS_DIR, which its launcher clears)
+//   LarpCity Neo (larpcity-neo)   LarpNeo\bin\larp.exe, started by LarpNeo\LarpNeo.exe; mods in <root>\mods,
+//                                 <exe dir>\mods, %LOCALAPPDATA%\larp-neo\mods
+enum class HostKind { Larp, Vodka, Neo };
+const wchar_t* HostName(HostKind k) {
+    return k == HostKind::Vodka ? L"VODKA" : k == HostKind::Neo ? L"LarpCity Neo" : L"larp";
+}
+// A wide (UTF-16) copy of an ASCII string, to find wide literals in an exe (C++ hosts keep L"..." strings).
+std::string WideBytes(const char* s) {
+    std::string w;
+    for (; *s; ++s) { w += *s; w += '\0'; }
+    return w;
+}
+bool HasText(const std::string& bytes, const char* s) {
+    return bytes.find(s) != std::string::npos || bytes.find(WideBytes(s)) != std::string::npos;
+}
+// The layer's exe from what the user picked: the exe itself (a launcher is taken to the exe it starts), or a folder
+// holding it: larp's release Larp\ -> bin\larp.exe, a source build -> target\release\larp.exe, VODKA's folder ->
+// vodka.exe, LarpCity Neo's LarpNeo\ -> bin\larp.exe.
 std::wstring ResolveLarp(const std::wstring& picked) {
-    const std::wstring p = CleanDir(picked);
+    std::wstring p = CleanDir(picked);
     if (p.empty()) return {};
-    if (IsFile(p)) return EndsWith(p, L".exe") ? p : std::wstring();
-    for (const wchar_t* rel : {L"larp.exe", L"bin\\larp.exe", L"target\\release\\larp.exe", L"release\\larp.exe", L"Larp\\bin\\larp.exe",
-                               L"larp\\target\\release\\larp.exe"})
+    if (IsFile(p)) {
+        if (!EndsWith(p, L".exe")) return {};
+        const std::wstring leaf = Lower(Leaf(p));
+        if (leaf == L"vodka-launcher.exe" && IsFile(Join(Parent(p), L"vodka.exe"))) return Join(Parent(p), L"vodka.exe");
+        if (leaf == L"larpneo.exe" && IsFile(Join(Parent(p), L"bin\\larp.exe"))) return Join(Parent(p), L"bin\\larp.exe");
+        return p;
+    }
+    for (const wchar_t* rel : {L"larp.exe", L"bin\\larp.exe", L"vodka.exe", L"bin\\vodka.exe", L"target\\release\\larp.exe",
+                               L"target\\release\\vodka.exe", L"release\\larp.exe", L"Larp\\bin\\larp.exe", L"LarpNeo\\bin\\larp.exe",
+                               L"larp\\target\\release\\larp.exe", L"vodka-win64\\vodka.exe"})
         if (IsFile(Join(p, rel))) return Join(p, rel);
     return {};
 }
-// larp 1.1.8 and newer have the built-in mods\ loader; the name of its switch-off variable is in the exe.
-enum class LarpKind { Missing, NoLoader, Ok };
-LarpKind CheckLarp(const std::wstring& exe) {
-    if (!IsFile(exe)) return LarpKind::Missing;
-    std::string bytes;
-    if (!ReadAll(exe, bytes, 1ll << 30)) return LarpKind::Missing;
-    return bytes.find("LARP_NO_MODS") != std::string::npos ? LarpKind::Ok : LarpKind::NoLoader;
+// Which layer an exe is: VODKA by its name (vodka.exe) or its own variable LARP_MODS_DIR with the VODKA name in it,
+// LarpCity Neo by its own folder names (larp-neo, LarpNeo) in the exe, else larp.
+HostKind HostOfBytes(const std::wstring& exe, const std::string& bytes) {
+    const std::wstring leaf = Lower(Leaf(exe));
+    if (leaf.rfind(L"vodka", 0) == 0) return HostKind::Vodka;
+    if (HasText(bytes, "LARP_MODS_DIR") && HasText(bytes, "VODKA")) return HostKind::Vodka;
+    if (HasText(bytes, "larp-neo") || HasText(bytes, "LarpCity Neo")) return HostKind::Neo;
+    if (Lower(Leaf(Parent(Parent(exe)))) == L"larpneo") return HostKind::Neo;
+    return HostKind::Larp;
 }
+// larp 1.1.8 and newer (and VODKA and LarpCity Neo) have the built-in mods\ loader; the name of its switch-off
+// variable is in the exe (as a narrow string in the Rust builds, a wide one in Neo's C++).
+enum class LarpKind { Missing, NoLoader, Ok };
+struct LarpInfo {
+    LarpKind state = LarpKind::Missing;
+    HostKind kind = HostKind::Larp;
+};
+LarpInfo InspectLarp(const std::wstring& exe) {
+    // The exe is read once per path and size (the window asks again on every key press in the path box).
+    static std::wstring lastPath;
+    static ULONGLONG lastSize = ~0ull;
+    static LarpInfo last;
+    LarpInfo info;
+    if (!IsFile(exe)) return info;
+    WIN32_FILE_ATTRIBUTE_DATA fa{};
+    ULONGLONG size = 0;
+    if (GetFileAttributesExW(exe.c_str(), GetFileExInfoStandard, &fa))
+        size = (ULONGLONG(fa.nFileSizeHigh) << 32) | fa.nFileSizeLow;
+    if (Lower(exe) == Lower(lastPath) && size == lastSize) return last;
+    std::string bytes;
+    if (!ReadAll(exe, bytes, 1ll << 30)) return info;
+    info.kind = HostOfBytes(exe, bytes);
+    info.state = HasText(bytes, "LARP_NO_MODS") ? LarpKind::Ok : LarpKind::NoLoader;
+    lastPath = exe;
+    lastSize = size;
+    last = info;
+    return info;
+}
+LarpKind CheckLarp(const std::wstring& exe) { return InspectLarp(exe).state; }
+HostKind HostOf(const std::wstring& exe) { return InspectLarp(exe).kind; }
 
 // ------------------------------------------------------------------ what Chiev VI needs from the PC and the game
 // Chiev VI is built with the C++ runtime inside it (no Visual C++ redistributable to install). Its core needs
@@ -343,8 +403,8 @@ bool Resource(int id, const void** data, std::size_t* size) {
 }
 
 // ------------------------------------------------------------------ updates (only when the user asks)
-constexpr wchar_t kLatestUrl[] = L"https://api.github.com/repos/Lechefdev/chiev-vi/releases/latest";
-constexpr char kDownloadPrefix[] = "https://github.com/Lechefdev/chiev-vi/releases/download/";
+constexpr wchar_t kLatestUrl[] = L"https://api.github.com/repos/zmalux/chiev-vi/releases/latest";
+constexpr char kDownloadPrefix[] = "https://github.com/zmalux/chiev-vi/releases/download/";
 constexpr char kSetupAsset[] = "Chiev-VI-Setup.exe";
 
 // An HTTPS GET (redirects followed: GitHub sends downloads on to its file host). The HTTP status, 0 when it failed.
@@ -581,16 +641,26 @@ struct Installer {
         if (k == Kind::Error) ++errors;
         if (sink) sink(k, t, sinkUser);
     }
-    // Every folder this larp reads mods from, in larp's order: <root>\mods, <exe dir>\mods, %LOCALAPPDATA%\larp\mods.
+    // Every folder this layer reads mods from, in its order. larp: <root>\mods, <exe dir>\mods,
+    // %LOCALAPPDATA%\larp\mods. LarpCity Neo: the same with %LOCALAPPDATA%\larp-neo\mods. VODKA: <exe dir>\mods.
     std::vector<std::wstring> ModsFolders(const std::wstring& larpExe) const {
         std::vector<std::wstring> out;
+        const HostKind kind = larpExe.empty() ? HostKind::Larp : HostOf(larpExe);
         if (!larpExe.empty()) {
             const std::wstring bin = Parent(larpExe);
-            if (!Parent(bin).empty()) out.push_back(Join(Parent(bin), L"mods"));
+            if (kind != HostKind::Vodka && !Parent(bin).empty()) out.push_back(Join(Parent(bin), L"mods"));
             out.push_back(Join(bin, L"mods"));
         }
-        out.push_back(sharedMods);
+        if (kind == HostKind::Neo) out.push_back(Join(localAppData, L"larp-neo\\mods"));
+        else if (kind == HostKind::Larp) out.push_back(sharedMods);
         return out;
+    }
+    // The folder the core is put in: the one beside the exe; for LarpCity Neo's package (LarpNeo\bin\larp.exe) the
+    // package's own mods folder, the one its launcher opens.
+    std::wstring MainModsFolder(const std::wstring& larpExe) const {
+        const std::wstring bin = Parent(larpExe);
+        if (HostOf(larpExe) == HostKind::Neo && Lower(Leaf(bin)) == L"bin" && !Parent(bin).empty()) return Join(Parent(bin), L"mods");
+        return Join(bin, L"mods");
     }
 
     // Game folders to offer: from the last install, larp's own settings, then two folders deep on every fixed drive.
@@ -630,7 +700,7 @@ struct Installer {
         bool running = false;
         for (BOOL ok = Process32FirstW(snap, &pe); ok && !running; ok = Process32NextW(snap, &pe)) {
             const std::wstring n = Lower(pe.szExeFile);
-            running = n == L"larp.exe" || n == L"game_scarlett_master.exe";
+            running = n == L"larp.exe" || n == L"vodka.exe" || n == L"game_scarlett_master.exe";
         }
         CloseHandle(snap);
         return running;
@@ -685,19 +755,20 @@ struct Installer {
         std::wstring larp = ResolveLarp(larpPicked);
         if (larp.empty()) larp = KnownLarp(game);
         const LarpKind lk = CheckLarp(larp);
-        if (lk == LarpKind::Missing) { Say(Kind::Error, L"no larp.exe picked"); okAll = false; }
+        if (lk == LarpKind::Missing) { Say(Kind::Error, L"no larp.exe / vodka.exe picked"); okAll = false; }
         else if (lk == LarpKind::NoLoader) {
-            Say(Kind::Error, L"this larp.exe has no mods loader: Chiev VI needs larp 1.1.8 or newer (" + larp + L")");
+            Say(Kind::Error, L"this exe has no mods loader: Chiev VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo (" + larp + L")");
             okAll = false;
         } else {
-            Say(Kind::Ok, L"larp: " + larp);
+            const std::wstring host = HostName(HostOf(larp));
+            Say(Kind::Ok, host + L": " + larp);
             bool core = false;
             for (const auto& m : ModsFolders(larp)) {
                 if (!IsFile(Join(m, L"shvi_core.dll"))) continue;
-                Say(core ? Kind::Note : Kind::Ok, L"shvi_core.dll in " + m + (core ? L" (a second copy: larp uses the first one)" : L""));
+                Say(core ? Kind::Note : Kind::Ok, L"shvi_core.dll in " + m + (core ? L" (a second copy: " + host + L" uses the first one)" : L""));
                 core = true;
             }
-            if (!core) { Say(Kind::Error, L"shvi_core.dll is in none of this larp's mods folders: press Install"); okAll = false; }
+            if (!core) { Say(Kind::Error, L"shvi_core.dll is in none of " + host + L"'s mods folders: press Install"); okAll = false; }
             if ((IsFile(Join(Parent(larp), L"plugins\\modmee.asi")) || IsFile(Join(Parent(larp), L"plugins\\lucia_mandy.asi"))) &&
                 IsFile(Join(Parent(larp), L"vise_core.dll")))
                 Say(Kind::Ok, L"Modmee Character Editor: installed (Appearance > Character Editor in the menu)");
@@ -738,7 +809,7 @@ struct Installer {
     bool Install(const std::wstring& game, const std::wstring& larpPicked) {
         errors = 0;
         if (GameRunning() && !force) {
-            Say(Kind::Error, L"The game (larp) is running. Close it first, then press Install again.");
+            Say(Kind::Error, L"The game (larp or VODKA) is running. Close it first, then press Install again.");
             return false;
         }
         if (!IsGameDir(game)) {
@@ -749,21 +820,23 @@ struct Installer {
         const std::wstring larp = ResolveLarp(larpPicked);
         const LarpKind lk = CheckLarp(larp);
         if (lk == LarpKind::Missing) {
-            Say(Kind::Error, L"No larp.exe found in " + (larpPicked.empty() ? std::wstring(L"(nothing picked)") : larpPicked) +
-                                 L". Pick your larp.exe, or your larp folder (the release's Larp folder, or your source build).");
+            Say(Kind::Error, L"No larp.exe or vodka.exe found in " + (larpPicked.empty() ? std::wstring(L"(nothing picked)") : larpPicked) +
+                                 L". Pick larp.exe / vodka.exe, or its folder (larp's Larp folder, the VODKA folder, LarpNeo, or a source build).");
             return false;
         }
         if (lk == LarpKind::NoLoader) {
-            Say(Kind::Error, L"This larp.exe has no mods loader: Chiev VI needs larp 1.1.8 or newer. Update larp, then try again. (" + larp + L")");
+            Say(Kind::Error, L"This exe has no mods loader: Chiev VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo. Update it, then try again. (" +
+                                 larp + L")");
             return false;
         }
+        const std::wstring host = HostName(HostOf(larp));
         if (!Requirements(game)) {
             Say(Kind::Error, L"Nothing was installed: fix the lines marked above first.");
             return false;
         }
         Say(Kind::Head, L"Installing ...");
         Say(Kind::Info, L"game: " + game);
-        Say(Kind::Info, L"larp: " + larp);
+        Say(Kind::Info, host + L": " + larp);
         // 1. The menu, languages, native table and the core's own copy -> <game>\shvi (settings and logs stay).
         const std::wstring dest = Join(game, L"shvi");
         int put = 0;
@@ -780,11 +853,12 @@ struct Installer {
         }
         if (put == static_cast<int>(std::size(kPayload))) Say(Kind::Ok, L"menu and languages -> " + dest);
         if (const DWORD e = WriteText(Join(dest, kLarpFile), larp)) Say(Kind::Note, L"could not note the larp picked: " + ErrorText(e));
-        // 2. The core -> <exe dir>\mods, and over any older copy in larp's other mods folders (the first one found wins).
+        // 2. The core -> the layer's main mods folder, and over any older copy in its other mods folders (the first one
+        //    found wins).
         const void* core = nullptr;
         std::size_t coreSize = 0;
         if (Resource(IDR_SHVI_CORE, &core, &coreSize)) {
-            const std::wstring main = Join(Parent(larp), L"mods");
+            const std::wstring main = MainModsFolder(larp);
             for (const auto& m : ModsFolders(larp)) {
                 const bool isMain = Lower(m) == Lower(main);
                 if (!isMain && !IsFile(Join(m, L"shvi_core.dll"))) continue;
@@ -858,7 +932,7 @@ struct Installer {
     bool Uninstall(const std::wstring& gamePicked, const std::wstring& larpPicked) {
         errors = 0;
         if (GameRunning() && !force) {
-            Say(Kind::Error, L"The game (larp) is running. Close it first, then press Uninstall again.");
+            Say(Kind::Error, L"The game (larp or VODKA) is running. Close it first, then press Uninstall again.");
             return false;
         }
         const std::wstring g = IsGameDir(gamePicked) ? gamePicked : KnownGame();
@@ -1026,10 +1100,10 @@ void UpdateStatus() {
     const std::wstring exe = ResolveLarp(lp);
     const LarpKind lk = CheckLarp(exe);
     g_ui.larpOk = lk == LarpKind::Ok;
-    if (lp.empty()) SetWindowTextW(g_ui.larpStatus, L"Pick your larp.exe, or your larp folder (the release's Larp folder, or your source build).");
-    else if (lk == LarpKind::Missing) SetWindowTextW(g_ui.larpStatus, L"\x2716  No larp.exe there. Pick larp.exe itself, or the folder that has it.");
-    else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  This larp is too old (no mods loader). Chiev VI needs larp 1.1.8 or newer.");
-    else SetWindowTextW(g_ui.larpStatus, (L"\x2714  larp found: " + exe).c_str());
+    if (lp.empty()) SetWindowTextW(g_ui.larpStatus, L"Pick larp.exe or vodka.exe, or its folder (larp's Larp folder, the VODKA folder, LarpNeo, or a source build).");
+    else if (lk == LarpKind::Missing) SetWindowTextW(g_ui.larpStatus, L"\x2716  No larp.exe or vodka.exe there. Pick the exe itself, or the folder that has it.");
+    else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  Too old (no mods loader). Chiev VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo.");
+    else SetWindowTextW(g_ui.larpStatus, (L"\x2714  " + std::wstring(HostName(HostOf(exe))) + L" found: " + exe).c_str());
     EnableWindow(GetDlgItem(g_ui.wnd, IDC_INSTALL), g_ui.gameOk && g_ui.larpOk);
     InvalidateRect(g_ui.status, nullptr, TRUE);
     InvalidateRect(g_ui.larpStatus, nullptr, TRUE);
@@ -1043,7 +1117,7 @@ std::wstring PickPath(bool folder, const wchar_t* title) {
     dlg->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | (folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
     dlg->SetTitle(title);
     if (!folder) {
-        const COMDLG_FILTERSPEC filter[] = {{L"larp.exe", L"larp*.exe"}, {L"Programs (*.exe)", L"*.exe"}};
+        const COMDLG_FILTERSPEC filter[] = {{L"larp.exe, vodka.exe", L"larp*.exe;vodka*.exe;LarpNeo.exe"}, {L"Programs (*.exe)", L"*.exe"}};
         dlg->SetFileTypes(2, filter);
     }
     if (SUCCEEDED(dlg->Show(g_ui.wnd))) {
@@ -1083,7 +1157,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_ui.big = mk(16, FW_BOLD);
         Make(L"STATIC", L"Chiev VI " CHIEV_VERSION_W, 0, 16, 12, 560, 34, -1, 0, g_ui.big);
         Make(L"STATIC",
-             L"Free mod menu for GTA VI story mode, for larp 1.1.8 or newer. Point this installer at your game and at your larp; "
+             L"Free mod menu for GTA VI story mode, for larp 1.1.8+, VODKA or LarpCity Neo. Point this installer at your game and at your larp; "
              L"it puts the menu in the right places. It only goes online when you press Check for updates.",
              0, 16, 50, 568, 36, -1);
         // Step 1: the game.
@@ -1092,9 +1166,9 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         Make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | WS_TABSTOP, 490, 115, 94, 26, IDC_BROWSE);
         g_ui.status = Make(L"STATIC", L"Looking for your game...", SS_PATHELLIPSIS, 16, 146, 568, 18, IDC_STATUS);
         // Step 2: larp.
-        Make(L"STATIC", L"2.  Your larp: pick larp.exe, or your larp folder (release or source build):", 0, 16, 178, 568, 18, -1, 0, g_ui.bold);
+        Make(L"STATIC", L"2.  Your larp, VODKA or LarpCity Neo: pick larp.exe / vodka.exe, or its folder:", 0, 16, 178, 568, 18, -1, 0, g_ui.bold);
         g_ui.larp = Make(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, 16, 198, 356, 24, IDC_LARP, WS_EX_CLIENTEDGE);
-        Make(L"BUTTON", L"Pick larp.exe...", BS_PUSHBUTTON | WS_TABSTOP, 380, 197, 102, 26, IDC_LARPEXE);
+        Make(L"BUTTON", L"Pick the exe...", BS_PUSHBUTTON | WS_TABSTOP, 380, 197, 102, 26, IDC_LARPEXE);
         Make(L"BUTTON", L"Pick folder...", BS_PUSHBUTTON | WS_TABSTOP, 490, 197, 94, 26, IDC_LARPDIR);
         g_ui.larpStatus = Make(L"STATIC", L"", SS_PATHELLIPSIS, 16, 228, 568, 18, IDC_LARPSTATUS);
         // Optional: Modmee Character Editor.
@@ -1109,10 +1183,10 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         Make(L"BUTTON", L"Check", BS_PUSHBUTTON | WS_TABSTOP, 320, 284, 110, 34, IDC_CHECK);
         Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 440, 284, 144, 34, IDC_UPDATE);
         g_ui.log = Make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP, 16, 330, 568, 170, IDC_LOG, WS_EX_CLIENTEDGE);
-        Make(L"STATIC", L"github.com/Lechefdev/chiev-vi  \x00B7  free and open source (GPL-3.0)  \x00B7  story mode only", 0, 16, 514, 460, 18, IDC_LINK);
+        Make(L"STATIC", L"github.com/zmalux/chiev-vi  \x00B7  free and open source (GPL-3.0)  \x00B7  story mode only", 0, 16, 514, 460, 18, IDC_LINK);
         Make(L"BUTTON", L"Close", BS_PUSHBUTTON | WS_TABSTOP, 490, 508, 94, 28, IDC_CLOSE);
         g_ui.ins.sink = &AppendLog;
-        AppendLog(Kind::Info, L"After installing: close this, start larp as usual, load your story save, press F4.", nullptr);
+        AppendLog(Kind::Info, L"After installing: close this, start larp / VODKA / LarpCity Neo as usual, load your story save, press F4.", nullptr);
         AppendLog(Kind::Info, L"Not working? Start the game once, open this installer again and press Check.", nullptr);
         if (g_ui.updated)
             AppendLog(Kind::Ok, L"Updated to Chiev VI " CHIEV_VERSION_W L". Close the game if it runs, then press Install to put this version in it.", nullptr);
@@ -1213,10 +1287,10 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (!p.empty()) SetWindowTextW(g_ui.game, p.c_str());
             UpdateStatus();
         } else if (id == IDC_LARPEXE) {
-            const std::wstring p = PickPath(false, L"Pick your larp.exe");
+            const std::wstring p = PickPath(false, L"Pick your larp.exe or vodka.exe");
             if (!p.empty()) SetWindowTextW(g_ui.larp, p.c_str());
         } else if (id == IDC_LARPDIR) {
-            const std::wstring p = PickPath(true, L"Pick your larp folder (the release's Larp folder, or your larp source build)");
+            const std::wstring p = PickPath(true, L"Pick your larp, VODKA or LarpNeo folder (or your source build)");
             if (!p.empty()) SetWindowTextW(g_ui.larp, p.c_str());
         } else if (id == IDC_INSTALL) {
             SetWindowTextW(g_ui.log, L"");
@@ -1226,7 +1300,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetCursor(old);
             if (ok)
                 MessageBoxW(wnd,
-                            L"Chiev VI is installed!\n\n1. Start larp the way you always do.\n2. Load your story save.\n"
+                            L"Chiev VI is installed!\n\n1. Start larp / VODKA / LarpCity Neo the way you always do.\n2. Load your story save.\n"
                             L"3. Press F4 (controller: RB + D-pad left) for the menu.\n\nNot working? Start the game once, then open "
                             L"this installer again and press Check.",
                             kTitle, MB_OK | MB_ICONINFORMATION);

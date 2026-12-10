@@ -1,6 +1,6 @@
 # Chiev-VI-Setup.exe: the installer for people who have never installed a mod. The core, the menu, the native table
 # and the languages are built into it as resources; see setup.cpp.
-set(CHIEV_VERSION "0.6.8" CACHE STRING "Chiev VI version shown by the installer")
+set(CHIEV_VERSION "0.6.9" CACHE STRING "Chiev VI version shown by the installer")
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(setup_bin ${CMAKE_CURRENT_BINARY_DIR})
@@ -67,7 +67,7 @@ BEGIN
   BEGIN
     BLOCK \"040904b0\"
     BEGIN
-      VALUE \"CompanyName\", \"Chiev VI (open source, github.com/Lechefdev/chiev-vi)\"
+      VALUE \"CompanyName\", \"Chiev VI (open source, github.com/zmalux/chiev-vi)\"
       VALUE \"FileDescription\", \"Chiev VI installer\"
       VALUE \"FileVersion\", \"${CHIEV_VERSION}\"
       VALUE \"ProductName\", \"Chiev VI\"
