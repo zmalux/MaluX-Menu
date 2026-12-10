@@ -921,11 +921,12 @@ void ScriptMain(void*) {
             bg.w = ui::TextWidth(d.text, d.scale, d.font, style) + 2 * padX;
             bg.h = h;
             bg.color = {196, 80, 128, 235};
-            if (pride) {
-                bg.color = style.pillLeft;
-                bg.color2 = style.pillRight;
+            if (pride) {  // 2026-12-10: the theme's banner colours (as the menu's top), its white title text
+                bg.color = style.sunset1;
+                bg.color2 = style.sunset3;
                 bg.gradient = true;
                 bg.vertical = false;
+                d.color = style.title;
             }
             bg.radius = h * 0.5f;
             d.x = bg.x + padX;

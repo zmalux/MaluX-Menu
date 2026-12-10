@@ -908,7 +908,7 @@ public:
         startupShown_ = true;
         std::string keys = "F4 (laptop: Fn+F4)";
         if (settings.menuKey) keys += std::string(" or ") + MenuKeyName(settings.menuKey);
-        startupText_ = shvi::ui::Tr("zMaluX VI is running: press " + keys + ", or RB + D-pad left on a controller.");
+        startupText_ = shvi::ui::Tr("MaluX is running: press " + keys + ", or RB + D-pad left on a controller.");
         startupAt_ = ctx_.nowMs;
         Log("trainer: startup notice shown (" + keys + ")");
     }

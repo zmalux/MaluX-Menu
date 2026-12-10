@@ -1091,7 +1091,7 @@ You have no bodyguards on foot|Tu n'as pas de gardes du corps à pied|No tienes 
 You're yourself again.|Tu es redevenu toi-même.|Vuelves a ser tú.|Você voltou a ser você.|你变回自己了。|عدت إلى نفسك.
 Your ped died: back to your story character.|Ton personnage est mort : retour à ton personnage de l'histoire.|Tu personaje murió: vuelves a tu personaje de la historia.|Seu personagem morreu: de volta ao seu personagem da história.|你的角色死了：回到你的剧情角色。|ماتت شخصيتك: عودة إلى شخصيتك في القصة.
 Your story character is gone (see shvi.log).|Ton personnage de l'histoire a disparu (voir shvi.log).|Tu personaje de la historia ha desaparecido (ver shvi.log).|Seu personagem da história sumiu (veja shvi.log).|你的剧情角色不见了（见 shvi.log）。|اختفت شخصيتك في القصة (انظر shvi.log).
-zMaluX VI is running: press %s, or RB + D-pad left on a controller.|zMaluX VI est lancé : appuie sur %s, ou RB + croix gauche à la manette.|zMaluX VI está funcionando: pulsa %s, o RB + cruceta izquierda en el mando.|zMaluX VI está rodando: aperte %s, ou RB + direcional esquerdo no controle.|zMaluX VI 已运行：按 %s，或在手柄上按 RB + 十字键左。|zMaluX VI يعمل: اضغط %s، أو RB + السهم الأيسر في يد التحكم.
+MaluX is running: press %s, or RB + D-pad left on a controller.|MaluX est lancé : appuie sur %s, ou RB + croix gauche à la manette.|MaluX está funcionando: pulsa %s, o RB + cruceta izquierda en el mando.|MaluX está rodando: aperte %s, ou RB + direcional esquerdo no controle.|MaluX 已运行：按 %s，或在手柄上按 RB + 十字键左。|MaluX يعمل: اضغط %s، أو RB + السهم الأيسر في يد التحكم.
 +%s: %s on hand|+%s : %s en liquide|+%s: %s en efectivo|+%s: %s em mãos|+%s：手头 %s|+%s: معك %s
 Theme|Thème|Tema|Tema|主题|المظهر
 Default|Par défaut|Predeterminado|Padrão|默认|الافتراضي
