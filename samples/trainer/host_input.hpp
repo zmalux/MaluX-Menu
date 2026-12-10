@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <cstring>
@@ -114,6 +115,7 @@ inline HMODULE TitleModule() {
     return found;
 }
 inline CreateFn BoundGameInputCreate(HMODULE title);
+inline CreateFn SlotCreate(HMODULE title);
 // A hosted start (RecodeX, VODKA: victory_on_title_mapped) maps the title itself, so it is in no module list
 // (2026-12-10: "no layer GameInput found" and the pad reached the game with the menu open). Then: the image in
 // memory that is large like the title and imports gameinput.dll's GameInputCreate.
@@ -133,7 +135,7 @@ inline HMODULE ScanForTitle() {
             } __except (EXCEPTION_EXECUTE_HANDLER) {
                 big = false;
             }
-            if (big && BoundGameInputCreate(reinterpret_cast<HMODULE>(base))) return reinterpret_cast<HMODULE>(base);
+            if (big && SlotCreate(reinterpret_cast<HMODULE>(base))) return reinterpret_cast<HMODULE>(base);
         }
         std::uint8_t* next = base + mbi.RegionSize;
         if (next <= p) break;
@@ -163,6 +165,93 @@ inline CreateFn BoundGameInputCreate(HMODULE title) {
                 if (match) return reinterpret_cast<CreateFn>(slots[i].u1.Function);
             }
         }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return nullptr;
+}
+
+// The layer's prepared copy of the title has an empty import directory (larp-loader prepare.rs: it binds the slots
+// itself), so the slot is found in the exe on disk: <game>\shvi\plugins\trainer.asi -> <game>\game_scarlett_master.exe.
+inline std::uint32_t RvaToOffset(const IMAGE_NT_HEADERS64* nt, std::uint32_t rva) {
+    const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i)
+        if (rva >= sec[i].VirtualAddress && rva < sec[i].VirtualAddress + (std::max)(sec[i].Misc.VirtualSize, sec[i].SizeOfRawData))
+            return rva - sec[i].VirtualAddress + sec[i].PointerToRawData;
+    return 0;
+}
+inline std::uint32_t SlotRvaInFile(const std::uint8_t* f, std::uint64_t size) {
+    __try {
+        auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(f);
+        if (dos->e_magic != IMAGE_DOS_SIGNATURE || static_cast<std::uint64_t>(dos->e_lfanew) + 0x200 > size) return 0;
+        auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(f + dos->e_lfanew);
+        const IMAGE_DATA_DIRECTORY& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+        const std::uint32_t at = dir.VirtualAddress ? RvaToOffset(nt, dir.VirtualAddress) : 0;
+        if (!at) return 0;
+        for (auto* d = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(f + at); d->Name; ++d) {
+            const std::uint32_t name = RvaToOffset(nt, d->Name);
+            if (!name || _stricmp(reinterpret_cast<const char*>(f + name), "gameinput.dll") != 0) continue;
+            const std::uint32_t th = RvaToOffset(nt, d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk);
+            if (!th) return 0;
+            auto* names = reinterpret_cast<const IMAGE_THUNK_DATA64*>(f + th);
+            for (int i = 0; names[i].u1.AddressOfData; ++i) {
+                const std::uint64_t v = names[i].u1.Ordinal;
+                bool match = false;
+                if (IMAGE_SNAP_BY_ORDINAL64(v)) match = IMAGE_ORDINAL64(v) == 1;
+                else if (const std::uint32_t o = RvaToOffset(nt, static_cast<std::uint32_t>(v)))
+                    match = std::strcmp(reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(f + o)->Name, "GameInputCreate") == 0;
+                if (match) return d->FirstThunk + static_cast<std::uint32_t>(i) * 8u;
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return 0;
+}
+inline std::uint32_t DiskSlotRva() {
+    static std::uint32_t rva = ~0u;
+    if (rva != ~0u) return rva;
+    rva = 0;
+    HMODULE self = nullptr;
+    wchar_t path[MAX_PATH * 2] = {};
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&DiskSlotRva), &self) ||
+        !GetModuleFileNameW(self, path, MAX_PATH * 2))
+        return rva;
+    for (int up = 0; up < 3; ++up)
+        if (wchar_t* cut = std::wcsrchr(path, L'\\')) *cut = 0;
+    if (std::wcslen(path) + 32 >= MAX_PATH * 2) return rva;
+    std::wcscat(path, L"\\game_scarlett_master.exe");
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return rva;
+    LARGE_INTEGER size{};
+    GetFileSizeEx(file, &size);
+    if (HANDLE map = CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr)) {
+        if (auto* view = static_cast<const std::uint8_t*>(MapViewOfFile(map, FILE_MAP_READ, 0, 0, 0))) {
+            rva = SlotRvaInFile(view, static_cast<std::uint64_t>(size.QuadPart));
+            UnmapViewOfFile(view);
+        }
+        CloseHandle(map);
+    }
+    CloseHandle(file);
+    return rva;
+}
+// GameInputCreate as the layer bound it into the mapped title: from the title's own imports, else from the slot the
+// exe on disk names (a non-null address outside the title).
+inline CreateFn SlotCreate(HMODULE title) {
+    if (!title) return nullptr;
+    if (CreateFn c = BoundGameInputCreate(title)) return c;
+    const std::uint32_t rva = DiskSlotRva();
+    if (!rva) return nullptr;
+    auto* base = reinterpret_cast<std::uint8_t*>(title);
+    __try {
+        auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
+        if (rva + 8u > nt->OptionalHeader.SizeOfImage) return nullptr;
+        auto* fn = *reinterpret_cast<std::uint8_t**>(base + rva);
+        if (!fn || (fn >= base && fn < base + nt->OptionalHeader.SizeOfImage)) return nullptr;
+        MEMORY_BASIC_INFORMATION mbi{};
+        if (VirtualQuery(fn, &mbi, sizeof(mbi)) != sizeof(mbi) || mbi.State != MEM_COMMIT ||
+            !(mbi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)))
+            return nullptr;
+        return reinterpret_cast<CreateFn>(fn);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
     return nullptr;
@@ -211,8 +300,8 @@ inline int Setup() {
     if (g_state == 2 || g_state == -1) return g_state;
     if (!g_input) {
         HMODULE title = TitleModule();
-        CreateFn create = title ? BoundGameInputCreate(title) : nullptr;
-        if (!create && (title = ScanForTitle()) != nullptr) create = BoundGameInputCreate(title);
+        CreateFn create = SlotCreate(title);
+        if (!create && (title = ScanForTitle()) != nullptr) create = SlotCreate(title);
         if (!create) return g_state = -1;
         void* input = nullptr;
         if (create(&input) < 0 || !input) return g_state = -1;

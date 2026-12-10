@@ -354,7 +354,7 @@ inline Style ViceGlassStyle(std::string name, std::string tag = "MOD MENU") {
     s.itemHeight = 0.039f; s.itemScale = 0.34f; s.hintScale = 0.25f;
     s.buttonBar = true;
     // 2026-12-10: a lower banner (the player marked it too tall), the name and one heart under it
-    s.headerHeight = 0.070f; s.tagScale = 0.26f;
+    s.headerHeight = 0.070f; s.tagScale = 0.34f;
     return s;
 }
 // Settings > Theme > Pride (2026-12-10): after the fatality.win look the player sent: the glass menu on a white, frosted
@@ -426,6 +426,44 @@ inline Style BoneStyle(std::string name, std::string tag = "MOD MENU") {
     s.barTop = {250, 238, 222, 210};
     s.barBottom = {240, 224, 204, 235};
     s.barText = {120, 84, 60, 255};
+    return s;
+}
+// Settings > Theme > Watch Dogs (2026-12-10, the default): a hacker look: black smoked glass, white text, a white
+// selected row with black text, neon cyan and magenta for switches and edges; trainer_main adds the animated logo in
+// the banner, the player's Yoru on top and glitch shapes drifting around.
+inline Style WatchDogsStyle(std::string name, std::string tag = "MOD MENU") {
+    Style s = PrideStyle(std::move(name), std::move(tag));
+    s.glassTop = {14, 14, 18, 236};
+    s.glassBottom = {4, 4, 6, 244};
+    s.sheen = {255, 255, 255, 18};
+    s.edgeTop = {0, 220, 255, 200};
+    s.edgeBottom = {255, 0, 160, 150};
+    s.shadow = {0, 0, 0, 120};
+    s.sunset1 = {6, 6, 8, 255};
+    s.sunset2 = {26, 26, 32, 255};
+    s.sunset3 = {6, 6, 8, 255};
+    s.pillLeft = {240, 240, 244, 245};
+    s.pillRight = {168, 168, 178, 245};
+    s.glow = {0, 220, 255, 50};
+    s.ocean = {0, 220, 255, 255};
+    s.ocean2 = {255, 0, 160, 255};
+    s.accent = {0, 220, 255, 255};
+    s.highlight = s.pillLeft;
+    s.text = {236, 236, 240, 255};
+    s.textDim = {120, 120, 132, 255};
+    s.textSelected = {8, 8, 10, 255};
+    s.subText = {0, 220, 255, 255};
+    s.hint = {150, 150, 162, 255};
+    s.title = {255, 255, 255, 255};
+    s.titleShadow = {0, 220, 255, 90};
+    s.switchOn = {0, 220, 255, 255};
+    s.switchOff = {255, 255, 255, 40};
+    s.knob = {255, 255, 255, 255};
+    s.footerShade = {0, 0, 0, 60};
+    s.footerLine = {0, 220, 255, 70};
+    s.barTop = {12, 12, 16, 220};
+    s.barBottom = {4, 4, 6, 235};
+    s.barText = {170, 170, 182, 255};
     return s;
 }
 // Settings > Experimental UI (2026-12-09): a dark window in the middle of the screen, the main pages listed in a sidebar

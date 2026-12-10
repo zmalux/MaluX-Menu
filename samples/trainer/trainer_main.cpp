@@ -501,9 +501,8 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
 // The mascot of the theme: Pride the cat (cat_NN), Bone the puppy girl (dog_NN, 2026-12-10).
 const char* g_mascot = "cat";
 int CatFrames(shvi::vi::EngineBackend& backend) {
-    static int counts[2] = {-1, -1};
-    const bool dog = g_mascot[0] == 'd';
-    int& n = counts[dog ? 1 : 0];
+    static int counts[3] = {-1, -1, -1};
+    int& n = counts[g_mascot[0] == 'd' ? 1 : g_mascot[0] == 'y' ? 2 : 0];
     if (n < 0) {
         n = 0;
         char rel[32];
@@ -537,10 +536,71 @@ void DrawBones(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, floa
         backend.Draw(d);
     }
 }
+// Watch Dogs theme (2026-12-10): glitch shapes (icons/glitch_0..3, from the player's clip) drifting up around the menu,
+// flickering now and then. Behind the menu.
+void DrawGlitches(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float size, std::uint32_t now) {
+    if (!backend.HasImage("icons/glitch_0")) return;
+    const float k = size > 0.0f ? size : 1.0f;
+    const float top = std::max(0.0f, st.y - 0.10f * k), bottom = std::min(1.0f, st.y + 0.80f * k);
+    static constexpr float kLane[6] = {-0.080f, -0.045f, 1.02f, 1.06f, 0.55f, -0.060f};  // of the width
+    static constexpr std::uint32_t kPeriod[6] = {10300, 12900, 11700, 9400, 14100, 13300};
+    for (int i = 0; i < 6; ++i) {
+        const std::uint32_t tt = now + static_cast<std::uint32_t>(i) * 3301u;
+        const float f = static_cast<float>(tt % kPeriod[i]) / static_cast<float>(kPeriod[i]);
+        const float w = (0.020f + 0.008f * static_cast<float>(i % 3)) * k, h = w * st.aspect;
+        char rel[24];
+        std::snprintf(rel, sizeof(rel), "icons/glitch_%d", static_cast<int>((tt / kPeriod[i] + static_cast<std::uint32_t>(i)) % 4u));
+        shvi::ui::DrawCmd d;
+        d.kind = shvi::ui::DrawCmd::Image;
+        d.text = rel;
+        d.fit = 0;
+        d.w = w, d.h = h;
+        const bool jump = (tt / 90u) % 37u == 0u;  // a glitch: a quick sideways jump
+        d.x = st.x + st.width * kLane[i] + (jump ? 0.006f * k : 0.0f);
+        d.y = bottom - (bottom - top) * f;
+        const float fade = std::min(1.0f, std::min(f, 1.0f - f) * 6.0f);
+        const bool magenta = i % 2 == 1;
+        d.color = magenta ? shvi::ui::Color{255, 90, 200, 0} : shvi::ui::Color{90, 230, 255, 0};
+        d.color.a = static_cast<std::uint8_t>((jump ? 120.0f : 190.0f) * fade);
+        backend.Draw(d);
+    }
+}
+// Watch Dogs theme: the player's animated logo clip (icons/wd_00..) at the banner's right end, over the menu.
+void DrawBannerLogo(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, std::uint32_t now) {
+    static int frames = -1;
+    if (frames < 0) {
+        frames = 0;
+        char rel[24];
+        for (int i = 0; i < 100; ++i) {
+            std::snprintf(rel, sizeof(rel), "icons/wd_%02d", i);
+            if (!backend.HasImage(rel)) break;
+            frames = i + 1;
+        }
+    }
+    if (!frames) return;
+    const float h = st.headerHeight * 0.92f, w = h / st.aspect;
+    shvi::ui::DrawCmd d;
+    d.kind = shvi::ui::DrawCmd::Image;
+    d.fit = 0;
+    d.color = {255, 255, 255, 255};
+    d.x = st.x + st.width - w - st.padX * 0.6f, d.y = st.y + (st.headerHeight - h) * 0.5f, d.w = w, d.h = h;
+    char rel[24];
+    for (int i = 0; i < frames; ++i) {  // every frame asked for as an unseen dot, so none is missing when its turn comes
+        std::snprintf(rel, sizeof(rel), "icons/wd_%02d", i);
+        shvi::ui::DrawCmd dot = d;
+        dot.text = rel;
+        dot.w = dot.h = 0.0005f;
+        dot.color = {255, 255, 255, 1};
+        backend.Draw(dot);
+    }
+    std::snprintf(rel, sizeof(rel), "icons/wd_%02u", static_cast<unsigned>((now / 66u) % static_cast<unsigned>(frames)));
+    d.text = rel;
+    backend.Draw(d);
+}
 // 2026-12-10: the mascot is a cut-out (no card, no edge) sitting behind the menu's top left, its lower part hidden
 // by the menu like a sticker peeking over it. The cat shows its head and paw; the Bone girl down to her lap.
-float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : 0.15f) * k; }
-float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : 0.84f; }
+float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : g_mascot[0] == 'y' ? 0.20f : 0.15f) * k; }
+float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : 0.84f; }  // Yoru: head and fists
 // The cat's height on screen at that menu size, 0 without a cat.
 float CatHeight(shvi::vi::EngineBackend& backend, float size) {
     const float k = size > 0.0f ? size : 1.0f;
@@ -578,7 +638,8 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
                 dot.color = {255, 255, 255, 1};
                 backend.Draw(dot);
             }
-        const unsigned ms = g_mascot[0] == 'd' ? 110u : 100u;  // the girl: the 30 frames she moves in, no pause
+        // the girl: the 30 frames she moves in, no pause; Yoru: every 2nd frame of 23.65/s
+        const unsigned ms = g_mascot[0] == 'd' ? 110u : g_mascot[0] == 'y' ? 85u : 100u;
         const unsigned frame = now - warmSince < 2500u ? 0u : static_cast<unsigned>((now / ms) % static_cast<unsigned>(frames));
         std::snprintf(rel, sizeof(rel), "icons/%s_%02u", g_mascot, frame);
         d.text = rel;
@@ -632,6 +693,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         heart.scale = (0.30f + 0.10f * f) * k;
         const bool pink = (now / period) % 2u == 0u;
         heart.color = pink ? ui::Color{245, 138, 176, 255} : ui::Color{110, 196, 248, 255};
+        if (g_mascot[0] == 'y') heart.color = pink ? ui::Color{255, 0, 160, 255} : ui::Color{0, 220, 255, 255};  // Watch Dogs neon
         heart.color.a = static_cast<std::uint8_t>(255.0f * (1.0f - f));
         heart.x = heartX + 0.006f * std::sin(f * 6.0f);
         heart.y = heartY - 0.06f * k * f;
@@ -657,6 +719,8 @@ void ScriptMain(void*) {
     const ui::Style listStyle = style;                       // the list menu: the main one
     const ui::Style prideStyle = look.empty() ? ui::PrideStyle("MaluX", "\xE2\x99\xA5") : style;  // Settings > Theme > Pride
     const ui::Style boneStyle = look.empty() ? ui::BoneStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Bone
+    ui::Style watchStyle = look.empty() ? ui::WatchDogsStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Watch Dogs
+    watchStyle.maxVisible = style.maxVisible;
     int drawnTheme = 0;
     const ui::Style sidebarStyle = ui::SidebarStyle("MaluX");  // Settings > Experimental UI
     ui::Style drawn = style;  // `style` at the menu size of the settings
@@ -902,11 +966,11 @@ void ScriptMain(void*) {
         if (t.settings.sidebarUi != drawnSidebar || t.settings.theme != drawnTheme) {  // Settings > Experimental UI, Theme
             drawnSidebar = t.settings.sidebarUi;
             drawnTheme = t.settings.theme;
-            style = drawnSidebar ? sidebarStyle : drawnTheme == 1 ? prideStyle : drawnTheme == 2 ? boneStyle : listStyle;
-            g_mascot = drawnTheme == 2 ? "dog" : "cat";
+            style = drawnSidebar ? sidebarStyle : drawnTheme == 1 ? prideStyle : drawnTheme == 2 ? boneStyle : watchStyle;
+            g_mascot = drawnTheme == 2 ? "dog" : drawnTheme == 0 ? "yoru" : "cat";
             drawnSize = -1.0f;
         }
-        const bool pride = drawnTheme >= 1 && look.empty();  // Pride and Bone: the theme's pills, dark text on the light pills
+        const bool pride = look.empty();  // Pride and Bone: the theme's pills, dark text on the light pills
         if (const std::string hello = t.StartupText(); !hello.empty()) {  // "Chiev VI is running: press F4", above the status pill
             ui::DrawCmd bg, d;
             d.kind = ui::DrawCmd::Text;
@@ -1008,7 +1072,7 @@ void ScriptMain(void*) {
             ui::Style base = style;
             // Pride: room above the menu for the cat (it was cut by the screen's top, 2026-12-10), and only the rows
             // that still fit under it
-            const bool catRoom = drawnTheme >= 1 && !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
+            const bool catRoom = !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
             if (catRoom) base.y = std::max(base.y, CatHeight(backend, drawnSize) * 0.86f + 0.012f);
             drawn = ui::Scaled(base, drawnSize);
             if (catRoom) {
@@ -1018,11 +1082,13 @@ void ScriptMain(void*) {
                 drawn.maxVisible = std::clamp(fit, 4, drawn.maxVisible);
             }
         }
-        const bool cat = menu->IsOpen() && drawnTheme >= 1 && !drawnSidebar && look.empty();
+        const bool cat = menu->IsOpen() && !drawnSidebar && look.empty();
         if (cat && drawnTheme == 2) DrawBones(backend, drawn, drawnSize, NowMs());
+        if (cat && drawnTheme == 0) DrawGlitches(backend, drawn, drawnSize, NowMs());
         if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
         ui::Submit(backend, menu->Layout(drawn));
         if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
+        if (cat && drawnTheme == 0) DrawBannerLogo(backend, drawn, NowMs());
         {  // Experimental UI: the mouse (the host frees the pointer and draws it while the menu asks for it)
             const bool wantMouse = drawnSidebar && menu->IsOpen();
             static bool hadMouse = false;
