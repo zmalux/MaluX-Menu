@@ -693,7 +693,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         heart.scale = (0.30f + 0.10f * f) * k;
         const bool pink = (now / period) % 2u == 0u;
         heart.color = pink ? ui::Color{245, 138, 176, 255} : ui::Color{110, 196, 248, 255};
-        if (g_mascot[0] == 'y') heart.color = pink ? ui::Color{255, 0, 160, 255} : ui::Color{0, 220, 255, 255};  // Watch Dogs neon
+        if (g_mascot[0] == 'y') heart.color = pink ? ui::Color{20, 20, 22, 255} : ui::Color{205, 30, 45, 255};  // Yoru: ink and red
         heart.color.a = static_cast<std::uint8_t>(255.0f * (1.0f - f));
         heart.x = heartX + 0.006f * std::sin(f * 6.0f);
         heart.y = heartY - 0.06f * k * f;
@@ -720,6 +720,7 @@ void ScriptMain(void*) {
     const ui::Style prideStyle = look.empty() ? ui::PrideStyle("MaluX", "\xE2\x99\xA5") : style;  // Settings > Theme > Pride
     const ui::Style boneStyle = look.empty() ? ui::BoneStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Bone
     ui::Style watchStyle = look.empty() ? ui::WatchDogsStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Watch Dogs
+    const ui::Style yoruStyle = look.empty() ? ui::YoruStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Yoru
     watchStyle.maxVisible = style.maxVisible;
     int drawnTheme = 0;
     const ui::Style sidebarStyle = ui::SidebarStyle("MaluX");  // Settings > Experimental UI
@@ -966,8 +967,13 @@ void ScriptMain(void*) {
         if (t.settings.sidebarUi != drawnSidebar || t.settings.theme != drawnTheme) {  // Settings > Experimental UI, Theme
             drawnSidebar = t.settings.sidebarUi;
             drawnTheme = t.settings.theme;
-            style = drawnSidebar ? sidebarStyle : drawnTheme == 1 ? prideStyle : drawnTheme == 2 ? boneStyle : watchStyle;
-            g_mascot = drawnTheme == 2 ? "dog" : drawnTheme == 0 ? "yoru" : "cat";
+            style = drawnSidebar ? sidebarStyle
+                    : drawnTheme == 1 ? prideStyle
+                    : drawnTheme == 2 ? boneStyle
+                    : drawnTheme == 3 ? yoruStyle
+                                      : watchStyle;
+            // Watch Dogs has no character on top (its logo is in the banner); the others have theirs
+            g_mascot = drawnTheme == 2 ? "dog" : drawnTheme == 3 ? "yoru" : "cat";
             drawnSize = -1.0f;
         }
         const bool pride = look.empty();  // Pride and Bone: the theme's pills, dark text on the light pills
@@ -1072,7 +1078,7 @@ void ScriptMain(void*) {
             ui::Style base = style;
             // Pride: room above the menu for the cat (it was cut by the screen's top, 2026-12-10), and only the rows
             // that still fit under it
-            const bool catRoom = !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
+            const bool catRoom = drawnTheme != 0 && !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
             if (catRoom) base.y = std::max(base.y, CatHeight(backend, drawnSize) * 0.86f + 0.012f);
             drawn = ui::Scaled(base, drawnSize);
             if (catRoom) {
@@ -1085,9 +1091,9 @@ void ScriptMain(void*) {
         const bool cat = menu->IsOpen() && !drawnSidebar && look.empty();
         if (cat && drawnTheme == 2) DrawBones(backend, drawn, drawnSize, NowMs());
         if (cat && drawnTheme == 0) DrawGlitches(backend, drawn, drawnSize, NowMs());
-        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
+        if (cat && drawnTheme != 0) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
         ui::Submit(backend, menu->Layout(drawn));
-        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
+        if (cat && drawnTheme != 0) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
         if (cat && drawnTheme == 0) DrawBannerLogo(backend, drawn, NowMs());
         {  // Experimental UI: the mouse (the host frees the pointer and draws it while the menu asks for it)
             const bool wantMouse = drawnSidebar && menu->IsOpen();

@@ -2932,6 +2932,9 @@ public:
                    if (!f.on) { UnfreezeTraffic(); return; }
                    for (const Ref& v : Nearby(c, SHVI_ENTITY_VEHICLE, std::min(Find("world.radius")->f, 80.0f), true)) {
                        if (c.inVehicle && Same(v, c.veh)) continue;
+                       // 2026-12-10: the vehicles the trainer spawns are left alone (frozen in the air where they appeared,
+                       // they came out floating in the vehicle pictures)
+                       if (std::any_of(spawned_.begin(), spawned_.end(), [&](const Ref& r) { return Same(r, v); })) continue;
                        bool known = false;
                        for (const Ref& k : frozenTraffic_) known = known || Same(k, v);
                        if (known || frozenTraffic_.size() >= 64) continue;
@@ -3791,15 +3794,15 @@ public:
     // The badge a menu row shows for a feature that is not plain usable, and its colour.
     // Tag colours; Pride (light panel) has no orange and a visible "owned" tag (2026-12-10).
     shvi::ui::Color TagExp() const {
-        return settings.theme == 1 ? shvi::ui::Color{164, 118, 236, 235} : settings.theme == 2 ? shvi::ui::Color{226, 136, 64, 235} : shvi::ui::Color{217, 119, 6, 235};
+        return settings.theme == 1 ? shvi::ui::Color{164, 118, 236, 235} : settings.theme == 2 ? shvi::ui::Color{226, 136, 64, 235} : settings.theme == 3 ? shvi::ui::Color{40, 40, 44, 235} : shvi::ui::Color{217, 119, 6, 235};
     }
     shvi::ui::Color TagLocked() const {
-        return settings.theme == 1 ? shvi::ui::Color{118, 150, 220, 235} : settings.theme == 2 ? shvi::ui::Color{140, 84, 52, 235} : shvi::ui::Color{120, 85, 20, 235};
+        return settings.theme == 1 ? shvi::ui::Color{118, 150, 220, 235} : settings.theme == 2 ? shvi::ui::Color{140, 84, 52, 235} : settings.theme == 3 ? shvi::ui::Color{120, 120, 126, 235} : shvi::ui::Color{120, 85, 20, 235};
     }
     shvi::ui::Color TagBlocked() const { return shvi::ui::Color{200, 40, 50, 235}; }
     shvi::ui::Color TagNa() const { return shvi::ui::Color{70, 70, 80, 235}; }
     shvi::ui::Color TagCount() const {
-        return settings.theme == 1 ? shvi::ui::Color{150, 110, 200, 70} : settings.theme == 2 ? shvi::ui::Color{150, 92, 58, 70} : shvi::ui::Color{255, 255, 255, 34};
+        return settings.theme == 1 ? shvi::ui::Color{150, 110, 200, 70} : settings.theme == 2 ? shvi::ui::Color{150, 92, 58, 70} : settings.theme == 3 ? shvi::ui::Color{0, 0, 0, 50} : shvi::ui::Color{255, 255, 255, 34};
     }
     std::string Tag(const Feature& f) const {
         if (f.blocked && !settings.runBlocked) return "BLOCKED";
@@ -4101,8 +4104,8 @@ public:
         }
         set.Float("Menu size", &settings.menuSize, kMenuSizeMin, kMenuSizeMax, 0.1f, 1, [this] { SaveSettings(); })
             .Hint("0.6 to 1.6 times the normal size. Kept for the next sessions.")
-            .Choice("Theme", &settings.theme, {"Watch Dogs", "Pride", "MiMi"}, [this] { SaveSettings(); ++carsVersion_; })
-            .Hint("Watch Dogs: black and neon, with Yoru on top and the logo in the banner. Pride: white and purple, with the cat on top. MiMi: cream, chocolate and orange, with MiMi and floating bones.")
+            .Choice("Theme", &settings.theme, {"Watch Dogs", "Pride", "MiMi", "Yoru"}, [this] { SaveSettings(); ++carsVersion_; })
+            .Hint("Watch Dogs: black and neon, the animated logo in the banner and glitch shapes. Pride: white and purple, with the cat on top. MiMi: cream, chocolate and orange, with MiMi and floating bones. Yoru: black and white like her drawing, with Yoru on top.")
             .Choice("Keyboard while the menu is open", &settings.keyboard,
                     {"The game gets every key", "Menu keys stay in the menu", "Whole keyboard stays in the menu"}, [this] { SaveSettings(); })
             .Hint("Menu keys: the numpad, the arrows, Enter and Backspace work the menu, not the game, while it is open.")
@@ -5577,7 +5580,7 @@ public:
             else if (std::sscanf(line, "profile_lucia %d", &v) == 1 && v >= -1 && v <= 4) settings.profileLucia = v;
             else if (std::sscanf(line, "show_experimental %d", &v) == 1) settings.showExperimental = v != 0;
             else if (std::sscanf(line, "sidebar_ui %d", &v) == 1) settings.sidebarUi = v != 0;
-            else if (std::sscanf(line, "theme %d", &v) == 1 && v >= 0 && v <= 2) settings.theme = v;
+            else if (std::sscanf(line, "theme %d", &v) == 1 && v >= 0 && v <= 3) settings.theme = v;
             else if (std::sscanf(line, "photos %d", &v) == 1) settings.photos = v != 0;
             else if (char key[16] = {}; std::sscanf(line, "menu_key %15s", key) == 1) settings.menuKey = MenuKeyCode(key);
             else {
@@ -5741,7 +5744,12 @@ public:
                                    spawned_.end());
                     if (exists_("SET_ENTITY_VISIBLE")) { A::SET_ENTITY_VISIBLE(c.ped, false); photoShot_.hidPlayer = true; }
                 }
+                // still hanging in the air (frozen by something, or set down above the ground): let it fall again
+                const float above = exists_("GET_ENTITY_HEIGHT_ABOVE_GROUND") ? A::GET_ENTITY_HEIGHT_ABOVE_GROUND(v, false) : 0.0f;
+                if (above > 1.2f && above < 30.0f) tilted = true;
                 if (photoShot_.tidy == 0 || (tilted && photoShot_.tidy < 3)) {
+                    A::FREEZE_ENTITY_POSITION(v, false);
+                    if (exists_("ACTIVATE_PHYSICS")) A::ACTIVATE_PHYSICS(v);
                     if (exists_("SET_VEHICLE_ON_GROUND_PROPERLY")) A::SET_VEHICLE_ON_GROUND_PROPERLY(v, true, 0, false);
                     if (exists_("SET_ENTITY_VELOCITY")) A::SET_ENTITY_VELOCITY(v, V(0.0f, 0.0f, 0.0f));
                     ++photoShot_.tidy;
@@ -5759,9 +5767,39 @@ public:
             } else if (photoShot_.kind == ShotKind::Weapon) {
                 aim = A::GET_WEAPON_OBJECT_FROM_PED(c.ped);
                 if (!Valid(aim) || !A::DOES_ENTITY_EXIST(aim)) { EndShot("no weapon in the hands"); return; }
-                // 2026-12-10: from her right side, where the weapon hangs in the right hand (from the front left the
-                // body hid it), a little above and close
-                dist = 1.05f, side = 2.2f, up = 0.12f, fov = 40.0f;
+                // 2026-12-10: the pictures showed Lucia and no weapon (it was often on her back, not in the hand). Now
+                // she is hidden and the weapon alone is shown, from its side, as far back as its length asks
+                if (exists_("SET_ENTITY_VISIBLE")) {
+                    A::SET_ENTITY_VISIBLE(c.ped, false);
+                    photoShot_.hidPlayer = true;
+                    A::SET_ENTITY_VISIBLE(aim, true);
+                }
+                alignas(16) float lo[8] = {}, hi[8] = {};
+                float len = 0.8f;
+                bool barrelX = true;
+                if (exists_("GET_MODEL_DIMENSIONS")) {
+                    shvi::invoke<void>(shvi::sdk::EngineHash("GET_MODEL_DIMENSIONS"), ModelOf(aim), shvi_p2u(lo), shvi_p2u(hi));
+                    const float lx = hi[0] - lo[0], ly = hi[1] - lo[1];
+                    if (lx > 0.05f && lx < 4.0f && ly > 0.0f && ly < 4.0f) len = std::max(lx, ly), barrelX = lx >= ly;
+                }
+                const Vec3 at = A::GET_ENTITY_COORDS(aim, true);
+                const Vec3 wf = A::GET_ENTITY_FORWARD_VECTOR(aim);
+                // looking across the barrel: along the weapon's forward axis when the barrel lies on its X axis
+                Vec3 d = barrelX ? V(wf.x, wf.y, 0.0f) : V(wf.y, -wf.x, 0.0f);
+                const float n = std::sqrt(d.x * d.x + d.y * d.y);
+                d = n > 0.05f ? V(d.x / n, d.y / n, 0.0f) : V(1.0f, 0.0f, 0.0f);
+                const float wd = std::clamp(len * 1.5f + 0.25f, 0.6f, 4.0f);
+                const int cam = cam_.create(fpcam::kDefaultScripted);
+                if (cam < 0) { EndShot("the game refused the camera"); return; }
+                photoShot_.cam = cam;
+                A::SET_CAM_COORD(cam, V(at.x + d.x * wd, at.y + d.y * wd, at.z + 0.05f), false);
+                A::POINT_CAM_AT_COORD(cam, at);
+                A::SET_CAM_FOV(cam, 40.0f);
+                A::SET_CAM_ACTIVE(cam, true);
+                cam_.render(true);
+                photoShot_.phase = 2;
+                photoShot_.since = now;
+                return;
             } else {
                 // a vehicle: back far enough for its size (GET_MODEL_DIMENSIONS when the build has it)
                 alignas(16) float lo[8] = {}, hi[8] = {};  // room to spare whatever the vector's size

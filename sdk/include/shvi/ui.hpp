@@ -466,6 +466,43 @@ inline Style WatchDogsStyle(std::string name, std::string tag = "MOD MENU") {
     s.barText = {170, 170, 182, 255};
     return s;
 }
+// Settings > Theme > Yoru (2026-12-10): the player's Yoru drawing: a white paper panel, black ink banner and selected
+// row, grey lines, a touch of red; trainer_main puts her on top.
+inline Style YoruStyle(std::string name, std::string tag = "MOD MENU") {
+    Style s = PrideStyle(std::move(name), std::move(tag));
+    s.glassTop = {252, 252, 252, 242};
+    s.glassBottom = {236, 236, 238, 246};
+    s.sheen = {255, 255, 255, 70};
+    s.edgeTop = {30, 30, 32, 230};
+    s.edgeBottom = {30, 30, 32, 160};
+    s.shadow = {0, 0, 0, 80};
+    s.sunset1 = {14, 14, 16, 255};
+    s.sunset2 = {52, 52, 56, 255};
+    s.sunset3 = {14, 14, 16, 255};
+    s.pillLeft = {18, 18, 20, 245};
+    s.pillRight = {70, 70, 76, 245};
+    s.glow = {0, 0, 0, 40};
+    s.ocean = {18, 18, 20, 255};
+    s.ocean2 = {205, 30, 45, 255};
+    s.accent = {205, 30, 45, 255};
+    s.highlight = s.pillLeft;
+    s.text = {20, 20, 22, 255};
+    s.textDim = {130, 130, 136, 255};
+    s.textSelected = {255, 255, 255, 255};
+    s.subText = {60, 60, 64, 255};
+    s.hint = {96, 96, 102, 255};
+    s.title = {255, 255, 255, 255};
+    s.titleShadow = {0, 0, 0, 120};
+    s.switchOn = {18, 18, 20, 255};
+    s.switchOff = {0, 0, 0, 40};
+    s.knob = {255, 255, 255, 255};
+    s.footerShade = {0, 0, 0, 30};
+    s.footerLine = {0, 0, 0, 60};
+    s.barTop = {246, 246, 248, 215};
+    s.barBottom = {232, 232, 236, 235};
+    s.barText = {70, 70, 76, 255};
+    return s;
+}
 // Settings > Experimental UI (2026-12-09): a dark window in the middle of the screen, the main pages listed in a sidebar
 // under group headings, the open page's options in cards (one per section) in two columns, a search box on top.
 inline Style SidebarStyle(std::string name) {
