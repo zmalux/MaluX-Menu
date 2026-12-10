@@ -37,6 +37,8 @@ bool IsFile(const std::wstring& p) {
 std::mutex g_imgMu;
 std::wstring g_root;
 std::unordered_map<std::string, std::string> g_resolved;  // relative -> full UTF-8 path or ""
+// When a missing picture was last looked for: looked for again after 3 s (the trainer's photo studio writes new ones).
+std::unordered_map<std::string, unsigned long long> g_missedAt;
 
 // ------------------------------------------------------------------ pointer
 std::mutex g_mouseMu;
@@ -98,7 +100,12 @@ std::string ResolveImage(std::string_view relative) {
     std::lock_guard<std::mutex> lock(g_imgMu);
     if (g_root.empty()) return {};
     std::string key(relative);
-    if (auto it = g_resolved.find(key); it != g_resolved.end()) return it->second;
+    if (auto it = g_resolved.find(key); it != g_resolved.end()) {
+        if (!it->second.empty()) return it->second;
+        auto m = g_missedAt.find(key);
+        if (m != g_missedAt.end() && GetTickCount64() - m->second < 3000) return it->second;
+        g_resolved.erase(it);
+    }
     std::wstring rel = Widen(relative);
     std::replace(rel.begin(), rel.end(), L'/', L'\\');
     std::string out;
@@ -118,7 +125,8 @@ std::string ResolveImage(std::string_view relative) {
         }
         if (!out.empty()) break;
     }
-    if (g_resolved.size() > 4096) g_resolved.clear();
+    if (g_resolved.size() > 4096) g_resolved.clear(), g_missedAt.clear();
+    if (out.empty()) g_missedAt[key] = GetTickCount64();
     g_resolved.emplace(std::move(key), out);
     return out;
 }

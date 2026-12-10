@@ -50,6 +50,7 @@ constexpr std::uint32_t PackRgba(const ui::Color& c) {
 class EngineBackend final : public ui::Backend {
 public:
     void Draw(const ui::DrawCmd& c) override {
+        if (muted_) return;
         if (c.kind == ui::DrawCmd::Image) {
             if (HasImages()) invoke<std::int32_t>(engine::UI_DRAW_IMAGE, c.text.c_str(), c.x, c.y, c.w, c.h, PackRgba(c.color), c.radius, c.fit);
             return;
@@ -78,12 +79,17 @@ public:
         known_.emplace(relative, yes);
         return yes;
     }
+    // While muted nothing is drawn (a photo of the game alone is being taken).
+    void Mute(bool on) { muted_ = on; }
+    // After a picture file was written: the next HasImage looks for it again.
+    void Forget(const std::string& relative) { known_.erase(relative); }
     bool HasImages() {
         if (images_ < 0) images_ = native_exists(engine::UI_DRAW_IMAGE) ? 1 : 0;
         return images_ == 1;
     }
 
 private:
+    bool muted_ = false;
     int images_ = -1;
     std::unordered_map<std::string, bool> known_;
     // UI_DRAW_RECT_EX came with ScriptHook VI's rounded / gradient rects; older hosts lack it.

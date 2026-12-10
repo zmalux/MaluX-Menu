@@ -43,6 +43,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace trainer {
@@ -767,6 +768,7 @@ struct Feature {
     const char* checked = nullptr;   // confirmed by read-back in the running game (which run, what it showed):
                                      // lifts "experimental" whatever the names' confidence
     const char* hidden = nullptr;    // left out of the menu (why); still runs from autorun and trainer_cmd.txt
+    bool alwaysShown = false;        // experimental but listed without Settings > Show experimental options
     // state
     bool on = false;
     int i = 0, imin = 0, imax = 0, istep = 1;
@@ -775,6 +777,7 @@ struct Feature {
     // behaviour
     std::function<void(Ctx&, Feature&)> run;   // Action: do it. Toggle: apply current `on`. Value: apply the value.
     std::function<void(Ctx&, Feature&)> tick;  // optional: every frame while on (Hold::Frame)
+    std::function<std::string()> image;        // optional: the picture beside the menu while this row is selected
     // computed by Refresh()
     bool available = false, experimental = false;
     Conf weakest = Conf::Unknown;
@@ -793,6 +796,8 @@ struct Settings {
     bool getIn = false;              // Vehicles: seat the player in a vehicle once it has spawned (off by default;
                                      // kept in trainer_settings.txt: get_in)
     bool keepPrevious = false;       // Vehicles: a new cheat vehicle does not remove the last one
+    int theme = 0;                   // Settings > Theme: 0 the default (Vice glass), 1 Pride (light panel, pink and blue,
+                                     // the cat on top) (trainer_settings.txt theme)
     bool sidebarUi = false;          // Settings > Experimental UI: the sidebar window instead of the list menu (sidebar_ui)
     bool showExperimental = false;   // menu: experimental rows and the Beta test page shown (trainer_settings.txt: show_experimental)
     int spawnLimit = 10;             // Vehicles, with keepPrevious: the most spawned vehicles kept (Kerosene's Spawn Limit)
@@ -801,10 +806,12 @@ struct Settings {
     bool spawnOnRoad = true;         // Vehicles: a new vehicle is set on its wheels a moment after it appears (the
                                      // setting's old name is kept in trainer_settings.txt: spawn_on_road)
     bool ownSpawned = true;          // Vehicles: a new vehicle is marked as the player's, not stolen (no wanted level, no tracker)
-    int keyboard = 1;                // while the menu is open: 0 the game still gets every key, 1 the menu's keys
+    int keyboard = 2;                // (2 by default since 2026-12-10: everything stays in the menu) while the menu is open: 0 the game still gets every key, 1 the menu's keys
                                      // (numpad, F4) are hidden from the game, 2 the whole keyboard is
     int pad = 0;                     // while a controller drives the menu: 0 the character stops (sticks and
                                      // triggers held back too), 1 keep driving (only the menu's buttons are)
+    bool photos = true;              // Settings > Take preview pictures: a picture of a new vehicle, outfit or weapon for
+                                     // the window beside the menu, taken in game (trainer_settings.txt photos)
     bool typeSearch = false;         // letters and digits typed on a vehicle list search it (off: the numpad only moves)
     bool rememberMods = true;        // Settings > Remember my mods: kept toggles switch back on at the next start
                                      // (trainer_settings.txt remember_mods; the toggles are in trainer_mods.txt)
@@ -897,7 +904,7 @@ public:
         startupShown_ = true;
         std::string keys = "F4 (laptop: Fn+F4)";
         if (settings.menuKey) keys += std::string(" or ") + MenuKeyName(settings.menuKey);
-        startupText_ = shvi::ui::Tr("Chiev VI is running: press " + keys + ", or RB + D-pad left on a controller.");
+        startupText_ = shvi::ui::Tr("zMaluX VI is running: press " + keys + ", or RB + D-pad left on a controller.");
         startupAt_ = ctx_.nowMs;
         Log("trainer: startup notice shown (" + keys + ")");
     }
@@ -1309,6 +1316,14 @@ public:
         const int i = Find(listId)->i;
         if (i >= 0 && i < static_cast<int>(l.size())) WearOutfit(c, l[static_cast<std::size_t>(i)]->hash);
     }
+    // The picture of the outfit picked in that list ("" when it has none yet).
+    std::string OutfitPicture(char who, const char* listId) {
+        const auto& l = OutfitsOf(who);
+        const Feature* f = Find(listId);
+        if (!f || f->i < 0 || f->i >= static_cast<int>(l.size())) return {};
+        const std::string rel = OutfitPhoto(l[static_cast<std::size_t>(f->i)]->hash);
+        return HavePhoto(rel) ? rel : std::string();
+    }
     // Outfits: one at a time, a second apart (Menyoo: switching outfits quickly froze the game).
     void WearOutfit(const Ctx& c, std::uint32_t hash) {
         if (outfitWorn_ && c.nowMs - lastOutfitMs_ < 1000) { Notify("Wait a second between two outfits."); return; }
@@ -1317,6 +1332,9 @@ public:
             outfitWorn_ = true;
             lastOutfitMs_ = c.nowMs;
             if (!morphKept_.empty() && Same(morphPed_, c.ped)) morphRewriteAt_ = c.nowMs + 1500;  // once the outfit has streamed
+            if (hash) QueuePhoto(ShotKind::Outfit, c.ped, OutfitPhoto(hash), 1500);  // the preview beside the outfit lists
+            wornOutfit_ = hash;
+            wornOutfitPed_ = c.ped;
             Notify(hash ? "Outfit on." : "Random outfit on.");
         } else if (r == 0) {
             Notify(hash ? "That outfit is not one of this character's." : "No outfit found for this character.");
@@ -1479,6 +1497,62 @@ public:
     }
 
     // ------------------------------------------------ FRO Trainer v0.6.0 ports (MIT, see NOTICE; Menyoo DX12 features)
+    // Player > Criminal profile: the level shown in the pause menu, 0 Professional .. 4 Irredeemable, -1 not known.
+    static int ProfileLevel(const attributes::Character& who) {
+        const auto key = static_cast<std::int32_t>(who.key);
+        if (AP::_0x8E7E5529D775CC9F(key) == 3) return 4;
+        switch (AP::_0x6FD083FFCF8D1155(who.key)) {
+            case 7: return 0;
+            case 5: return 1;
+            case 4: return 2;
+            case 2: return 3;
+            default: return -1;
+        }
+    }
+    static constexpr const char* kProfileNames[5] = {"Professional", "Hardened", "Violent", "Psycho", "Irredeemable"};
+    void SetProfile(const attributes::Character& who, int level) {
+        if (level < 0 || level > 4) return;
+        static const float kScore[5] = {10.0f, -25.0f, -55.0f, -85.0f, -100.0f};
+        const auto key = static_cast<std::int32_t>(who.key);
+        if (level == 4) {
+            AP::_0x4FA3A918D3A62600(who.key, kScore[4]);
+            AP::_0xB99BA0E3611EFFBB(key, 3);
+        } else {
+            if (AP::_0x8E7E5529D775CC9F(key) == 3) AP::_0xB99BA0E3611EFFBB(key, 0);  // out of Irredeemable first
+            AP::_0x4FA3A918D3A62600(who.key, kScore[level]);
+        }
+        const int now = ProfileLevel(who);
+        char b[160];
+        if (now == level)
+            std::snprintf(b, sizeof(b), "%s's criminal profile: %s", who.name, shvi::ui::Tr(kProfileNames[level]).c_str());
+        else
+            std::snprintf(b, sizeof(b), "%s's criminal profile did not change (the game shows %s)", who.name,
+                          now >= 0 ? shvi::ui::Tr(kProfileNames[now]).c_str() : "?");
+        Notify(b);
+        char l[160];
+        std::snprintf(l, sizeof(l), "trainer: criminal profile %s: asked %d, score now %.1f, level %d, state %d", who.name, level,
+                      static_cast<double>(AP::_0xDBC5FD94E329B1B7(key)), static_cast<int>(AP::_0x6FD083FFCF8D1155(who.key)),
+                      static_cast<int>(AP::_0x8E7E5529D775CC9F(key)));
+        Log(l);
+    }
+    void SyncProfiles() {  // the menu was opened
+        const Feature* f = Find("player.profilejason");
+        if (f && Usable(*f) && haveCore_) ReadProfiles(false);
+    }
+    // The rows follow the game's levels (when the menu opens and on "Show the criminal profiles").
+    void ReadProfiles(bool say) {
+        std::string text;
+        for (const attributes::Character* who : {&attributes::kJason, &attributes::kLucia}) {
+            const int lv = ProfileLevel(*who);
+            if (Feature* f = Find(who == &attributes::kJason ? "player.profilejason" : "player.profilelucia"); f && lv >= 0) f->i = lv;
+            char b[96];
+            std::snprintf(b, sizeof(b), "%s: %s (%.0f)", who->name, lv >= 0 ? shvi::ui::Tr(kProfileNames[lv]).c_str() : "?",
+                          static_cast<double>(AP::_0xDBC5FD94E329B1B7(static_cast<std::int32_t>(who->key))));
+            if (!text.empty()) text += "   ";
+            text += b;
+        }
+        if (say) Notify(text);
+    }
     const attributes::Character* Played(const char* what) {
         const auto hash = static_cast<std::uint32_t>(A::VI_GET_PLAYER_CHARACTER_HASH(A::GET_PLAYER_INDEX()));
         const attributes::Character* who = attributes::CharacterOf(hash);
@@ -3164,6 +3238,24 @@ public:
                        recordLockKey_ = key;
                    }
                }).guess = true;
+        // Player > Criminal profile (experimental, 2026-12-10): the pause menu's Criminal Profile, kept apart for Jason and
+        // Lucia. The game calls it "temperament". From Kerosene's research (MIT, github.com/ACDevkit/Kerosene,
+        // research/temperament, checked there in game 1.0.2.1): a score in -100 .. +10 per character key
+        // (_0xDBC5FD94E329B1B7 reads it, _0x4FA3A918D3A62600 writes it); the level follows from the score
+        // (_0x6FD083FFCF8D1155: 7 Professional above -11, 5 Hardened above -41, 4 Violent above -71, 2 Psycho); state 3 on
+        // the entry is Irredeemable, the level that never goes back by itself (_0x8E7E5529D775CC9F reads it,
+        // _0xB99BA0E3611EFFBB writes it). Each level is set from the middle of its band.
+        for (const attributes::Character* who : {&attributes::kJason, &attributes::kLucia}) {
+            const bool jason = who == &attributes::kJason;
+            Feature& f = ChoiceList(C::Player, jason ? "player.profilejason" : "player.profilelucia",
+                                    jason ? "Jason's criminal profile" : "Lucia's criminal profile",
+                                    {"_0x4FA3A918D3A62600", "_0xB99BA0E3611EFFBB", "_0x6FD083FFCF8D1155", "_0x8E7E5529D775CC9F"},
+                                    {"Professional", "Hardened", "Violent", "Psycho", "Irredeemable"},
+                                    [this, who](Ctx&, Feature& f) { SetProfile(*who, f.i); });
+            f.alwaysShown = true;
+        }
+        Action(C::Player, "player.profileread", "Show the criminal profiles", {"_0x6FD083FFCF8D1155", "_0x8E7E5529D775CC9F", "_0xDBC5FD94E329B1B7"},
+               [this](Ctx&, Feature&) { ReadProfiles(true); }).alwaysShown = true;
         ChoiceList(C::Weapons, "weapon.fungun", "Fun gun", {"IS_PED_SHOOTING", "GET_ENTITY_PLAYER_IS_FREE_AIMING_AT", "GET_PLAYER_INDEX",
                                                             "IS_PLAYER_FREE_AIMING", "GET_GAMEPLAY_CAM_ROT", "SET_ENTITY_VELOCITY",
                                                             "SET_ENTITY_COORDS", "FREEZE_ENTITY_POSITION", "DELETE_PED", "DELETE_VEHICLE",
@@ -3416,6 +3508,7 @@ public:
         CheckSpawnWatch();
         StepRetry();
         StepGive();
+        StepPhoto(ctx_);
         StepSwap();
         RefreshBecomeMenu();
         StartupNotice();
@@ -3690,8 +3783,12 @@ public:
     }
 
     // The badge a menu row shows for a feature that is not plain usable, and its colour.
-    static constexpr shvi::ui::Color kTagExp{217, 119, 6, 235}, kTagLocked{120, 85, 20, 235}, kTagBlocked{200, 40, 50, 235},
-        kTagNa{70, 70, 80, 235}, kTagCount{255, 255, 255, 34};
+    // Tag colours; Pride (light panel) has no orange and a visible "owned" tag (2026-12-10).
+    shvi::ui::Color TagExp() const { return settings.theme == 1 ? shvi::ui::Color{164, 118, 236, 235} : shvi::ui::Color{217, 119, 6, 235}; }
+    shvi::ui::Color TagLocked() const { return settings.theme == 1 ? shvi::ui::Color{118, 150, 220, 235} : shvi::ui::Color{120, 85, 20, 235}; }
+    shvi::ui::Color TagBlocked() const { return shvi::ui::Color{200, 40, 50, 235}; }
+    shvi::ui::Color TagNa() const { return shvi::ui::Color{70, 70, 80, 235}; }
+    shvi::ui::Color TagCount() const { return settings.theme == 1 ? shvi::ui::Color{150, 110, 200, 70} : shvi::ui::Color{255, 255, 255, 34}; }
     std::string Tag(const Feature& f) const {
         if (f.blocked && !settings.runBlocked) return "BLOCKED";
         if (!f.available) return "N/A";
@@ -3699,9 +3796,9 @@ public:
         return {};
     }
     shvi::ui::Color TagColor(const Feature& f) const {
-        if (f.blocked && !settings.runBlocked) return kTagBlocked;
-        if (!f.available) return kTagNa;
-        return settings.allowExperimental ? kTagExp : kTagLocked;
+        if (f.blocked && !settings.runBlocked) return TagBlocked();
+        if (!f.available) return TagNa();
+        return settings.allowExperimental ? TagExp() : TagLocked();
     }
     // The footer line for a feature: why it is unavailable, or what to expect.
     std::string Hint(const Feature& f) const {
@@ -3709,6 +3806,8 @@ public:
         if (!f.available) return f.missing.empty() ? "Not available in this build" : "Needs " + f.missing;
         if (const char* risk = RiskNote(f)) return risk;
         if (f.experimental && !settings.allowExperimental) return "Experimental: switched off for this run";
+        if (f.experimental && f.id.rfind("player.profile", 0) == 0)
+            return "Experimental: the pause menu's Criminal Profile, changed for good when you save. Research: Kerosene.";
         if (f.experimental) return std::string("Experimental: ") + (f.guess ? "an argument is assumed" : "native names are unconfirmed");
         if (f.id == "veh.jasonpersonal") return "Replacing Jason's vehicle can remove his previous car from the garage.";
         if (f.id == "player.lookother" || f.id == "player.looknear" || f.id == "player.lookwear")
@@ -3727,7 +3826,7 @@ public:
         }
     }
     // Experimental rows are hidden unless Settings > Show experimental options is on (2026-12-09 menu plan).
-    bool ShownInMenu(const Feature& f) const { return !f.experimental || settings.showExperimental; }
+    bool ShownInMenu(const Feature& f) const { return !f.experimental || f.alwaysShown || settings.showExperimental; }
     // One page per category plus settings. Call after Refresh(); call again to rebuild labels.
     void BuildMenu(shvi::ui::Menu& menu) {
         using shvi::ui::Page;
@@ -3839,9 +3938,9 @@ public:
                         gp.Button(name, [this, h, name] { PlayAnim(h, name); }).Hint("Enter: play it (on whoever Play on says).");
                         all.Button(name, [this, h, name] { PlayAnim(h, name); }).Detail(anims::kGroups[gi]);
                     }
-                    ap.Submenu(anims::kGroups[gi], gp).Tag(std::to_string(n), kTagCount).Hint("Type to search.");
+                    ap.Submenu(anims::kGroups[gi], gp).Tag(std::to_string(n), TagCount()).Hint("Type to search.");
                 }
-                ap.Submenu("Search all animations", all).Tag(std::to_string(anims::kCount), kTagCount)
+                ap.Submenu("Search all animations", all).Tag(std::to_string(anims::kCount), TagCount())
                     .Hint("Type part of a name: dance, smoke, sit, lean, phone, workout...");
                 continue;
             }
@@ -3893,7 +3992,7 @@ public:
                     becomeGroups_.push_back({&gp, gi});
                 }
                 FillBecomeTop(who);
-                ap.Submenu("Become someone", who).Tag(std::to_string(total), kTagCount)
+                ap.Submenu("Become someone", who).Tag(std::to_string(total), TagCount())
                     .Hint("Any person or animal of the game: you control it. Your story character waits hidden.");
                 continue;
             }
@@ -3923,9 +4022,9 @@ public:
                             gp.Image(img);
                         }
                     }
-                    who.Submenu(kPedGroups[gi], gp).Tag(std::to_string(n), kTagCount).Hint("Type to search.");
+                    who.Submenu(kPedGroups[gi], gp).Tag(std::to_string(n), TagCount()).Hint("Type to search.");
                 }
-                ap.Submenu("Become someone", who).Tag(std::to_string(total), kTagCount)
+                ap.Submenu("Become someone", who).Tag(std::to_string(total), TagCount())
                     .Hint("Any person or animal of the game. Your look only: you stay yourself for the story.");
             }
             if (f.id == "weapon.search" && weaponSearchPage_ && Usable(f)) {  // Z-ROX weapon giving: its own page
@@ -3960,7 +4059,7 @@ public:
                     }
                     char cnt[16];
                     std::snprintf(cnt, sizeof(cnt), "%d", n);
-                    wp.Submenu(g.title, gp).Tag(cnt, kTagCount).Hint(*g.hint ? g.hint : "Enter: open the list.").Image(groupImage);
+                    wp.Submenu(g.title, gp).Tag(cnt, TagCount()).Hint(*g.hint ? g.hint : "Enter: open the list.").Image(groupImage);
                 }
                 continue;
             }
@@ -3979,6 +4078,7 @@ public:
             std::string tag = Tag(f);
             if (!tag.empty()) p.Tag(tag, TagColor(f));
             p.Hint(Hint(f)).Dim(!Usable(f));
+            if (f.image) p.ImageFn(f.image);
         }
         }
         {
@@ -3989,14 +4089,32 @@ public:
         }
         set.Float("Menu size", &settings.menuSize, kMenuSizeMin, kMenuSizeMax, 0.1f, 1, [this] { SaveSettings(); })
             .Hint("0.6 to 1.6 times the normal size. Kept for the next sessions.")
+            .Choice("Theme", &settings.theme, {"Default", "Pride"}, [this] { SaveSettings(); ++carsVersion_; })
+            .Hint("Pride: a white and purple menu, with the cat on top.")
             .Choice("Keyboard while the menu is open", &settings.keyboard,
                     {"The game gets every key", "Menu keys stay in the menu", "Whole keyboard stays in the menu"}, [this] { SaveSettings(); })
-            .Hint("Menu keys: the numpad no longer works the car (turn signals) while the menu is open.")
+            .Hint("Menu keys: the numpad, the arrows, Enter and Backspace work the menu, not the game, while it is open.")
             .Choice("Controller while the menu is open", &settings.pad, {"Character stops", "Keep driving"}, [this] { SaveSettings(); })
             .Hint("Keep driving: only D-pad, A, B, X, Y, LB and RB go to the menu; the sticks and triggers still steer, accelerate and brake.")
             .Toggle("Type to search vehicle lists", &settings.typeSearch, [this] { SaveSettings(); })
-            .Hint("Off: the numpad only moves. On: letters and digits search the list (and may move you).")
-            .Toggle("Remember my mods", &settings.rememberMods, [this] { SaveSettings(); })
+            .Hint("Off: the numpad only moves. On: letters and digits search the list (and may move you).");
+        // The picture studio: only for whoever makes the pictures shipped with the installer (SHVI_PHOTO_TOOLS=1). Players
+        // get the pictures with the menu and never see it (2026-12-10).
+        if (PhotoTools())
+            set.Toggle("Take preview pictures", &settings.photos, [this] { SaveSettings(); })
+            .Hint("On: a new vehicle, outfit or weapon gets its picture for the window beside the menu (the screen cuts to it for half a second).")
+            .Button("Take pictures of all outfits", [this] { if (menu_) menu_->SetOpen(false); StartPhotoBatch(ctx_, BatchKind::Outfits); })
+            .Hint("Wears each outfit of the character you play that has no picture yet and photographs it. Open the menu to stop.")
+            .Button("Take pictures of all vehicles", [this] { if (menu_) menu_->SetOpen(false); StartPhotoBatch(ctx_, BatchKind::Vehicles); })
+            .Hint("Spawns each vehicle that has no picture yet in front of you and photographs it. Stand somewhere open. Open the menu to stop.")
+            .Button("Take pictures of all weapons", [this] { if (menu_) menu_->SetOpen(false); StartPhotoBatch(ctx_, BatchKind::Weapons); })
+            .Hint("Gives you each weapon that has no picture yet and photographs it in your hands (you keep them). Open the menu to stop.")
+            .Button("Take this vehicle's picture again", [this] {
+                if (!ctx_.inVehicle) { Notify("Get in the vehicle first."); return; }
+                if (QueuePhoto(ShotKind::Vehicle, ctx_.veh, VehiclePhoto(ModelOf(ctx_.veh)), 300, true)) Notify("Picture taken.");
+            })
+            .Hint("The vehicle you are in, for its picture in the vehicle lists.");
+        set.Toggle("Remember my mods", &settings.rememberMods, [this] { SaveSettings(); })
             .Hint("On: god mode, never wanted, infinite ammo and the like switch back on by themselves 5 s after the game loads.")
             .Int("Re-apply interval (ms)", &settings.reapplyMs, 100, 5000, 50)
             .Hint("How often held toggles are applied again")
@@ -4811,7 +4929,7 @@ private:
             shvi::ui::Page& all = menu.AddPage("All vehicles");
             all.Searchable();
             FillVehicles(all, [](const Car&) { return true; }, true);
-            page.Submenu("All vehicles", all).Tag(count(cars_.size()), kTagCount).Hint("Every vehicle, by make. Type to search.");
+            page.Submenu("All vehicles", all).Tag(count(cars_.size()), TagCount()).Hint("Every vehicle, by make. Type to search.");
         }
         {
             // Cars by class: Super, Sports, Muscle, Classics... each by make, searchable
@@ -4825,9 +4943,9 @@ private:
                 shvi::ui::Page& p = menu.AddPage(cls);
                 p.Searchable();
                 FillVehicles(p, [cls](const Car& c) { return c.type == 0 && cls == CarClass(c.ClassName(), c.make); }, false);
-                byClass.Submenu(cls, p).Tag(count(n), kTagCount).Hint(cls == "Other cars" ? "Cars the menu could not sort yet." : "By make.");
+                byClass.Submenu(cls, p).Tag(count(n), TagCount()).Hint(cls == "Other cars" ? "Cars the menu could not sort yet." : "By make.");
             }
-            if (total) page.Submenu("Cars by class", byClass).Tag(count(total), kTagCount).Hint("Super, sports, muscle, classics, SUVs, vans...");
+            if (total) page.Submenu("Cars by class", byClass).Tag(count(total), TagCount()).Hint("Super, sports, muscle, classics, SUVs, vans...");
         }
         {
             // Police & military: the police / service versions (a plain model on its police preset), then the army's.
@@ -4842,9 +4960,9 @@ private:
                 mil.Searchable();
                 FillVehicles(mil, [](const Car& c) { return c.type == 0 && std::string("Military") == CarClass(c.ClassName(), c.make); }, false);
                 pm.Section("Military");
-                pm.Submenu("Military vehicles", mil).Tag(count(army), kTagCount);
+                pm.Submenu("Military vehicles", mil).Tag(count(army), TagCount());
             }
-            page.Submenu("Police & military", pm).Tag(count(std::size(kPoliceCars) + army), kTagCount).Hint("Police, service and army vehicles.");
+            page.Submenu("Police & military", pm).Tag(count(std::size(kPoliceCars) + army), TagCount()).Hint("Police, service and army vehicles.");
         }
         std::vector<std::string> kinds;
         for (const VehicleKind& k : Kinds()) kinds.push_back(k.name);
@@ -4856,7 +4974,7 @@ private:
             shvi::ui::Page& p = menu.AddPage(kind);
             p.Searchable();
             FillVehicles(p, [kind](const Car& c) { return kind == KindName(c.type); }, false);
-            page.Submenu(kind, p).Tag(count(n), kTagCount).Hint(kind == "Other" ? "Trailers and vehicles of a type the trainer does not know."
+            page.Submenu(kind, p).Tag(count(n), TagCount()).Hint(kind == "Other" ? "Trailers and vehicles of a type the trainer does not know."
                                                                               : "By make.");
         }
         page.Section("Spawning");
@@ -5147,6 +5265,7 @@ private:
                 Log("trainer: the spawned vehicle is gone; not seated");
                 return;
             }
+            QueuePhoto(ShotKind::Vehicle, seat_.found, VehiclePhoto(seat_.key), 1800);
             if (ctx_.inVehicle && Same(ctx_.veh, seat_.found)) return;  // already in it
             // Not getting in (Vehicles > Get in after spawning off): the cheat leaves the vehicle hanging in the
             // air (2026-12-04 18:35), so it is put on the ground in front of where the player stands (AheadFor).
@@ -5425,12 +5544,14 @@ public:
         std::FILE* f = settingsFile_.empty() ? nullptr : std::fopen(settingsFile_.c_str(), "r");
         if (!f) return;
         char line[128];
+        int inputV = 0;  // 2: the keyboard choice was made after "everything stays in the menu" became the default
         while (std::fgets(line, sizeof(line), f)) {
             int pct = 0;
             int v = 0;
             if (std::sscanf(line, "menu_size_percent %d", &pct) == 1 && pct >= 60 && pct <= 160)
                 settings.menuSize = static_cast<float>(pct) / 100.0f;
             else if (std::sscanf(line, "keyboard %d", &v) == 1 && v >= 0 && v <= 2) settings.keyboard = v;
+            else if (std::sscanf(line, "input_v %d", &v) == 1) inputV = v;
             else if (std::sscanf(line, "type_search %d", &v) == 1) settings.typeSearch = v != 0;
             else if (std::sscanf(line, "controller %d", &v) == 1 && v >= 0 && v <= 1) settings.pad = v;
             else if (std::sscanf(line, "spawn_on_road %d", &v) == 1) settings.spawnOnRoad = v != 0;
@@ -5441,6 +5562,8 @@ public:
             else if (std::sscanf(line, "spawn_limit %d", &v) == 1 && v >= 2 && v <= 50) settings.spawnLimit = v;
             else if (std::sscanf(line, "show_experimental %d", &v) == 1) settings.showExperimental = v != 0;
             else if (std::sscanf(line, "sidebar_ui %d", &v) == 1) settings.sidebarUi = v != 0;
+            else if (std::sscanf(line, "theme %d", &v) == 1 && v >= 0 && v <= 1) settings.theme = v;
+            else if (std::sscanf(line, "photos %d", &v) == 1) settings.photos = v != 0;
             else if (char key[16] = {}; std::sscanf(line, "menu_key %15s", key) == 1) settings.menuKey = MenuKeyCode(key);
             else {
                 char code[16] = {};
@@ -5448,6 +5571,7 @@ public:
             }
         }
         std::fclose(f);
+        if (inputV < 2) settings.keyboard = 2;  // older files: the game no longer gets keys while the menu is open
     }
     // Pictures shown beside the menu for the selected vehicle or weapon: shvi\images\weapons\index.txt maps a weapon hash to its
     // picture ("0xHASH<tab>file<tab>name" a line). Vehicles need no index: vehicles\<0xKEY>.<ext>.
@@ -5474,6 +5598,8 @@ public:
     }
     void SetImageDir(const std::string& dir) {
         weaponImages_.clear();
+        imageDir_ = dir;
+        ScanPhotos();
         WriteIcons(dir);
         std::FILE* f = std::fopen((dir + "weapons\\index.txt").c_str(), "r");
         if (!f) return;
@@ -5489,7 +5615,285 @@ public:
     }
     std::string WeaponImage(std::uint32_t hash) const {
         auto it = weaponImages_.find(hash);
-        return it == weaponImages_.end() ? std::string() : it->second;
+        if (it != weaponImages_.end()) return it->second;
+        const std::string mine = WeaponPhoto(hash);
+        return HavePhoto(mine) ? mine : std::string();
+    }
+
+    // ---- Photo studio (2026-12-10): pictures for the window beside the menu, taken in game on the player's own PC
+    // (photo.hpp copies the frame). A script camera is put on the subject for half a second with the menu off the
+    // screen: a vehicle once it has spawned, the player a moment after an outfit went on, a weapon in the hands.
+    // The pictures go to shvi\images\vehicles\0x<key>.png, outfits\0x<hash>.png and weapons\0x<hash>.png, are
+    // never shipped, and are taken again only with Settings > Take preview pictures again.
+    using PhotoTake = std::function<bool(const std::string& path, float x, float y, float w, float h)>;
+    void SetPhotoTaker(PhotoTake take, std::function<int()> poll, std::function<void()> cancel) {
+        photoTake_ = std::move(take);
+        photoPoll_ = std::move(poll);
+        photoCancel_ = std::move(cancel);
+    }
+    // While true the menu, its notices and the cat stay off the screen (the picture is of the game alone).
+    bool PhotoShowing() const { return photoShot_.phase >= 2; }
+    // Pictures written since the last call (relative, as items name them): the backend looks for them again.
+    std::vector<std::string> TakeNewPictures() { return std::move(newPictures_); }
+    static std::string VehiclePhoto(ModelKey key) { return "vehicles/" + Hex(key); }
+    static std::string OutfitPhoto(std::uint32_t hash) {
+        char b[32];
+        std::snprintf(b, sizeof(b), "outfits/0x%08X", hash);
+        return b;
+    }
+    static std::string WeaponPhoto(std::uint32_t hash) {
+        char b[32];
+        std::snprintf(b, sizeof(b), "weapons/0x%08X", hash);
+        return b;
+    }
+    bool HavePhoto(const std::string& rel) const { return photos_.count(rel) != 0; }
+    void ScanPhotos() {
+        photos_.clear();
+        for (const char* sub : {"vehicles", "outfits", "weapons"}) {
+            std::error_code ec;
+            for (const auto& e : std::filesystem::directory_iterator(imageDir_ + sub, ec)) {
+                if (!e.is_regular_file(ec)) continue;
+                const std::string name = e.path().filename().string();
+                const std::size_t dot = name.rfind('.');
+                if (dot == std::string::npos || name.compare(0, 2, "0x") != 0) continue;
+                photos_.insert(std::string(sub) + "/" + name.substr(0, dot));
+            }
+        }
+    }
+    enum class ShotKind { Vehicle, Outfit, Weapon };
+    struct Shot {
+        int phase = 0;  // 0 none, 1 waiting for `at`, 2 camera on, 3 picture asked for
+        ShotKind kind = ShotKind::Vehicle;
+        Ref subject{};
+        std::string rel;
+        std::uint32_t at = 0, since = 0;
+        int cam = -1;
+    };
+    // A picture of `subject` from `delayMs` on; false when one is already being taken or pictures are off.
+    bool QueuePhoto(ShotKind kind, const Ref& subject, const std::string& rel, std::uint32_t delayMs, bool again = false) {
+        if (!photoTake_ || photoShot_.phase != 0 || imageDir_.empty() || rel.empty()) return false;
+        if (!again && (!settings.photos || !PhotoTools() || HavePhoto(rel))) return false;
+        photoShot_ = Shot{};
+        photoShot_.phase = 1;
+        photoShot_.kind = kind;
+        photoShot_.subject = subject;
+        photoShot_.rel = rel;
+        photoShot_.at = clock_() + delayMs;
+        return true;
+    }
+    void EndShot(const char* why) {
+        if (photoShot_.cam >= 0) {
+            if (A::DOES_CAM_EXIST(photoShot_.cam) && A::IS_CAM_RENDERING(photoShot_.cam)) cam_.render(false);
+            cam_.destroy(photoShot_.cam);
+        }
+        if (photoShot_.phase == 3 && photoCancel_) photoCancel_();
+        if (why) Log(std::string("trainer: photo of ") + photoShot_.rel + ": " + why);
+        photoShot_ = Shot{};
+    }
+    void StepPhoto(Ctx& c) {
+        StepPhotoBatch(c);
+        if (photoShot_.phase == 0) return;
+        const std::uint32_t now = c.nowMs;
+        if (photoShot_.phase == 1) {
+            if (static_cast<std::int32_t>(now - photoShot_.at) < 0) return;
+            if (!Valid(photoShot_.subject) || !A::DOES_ENTITY_EXIST(photoShot_.subject)) { EndShot("the subject is gone"); return; }
+            std::string why = cam_.problem ? cam_.problem() : "no camera engine";
+            if (why.empty() && (cam_.state() != fpcam::kOff || fp_.cam >= 0)) why = "another camera is on screen";
+            if (why.empty() && A::IS_ENTITY_DEAD(c.ped)) why = "the player is dead";
+            if (!why.empty()) { EndShot(why.c_str()); return; }
+            Ref aim = photoShot_.subject;
+            float dist = 6.5f, side = 0.62f, up = 1.4f, fov = 42.0f;
+            Vec3 lookAt{};
+            if (photoShot_.kind == ShotKind::Outfit) {
+                dist = 3.9f, side = 0.0f, up = 0.25f, fov = 40.0f;
+            } else if (photoShot_.kind == ShotKind::Weapon) {
+                aim = A::GET_WEAPON_OBJECT_FROM_PED(c.ped);
+                if (!Valid(aim) || !A::DOES_ENTITY_EXIST(aim)) { EndShot("no weapon in the hands"); return; }
+                dist = 0.85f, side = -1.0f, up = 0.05f, fov = 38.0f;
+            } else {
+                // a vehicle: back far enough for its size (GET_MODEL_DIMENSIONS when the build has it)
+                alignas(16) float lo[8] = {}, hi[8] = {};  // room to spare whatever the vector's size
+                if (exists_("GET_MODEL_DIMENSIONS")) {
+                    shvi::invoke<void>(shvi::sdk::EngineHash("GET_MODEL_DIMENSIONS"), ModelOf(aim), shvi_p2u(lo), shvi_p2u(hi));
+                    const float len = std::max({hi[0] - lo[0], hi[1] - lo[1], (hi[2] - lo[2]) * 1.6f});
+                    if (len > 1.0f && len < 120.0f) dist = std::clamp(len * 1.15f + 1.2f, 4.5f, 90.0f), up = std::clamp(len * 0.22f, 1.0f, 12.0f);
+                }
+            }
+            const Vec3 at = A::GET_ENTITY_COORDS(aim, true);
+            Vec3 fwd = A::GET_ENTITY_FORWARD_VECTOR(photoShot_.kind == ShotKind::Weapon ? c.ped : aim);
+            const Vec3 right = V(fwd.y, -fwd.x, 0.0f);
+            // in front of it, turned `side` toward its right: a three-quarter view (straight on for a person)
+            const float k = std::sqrt(1.0f + side * side);
+            const Vec3 dir = V((fwd.x + right.x * side) / k, (fwd.y + right.y * side) / k, 0.0f);
+            const Vec3 pos = V(at.x + dir.x * dist, at.y + dir.y * dist, at.z + up);
+            lookAt = photoShot_.kind == ShotKind::Outfit ? V(at.x, at.y, at.z - 0.05f) : at;
+            const int cam = cam_.create(fpcam::kDefaultScripted);
+            if (cam < 0) { EndShot("the game refused the camera"); return; }
+            photoShot_.cam = cam;
+            A::SET_CAM_COORD(cam, pos, false);
+            A::POINT_CAM_AT_COORD(cam, lookAt);
+            A::SET_CAM_FOV(cam, fov);
+            A::SET_CAM_ACTIVE(cam, true);
+            cam_.render(true);
+            photoShot_.phase = 2;
+            photoShot_.since = now;
+            return;
+        }
+        if (photoShot_.phase == 2) {
+            if (now - photoShot_.since < 450) return;  // the camera cut and the menu gone from the screen
+            std::string file = imageDir_ + photoShot_.rel + ".jpg";
+            std::replace(file.begin(), file.end(), '/', '\\');
+            std::error_code ec;
+            std::filesystem::create_directories(std::filesystem::path(file).parent_path(), ec);
+            // the middle of the screen, 16:9 like the window it is shown in
+            if (!photoTake_(file, 0.2f, 0.2f, 0.6f, 0.6f)) { EndShot("the picture could not be asked for"); return; }
+            photoShot_.phase = 3;
+            photoShot_.since = now;
+            return;
+        }
+        // phase 3
+        const int st = photoPoll_ ? photoPoll_() : 3;
+        if (st == 2) {
+            photos_.insert(photoShot_.rel);
+            newPictures_.push_back(photoShot_.rel);
+            const std::string rel = photoShot_.rel;
+            EndShot(nullptr);
+            Log("trainer: photo: " + rel + " saved");
+        } else if (st == 3) {
+            EndShot("not saved");
+        } else if (now - photoShot_.since > 4000) {
+            EndShot("timed out");
+        }
+    }
+    // Settings > Preview pictures > Take pictures of all ...: every vehicle of the catalog, every weapon of the game's list,
+    // or every outfit of the character played that has no picture yet, one after the other. Vehicles are spawned in front
+    // of the player (the last one goes when the next comes), weapons given and drawn, outfits worn. Opening the menu stops it.
+    enum class BatchKind { None, Outfits, Vehicles, Weapons };
+    struct PhotoBatch {
+        BatchKind kind = BatchKind::None;
+        char who = 0;              // outfits: 'M' Jason, 'F' Lucia
+        std::size_t next = 0;
+        int taken = 0, total = 0, tried = 0;
+        std::uint32_t nextAt = 0, deadline = 0;
+        std::string waiting;       // the picture the last step should bring
+        bool getIn = false, keepPrevious = false, photos = true;  // settings put back at the end
+    };
+    PhotoBatch batch_;
+    bool PhotoTools() const {
+        static const bool on = [] {
+            const char* v = std::getenv("SHVI_PHOTO_TOOLS");
+            return v && *v == '1';
+        }();
+        return on || photoToolsCmd_;
+    }
+    bool photoToolsCmd_ = false;  // trainer_cmd.txt "photos.<outfits|vehicles|weapons|stop>" (the pictures shipped in the installer)
+    void PhotoCommand(const std::string& what) {
+        photoToolsCmd_ = true;
+        if (what == "stop") { StopPhotoBatch(true); return; }
+        if (menu_) menu_->SetOpen(false);
+        StartPhotoBatch(ctx_, what == "outfits" ? BatchKind::Outfits : what == "vehicles" ? BatchKind::Vehicles : BatchKind::Weapons);
+    }
+    bool PhotoBatchRunning() const { return batch_.kind != BatchKind::None; }
+    void StartPhotoBatch(Ctx& c, BatchKind kind) {
+        if (!photoTake_) { Notify("Pictures can't be taken here (no access to the screen)."); return; }
+        if (PhotoBatchRunning()) return;
+        PhotoBatch b;
+        b.kind = kind;
+        if (kind == BatchKind::Outfits) {
+            const std::uint32_t me = MyCharacter();
+            b.who = me == 0xD058819Fu ? 'F' : me == 0x072B3FF4u ? 'M' : 0;
+            if (!b.who) { Notify("Play as Jason or Lucia to take pictures of their outfits."); return; }
+            for (const MenyooOutfit* o : OutfitsOf(b.who)) b.total += HavePhoto(OutfitPhoto(o->hash)) ? 0 : 1;
+        } else if (kind == BatchKind::Vehicles) {
+            if (c.inVehicle) { Notify("Get out of the vehicle first, somewhere open."); return; }
+            PollCatalog();
+            if (cars_.empty()) { Notify("The vehicle list isn't loaded yet: open Vehicles once, then try again."); return; }
+            for (const Car& car : cars_) b.total += HavePhoto(VehiclePhoto(car.key)) ? 0 : 1;
+        } else {
+            if (weapons_.empty()) LoadWeaponCatalog();
+            if (!CanGiveWeapons()) { Notify("Giving weapons needs ScriptHook VI 2.1.3 on game build 1.0.2.1"); return; }
+            for (const WeaponEntry& w : weapons_) b.total += (w.hidden || !WeaponImage(w.hash).empty()) ? 0 : 1;
+        }
+        if (!b.total) { Notify("Everything there already has a picture."); return; }
+        b.getIn = settings.getIn;
+        b.keepPrevious = settings.keepPrevious;
+        b.photos = settings.photos;
+        settings.getIn = false;          // vehicles: placed in front of the player, not sat in
+        settings.keepPrevious = false;   // the last one goes when the next comes
+        settings.photos = true;
+        b.nextAt = c.nowMs + 500;
+        batch_ = std::move(b);
+        const int perItem = kind == BatchKind::Vehicles ? 70 : kind == BatchKind::Weapons ? 45 : 26;  // tenths of a second
+        char m[128];
+        std::snprintf(m, sizeof(m), "Taking %d pictures (about %d min). Open the menu to stop.", batch_.total, (batch_.total * perItem + 599) / 600);
+        Notify(m);
+        Log(std::string("trainer: photo batch: ") + m);
+    }
+    void StopPhotoBatch(bool stopped) {
+        if (!PhotoBatchRunning()) return;
+        settings.getIn = batch_.getIn;
+        settings.keepPrevious = batch_.keepPrevious;
+        settings.photos = batch_.photos;
+        char b[160];
+        std::snprintf(b, sizeof(b), stopped ? "Pictures stopped: %d taken." : "Pictures done: %d taken.", batch_.taken);
+        Notify(b);
+        Log(std::string("trainer: photo batch: ") + b);
+        batch_ = PhotoBatch{};
+    }
+    void StepPhotoBatch(Ctx& c) {
+        if (!PhotoBatchRunning() || photoShot_.phase != 0) return;
+        const std::uint32_t now = c.nowMs;
+        if (!batch_.waiting.empty()) {  // the last step's picture, or give up on it
+            if (HavePhoto(batch_.waiting)) { ++batch_.taken; batch_.waiting.clear(); batch_.nextAt = now + 300; }
+            else if (static_cast<std::int32_t>(now - batch_.deadline) >= 0) {
+                Log("trainer: photo batch: no picture for " + batch_.waiting);
+                batch_.waiting.clear();
+            } else return;
+        }
+        if (static_cast<std::int32_t>(now - batch_.nextAt) < 0) return;
+        if (batch_.kind == BatchKind::Outfits) {
+            const auto& l = OutfitsOf(batch_.who);
+            while (batch_.next < l.size() && HavePhoto(OutfitPhoto(l[batch_.next]->hash))) ++batch_.next;
+            if (batch_.next >= l.size()) { StopPhotoBatch(false); return; }
+            const MenyooOutfit* o = l[batch_.next++];
+            const auto r = shvi::invoke<std::int32_t>(shvi::sdk::EngineHash("VI_PED_APPLY_OUTFIT"), c.ped.lo, c.ped.hi, o->hash, true);
+            outfitWorn_ = true;
+            lastOutfitMs_ = now;
+            batch_.nextAt = now + 1100;
+            if (r != 1) return;  // not one of this character's after all
+            wornOutfit_ = o->hash, wornOutfitPed_ = c.ped;
+            if (QueuePhoto(ShotKind::Outfit, c.ped, OutfitPhoto(o->hash), 1500, true)) {
+                batch_.waiting = OutfitPhoto(o->hash);
+                batch_.deadline = now + 8000;
+            }
+            return;
+        }
+        if (batch_.kind == BatchKind::Vehicles) {
+            if (ks_.stage || seat_.active || (spawnedOnce_ && now - lastSpawn_ < kSpawnGapMs + 200)) return;
+            if (c.inVehicle) return;  // the player got in one: wait
+            while (batch_.next < cars_.size() && HavePhoto(VehiclePhoto(cars_[batch_.next].key))) ++batch_.next;
+            if (batch_.next >= cars_.size()) {
+                for (const Ref& v : spawned_) deleteQueue_.push_back(v);  // the last one goes too
+                spawned_.clear();
+                StopPhotoBatch(false);
+                return;
+            }
+            const ModelKey key = cars_[batch_.next++].key;
+            ++batch_.tried;
+            CheatVehicle(key);
+            batch_.waiting = VehiclePhoto(key);
+            batch_.deadline = now + 20000;
+            return;
+        }
+        // weapons
+        if (!grants_.empty()) return;
+        while (batch_.next < weapons_.size() && (weapons_[batch_.next].hidden || !WeaponImage(weapons_[batch_.next].hash).empty())) ++batch_.next;
+        if (batch_.next >= weapons_.size()) { StopPhotoBatch(false); return; }
+        const std::uint32_t hash = weapons_[batch_.next++].hash;
+        if (QueueWeaponGive(hash)) {
+            batch_.waiting = WeaponPhoto(hash);
+            batch_.deadline = now + 15000;
+        }
     }
     // Remember my mods: the toggles below that are on are kept in shvi\trainer_mods.txt (one id a line) and switched
     // back on kRestoreDelayMs after the player is first in the game. Only toggles that are safe to switch on by
@@ -5562,11 +5966,13 @@ public:
         std::fprintf(f, "# Chiev VI settings\nmenu_size_percent %d\nkeyboard %d\ntype_search %d\nspawn_on_road %d\nown_spawned %d\nget_in %d\nlanguage %s\n",
                      static_cast<int>(settings.menuSize * 100.0f + 0.5f), settings.keyboard, settings.typeSearch ? 1 : 0,
                      settings.spawnOnRoad ? 1 : 0, settings.ownSpawned ? 1 : 0, settings.getIn ? 1 : 0, settings.language.c_str());
-        std::fprintf(f, "remember_mods %d\n", settings.rememberMods ? 1 : 0);
+        std::fprintf(f, "remember_mods %d\ninput_v 2\n", settings.rememberMods ? 1 : 0);
         std::fprintf(f, "status_line %d\n", settings.showStatus ? 1 : 0);
         std::fprintf(f, "spawn_limit %d\n", settings.spawnLimit);
         std::fprintf(f, "show_experimental %d\n", settings.showExperimental ? 1 : 0);
         std::fprintf(f, "sidebar_ui %d\n", settings.sidebarUi ? 1 : 0);
+        std::fprintf(f, "theme %d\n", settings.theme);
+        std::fprintf(f, "photos %d\n", settings.photos ? 1 : 0);
         std::fprintf(f, "controller %d\n", settings.pad);
         std::fprintf(f, "# menu_key: a second key that opens the menu besides F4: F1 F2 F3 F6 F7 F11 F12 Insert Home End\n"
                         "# PageUp PageDown Pause (larp uses F5, F8, F9 and F10). none: F4 only.\nmenu_key %s\n",
@@ -5988,6 +6394,7 @@ private:
     }
     void FinishKeroSpawn(const Ctx& c, const Ref& v, std::uint32_t now) {
         spawned_.push_back(v);
+        QueuePhoto(ShotKind::Vehicle, v, VehiclePhoto(ks_.model), 1800);
         lastCheatVeh_ = v;
         shvi::invoke<std::uint64_t>(shvi::sdk::EngineHash("SET_MODEL_AS_NO_LONGER_NEEDED"), ks_.model);
         if (exists_("SET_VEHICLE_ON_GROUND_PROPERLY")) A::SET_VEHICLE_ON_GROUND_PROPERLY(v, true, 0, false);
@@ -6433,9 +6840,9 @@ private:
         return "weapon";
     }
     bool ItemGiveReady() {
-        const char* e = std::getenv("SHVI_EXPERIMENTAL_ITEM");
-        if (!e || std::strcmp(e, "1")) {
-            Notify("Weapons need SHVI_EXPERIMENTAL_ITEM=1 in the launcher");
+        const char* e = std::getenv("SHVI_EXPERIMENTAL_ITEM");  // on unless the launcher sets it to 0
+        if (e && std::strcmp(e, "0") == 0) {
+            Notify("Weapons are off: the launcher sets SHVI_EXPERIMENTAL_ITEM=0");
             return false;
         }
         if (!shvi::api() || !SHVI_API_HAS(shvi::api(), script_object_pin) || !shvi::api()->script_object_pin ||
@@ -6687,7 +7094,7 @@ private:
             std::size_t n = 0;
             for (const auto& m : kPedModels) n += m.group == gi ? 1 : 0;
             const bool risky = gi == 0 || gi >= kFirstAnimalGroup;
-            who.Submenu(kPedGroups[gi], *gp).Tag(std::to_string(n), kTagCount)
+            who.Submenu(kPedGroups[gi], *gp).Tag(std::to_string(n), TagCount())
                 .Hint(gi == 0 ? "Testing: a story character froze the game in our tests. Save first."
                       : risky ? "Testing: going back from an animal closed the game in our tests. Save first."
                               : "Type to search.");
@@ -7643,8 +8050,17 @@ private:
         Feature& oRead = Action(C::Appearance, "player.outfitread", "Show my current outfit", kOutfitGet, [this](Ctx&, Feature&) {
             const std::uint32_t me = MyCharacter();
             const std::uint32_t o = static_cast<std::uint32_t>(A::_GET_PERSCHAR_OUTFIT(me));
-            char b[128];
-            std::snprintf(b, sizeof(b), "%s is wearing outfit 0x%08X", CharacterName(me), o);
+            // The game names an outfit only when a mission dressed the character (0 otherwise, 2026-12-10 report of
+            // "0x00000000"): then the outfit last put on from the menu is named, or the clothes are the character's own.
+            const std::uint32_t worn = o ? o : (Same(wornOutfitPed_, ctx_.ped) ? wornOutfit_ : 0u);
+            const char* name = nullptr;
+            for (const MenyooOutfit& m : kMenyooOutfits)
+                if (m.hash == worn) { name = m.name; break; }
+            char b[192];
+            if (name) std::snprintf(b, sizeof(b), "%s is wearing %s (0x%08X)", CharacterName(me), name, worn);
+            else if (worn) std::snprintf(b, sizeof(b), "%s is wearing outfit 0x%08X", CharacterName(me), worn);
+            else std::snprintf(b, sizeof(b), "%s is wearing their own clothes, not one of the game's outfits (Save my current outfit keeps them)",
+                               CharacterName(me));
             Notify(b);
         });
         // The clothes you have on, read from your wardrobe (the game's outfit hash is 0 unless a mission dressed you).
@@ -7940,10 +8356,12 @@ private:
                            f->i = ((f->i + step) % n + n) % n;
                            WearOutfitOf(c, who, id);
                        }).guess = true;
-            ChoiceList(C::Appearance, "player.outfitjason", "Jason's outfit", {"VI_PED_APPLY_OUTFIT"}, OutfitOptions('M'), [](Ctx&, Feature&) {});
+            ChoiceList(C::Appearance, "player.outfitjason", "Jason's outfit", {"VI_PED_APPLY_OUTFIT"}, OutfitOptions('M'), [](Ctx&, Feature&) {})
+                .image = [this] { return OutfitPicture('M', "player.outfitjason"); };
             Action(C::Appearance, "player.outfitjasonwear", "Wear it (as Jason)", {"VI_PED_APPLY_OUTFIT", "VI_GET_PLAYER_CHARACTER_HASH"},
                    [this](Ctx& c, Feature&) { WearOutfitOf(c, 'M', "player.outfitjason"); }).guess = true;
-            ChoiceList(C::Appearance, "player.outfitlucia", "Lucia's outfit", {"VI_PED_APPLY_OUTFIT"}, OutfitOptions('F'), [](Ctx&, Feature&) {});
+            ChoiceList(C::Appearance, "player.outfitlucia", "Lucia's outfit", {"VI_PED_APPLY_OUTFIT"}, OutfitOptions('F'), [](Ctx&, Feature&) {})
+                .image = [this] { return OutfitPicture('F', "player.outfitlucia"); };
             Action(C::Appearance, "player.outfitluciawear", "Wear it (as Lucia)", {"VI_PED_APPLY_OUTFIT", "VI_GET_PLAYER_CHARACTER_HASH"},
                    [this](Ctx& c, Feature&) { WearOutfitOf(c, 'F', "player.outfitlucia"); }).guess = true;
             // Skill ranks (Gym): values first, then the row that sends them for the character played.
@@ -9209,10 +9627,10 @@ private:
             });
             const std::string img = WeaponImage(hash);
             page.Image(img.empty() ? std::string("icons/weapons") : img);  // no picture in the game files: the weapons icon
-            if (w->owned) page.Tag("owned", kTagCount);
-            else if (w->hidden) page.Tag("hidden", kTagLocked);
+            if (w->owned) page.Tag("owned", TagCount());
+            else if (w->hidden) page.Tag("hidden", TagLocked());
             char hint[64];
-            std::snprintf(hint, sizeof(hint), "0x%08X: Enter gives it, with full ammo", hash);
+            std::snprintf(hint, sizeof(hint), "Enter gives it, with full ammo");
             page.Hint(hint).Dim(!canGive);
             ++shown;
         }
@@ -9312,6 +9730,7 @@ private:
                 if (canRead) A::GET_CURRENT_PED_WEAPON(ctx_.ped, shvi_p2u(&held), 0, false);
                 if (canRead && held != g.hash && now - g.phaseSince <= kInHandTimeoutMs) return;
                 const bool inHand = canRead && held == g.hash;
+                if (inHand && !WeaponImage(g.hash).size()) QueuePhoto(ShotKind::Weapon, ctx_.ped, WeaponPhoto(g.hash), 900);
                 // The game's own refill tops up the weapon in hand with its own ammo type, clip included.
                 const bool refill = inHand && CanRefill();
                 if (refill) A::_REFILL_AMMO_IN_CURRENT_PED_WEAPON(ctx_.ped);
@@ -10186,6 +10605,15 @@ private:
     UnpinFn unpinScript_;
     std::function<std::uintptr_t()> cashManager_;
     fpcam::Engine cam_ = fpcam::RealEngine();
+    std::string imageDir_;                       // shvi\images\ (SetImageDir)
+    std::unordered_set<std::string> photos_;     // pictures there, as items name them ("vehicles/0x...")
+    std::vector<std::string> newPictures_;
+    PhotoTake photoTake_;
+    std::function<int()> photoPoll_;
+    std::function<void()> photoCancel_;
+    Shot photoShot_;
+    std::uint32_t wornOutfit_ = 0;  // the outfit last put on from the menu (Show my current outfit), on wornOutfitPed_
+    Ref wornOutfitPed_{};
     struct FirstPerson {
         int cam = -1;          // our camera's handle, -1 when off
         Ref ped{};             // who it is attached to

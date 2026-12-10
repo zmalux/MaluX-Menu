@@ -720,3 +720,451 @@ Police / service version|Version police / service|Versión policía / servicio|V
 Spawn it|Le faire apparaître|Generarlo|Gerar|生成|استدعِها
 Police and service version|Version police et service|Versión policía y servicio|Versão polícia e serviço|警用与公共服务版本|نسخة الشرطة والخدمة
 Factory versions|Versions d'usine|Versiones de fábrica|Versões de fábrica|出厂版本|نسخ المصنع
+
+# 2026-12-10: menu texts and notices that were still English
+A window with the pages in a sidebar and the options in cards. Off: the list menu (the main one).|Une fenêtre avec les pages dans une barre latérale et les options en cartes. Désactivé : le menu en liste (le principal).|Una ventana con las páginas en una barra lateral y las opciones en tarjetas. Desactivado: el menú en lista (el principal).|Uma janela com as páginas numa barra lateral e as opções em cartões. Desligado: o menu em lista (o principal).|带侧边栏页面和卡片选项的窗口。关闭：列表菜单（主菜单）。|نافذة فيها الصفحات في شريط جانبي والخيارات في بطاقات. إيقاف: قائمة القائمة (الرئيسية).
+Add a favourite|Ajouter un favori|Añadir un favorito|Adicionar um favorito|添加收藏|إضافة مفضلة
+Add a favourite below: it then runs from its own key, without opening the menu.|Ajoute un favori ci-dessous : il se lance alors avec sa propre touche, sans ouvrir le menu.|Añade un favorito abajo: luego se activa con su propia tecla, sin abrir el menú.|Adicione um favorito abaixo: ele passa a rodar com a própria tecla, sem abrir o menu.|在下方添加收藏：之后可用它自己的按键运行，无需打开菜单。|أضف مفضلة أدناه: تعمل بعدها بمفتاحها الخاص دون فتح القائمة.
+Add to the bank|Ajouter à la banque|Añadir al banco|Adicionar ao banco|存入银行|إضافة إلى البنك
+All animations|Toutes les animations|Todas las animaciones|Todas as animações|全部动画|كل الحركات
+Animals|Animaux|Animales|Animais|动物|الحيوانات
+Animations|Animations|Animaciones|Animações|动画|الحركات
+Area|Zone|Zona|Área|区域|المنطقة
+At their position|À leur position|En su posición|Na posição deles|在其位置|في مكانهم
+Auto-skip cutscenes|Passer les cinématiques automatiquement|Saltar cinemáticas automáticamente|Pular cenas automaticamente|自动跳过过场动画|تخطي المشاهد تلقائياً
+BETA TEST|TEST BÊTA|PRUEBA BETA|TESTE BETA|测试版|تجربة بيتا
+Back to my story character|Revenir à mon personnage de l'histoire|Volver a mi personaje de la historia|Voltar ao meu personagem da história|回到我的剧情角色|العودة إلى شخصيتي في القصة
+Back to normal weather|Revenir à la météo normale|Volver al clima normal|Voltar ao clima normal|恢复正常天气|العودة إلى الطقس العادي
+Bank amount|Montant bancaire|Cantidad del banco|Valor do banco|银行金额|مبلغ البنك
+Body size, every body slider, drag on the body, a person's whole look. Your story character only. Not installed? Run Chiev-VI-Setup.exe again and tick Modmee.|Taille du corps, chaque curseur du corps, glisser sur le corps, l'apparence complète d'une personne. Ton personnage de l'histoire seulement. Pas installé ? Relance Chiev-VI-Setup.exe et coche Modmee.|Tamaño del cuerpo, cada control del cuerpo, arrastrar sobre el cuerpo, el aspecto completo de una persona. Solo tu personaje de la historia. ¿No está instalado? Ejecuta Chiev-VI-Setup.exe de nuevo y marca Modmee.|Tamanho do corpo, cada controle do corpo, arrastar no corpo, o visual completo de uma pessoa. Só o seu personagem da história. Não instalado? Rode o Chiev-VI-Setup.exe de novo e marque Modmee.|身材、所有身体滑块、在身体上拖动、一个人的完整外观。仅限你的剧情角色。没有安装？再次运行 Chiev-VI-Setup.exe 并勾选 Modmee。|حجم الجسم وكل منزلقات الجسم والسحب على الجسم والمظهر الكامل لشخص. لشخصيتك في القصة فقط. غير مثبت؟ شغّل Chiev-VI-Setup.exe مجدداً وحدد Modmee.
+Bodyguards attack the person you aimed at|Les gardes du corps attaquent la personne visée|Los guardaespaldas atacan a la persona que apuntaste|Os guarda-costas atacam a pessoa que você mirou|保镖攻击你瞄准的人|الحراس يهاجمون الشخص الذي صوّبت عليه
+Bodyguards defend you|Les gardes du corps te défendent|Los guardaespaldas te defienden|Os guarda-costas defendem você|保镖保护你|الحراس يدافعون عنك
+Bodyguards keep up after a teleport|Les gardes du corps suivent après une téléportation|Los guardaespaldas te siguen tras un teletransporte|Os guarda-costas acompanham após um teletransporte|传送后保镖跟上|الحراس يلحقون بك بعد الانتقال
+Bodyguards ride in your vehicle|Les gardes du corps montent dans ton véhicule|Los guardaespaldas suben a tu vehículo|Os guarda-costas entram no seu veículo|保镖乘坐你的载具|الحراس يركبون مركبتك
+Bodyguards: follow me|Gardes du corps : suivez-moi|Guardaespaldas: síganme|Guarda-costas: me sigam|保镖：跟我来|الحراس: اتبعوني
+Bodyguards: hold this position|Gardes du corps : tenez cette position|Guardaespaldas: mantengan esta posición|Guarda-costas: segurem esta posição|保镖：守住这个位置|الحراس: الزموا هذا المكان
+Breeze|Brise|Brisa|Brisa|微风|نسيم
+Bring my bodyguards to me|Amener mes gardes du corps|Traer a mis guardaespaldas|Trazer meus guarda-costas|把我的保镖带来|إحضار حراسي إليّ
+Changes clothes or tattoos; the next save may keep them.|Change les vêtements ou les tatouages ; la prochaine sauvegarde peut les garder.|Cambia la ropa o los tatuajes; el próximo guardado puede conservarlos.|Muda roupas ou tatuagens; o próximo save pode mantê-las.|更换衣服或纹身；下次存档可能会保留。|يغيّر الملابس أو الوشوم؛ قد يحتفظ بها الحفظ التالي.
+Changes the save: the gym levels of the character you play. Back up your save first.|Modifie la sauvegarde : les niveaux de salle de sport du personnage joué. Sauvegarde ta partie d'abord.|Cambia la partida guardada: los niveles de gimnasio del personaje que juegas. Haz una copia de tu partida antes.|Muda o save: os níveis de academia do personagem que você joga. Faça backup do save antes.|修改存档：你所玩角色的健身等级。请先备份存档。|يغيّر الحفظ: مستويات النادي للشخصية التي تلعب بها. انسخ حفظك احتياطياً أولاً.
+Character Editor (By Modmee)|Éditeur de personnage (par Modmee)|Editor de personaje (por Modmee)|Editor de personagem (por Modmee)|角色编辑器（Modmee 制作）|محرر الشخصية (من Modmee)
+Character stops|Le personnage s'arrête|El personaje se detiene|O personagem para|角色停止|الشخصية تتوقف
+Clean recording mode|Mode enregistrement propre|Modo de grabación limpia|Modo de gravação limpa|干净录制模式|وضع التسجيل النظيف
+Clear area (spares story missions)|Vider la zone (épargne les missions)|Limpiar la zona (respeta las misiones)|Limpar a área (poupa as missões)|清理区域（不影响剧情任务）|إخلاء المنطقة (دون مهام القصة)
+Controller while the menu is open|Manette quand le menu est ouvert|Mando con el menú abierto|Controle com o menu aberto|菜单打开时的手柄|يد التحكم أثناء فتح القائمة
+Credits: Modmee, with Z-ROX by KLVS and Z-ROX|Crédits : Modmee, avec Z-ROX par KLVS et Z-ROX|Créditos: Modmee, con Z-ROX de KLVS y Z-ROX|Créditos: Modmee, com Z-ROX de KLVS e Z-ROX|致谢：Modmee，以及 KLVS 和 Z-ROX 的 Z-ROX|الشكر: Modmee، مع Z-ROX من KLVS وZ-ROX
+Cutscenes|Cinématiques|Cinemáticas|Cenas|过场动画|المشاهد
+Detached freecam (you go back on exit)|Caméra libre détachée (tu reviens en sortant)|Cámara libre separada (vuelves al salir)|Câmera livre separada (você volta ao sair)|分离式自由视角（退出时返回）|كاميرا حرة منفصلة (تعود عند الخروج)
+Dismiss my bodyguards (they walk away)|Renvoyer mes gardes du corps (ils s'en vont)|Despedir a mis guardaespaldas (se van)|Dispensar meus guarda-costas (eles vão embora)|解散我的保镖（他们走开）|صرف حراسي (يمشون بعيداً)
+Drizzle|Bruine|Llovizna|Garoa|毛毛雨|رذاذ
+ESP and radar range (m)|Portée ESP et radar (m)|Alcance de ESP y radar (m)|Alcance do ESP e radar (m)|ESP 和雷达范围（米）|مدى ESP والرادار (م)
+ESP: arrows to hostiles off screen|ESP : flèches vers les ennemis hors écran|ESP: flechas a enemigos fuera de pantalla|ESP: setas para inimigos fora da tela|ESP：屏幕外敌人的箭头|ESP: أسهم للأعداء خارج الشاشة
+ESP: health bars|ESP : barres de vie|ESP: barras de vida|ESP: barras de vida|ESP：血条|ESP: أشرطة الصحة
+ESP: people (boxes, distance)|ESP : personnes (cadres, distance)|ESP: personas (cajas, distancia)|ESP: pessoas (caixas, distância)|ESP：人物（方框、距离）|ESP: الأشخاص (مربعات، المسافة)
+ESP: tracers|ESP : lignes de traçage|ESP: líneas de rastreo|ESP: linhas de rastreio|ESP：追踪线|ESP: خطوط التتبع
+ESP: vehicles|ESP : véhicules|ESP: vehículos|ESP: veículos|ESP：载具|ESP: المركبات
+Enter: a bodyguard who looks like you.|Entrée : un garde du corps qui te ressemble.|Intro: un guardaespaldas que se parece a ti.|Enter: um guarda-costas parecido com você.|Enter：一个长得像你的保镖。|Enter: حارس يشبهك.
+Enter: add to Favourites, with a key.|Entrée : ajouter aux favoris, avec une touche.|Intro: añadir a favoritos, con una tecla.|Enter: adicionar aos favoritos, com uma tecla.|Enter：加入收藏并设置按键。|Enter: إضافة إلى المفضلة مع مفتاح.
+Enter: play it (on whoever Play on says).|Entrée : la jouer (sur qui « Jouer sur » indique).|Intro: reproducirla (en quien diga Reproducir en).|Enter: tocar (em quem Tocar em indicar).|Enter：播放（作用于“播放对象”所选的人）。|Enter: تشغيلها (على من يحدده «تشغيل على»).
+Enter: spawns this person as your bodyguard. Again for one more.|Entrée : fait apparaître cette personne comme garde du corps. Encore pour un de plus.|Intro: genera a esta persona como tu guardaespaldas. Otra vez para uno más.|Enter: gera esta pessoa como seu guarda-costas. De novo para mais um.|Enter：生成此人作为你的保镖。再按一次再加一个。|Enter: استدعاء هذا الشخص كحارس لك. مرة أخرى لواحد إضافي.
+Every option of the menu: Enter adds it. Type to search.|Toutes les options du menu : Entrée l'ajoute. Tape pour chercher.|Todas las opciones del menú: Intro la añade. Escribe para buscar.|Todas as opções do menu: Enter adiciona. Digite para buscar.|菜单的所有选项：按 Enter 添加。输入以搜索。|كل خيارات القائمة: Enter يضيفها. اكتب للبحث.
+Every weapon the game has, given the way a pickup gives it|Toutes les armes du jeu, données comme un ramassage|Todas las armas del juego, dadas como al recogerlas|Todas as armas do jogo, dadas como ao pegar do chão|游戏中所有武器，以拾取的方式给予|كل أسلحة اللعبة، تُعطى كما يعطيها الالتقاط
+Everyone nearby|Tout le monde à proximité|Todos los cercanos|Todos por perto|附近所有人|كل من بالقرب
+Experimental UI|Interface expérimentale|Interfaz experimental|Interface experimental|实验性界面|واجهة تجريبية
+FPS counter|Compteur d'IPS|Contador de FPS|Contador de FPS|FPS 计数器|عداد الإطارات
+Fast-forward the opening scenes (new game)|Accélérer les scènes d'ouverture (nouvelle partie)|Acelerar las escenas iniciales (partida nueva)|Acelerar as cenas de abertura (novo jogo)|快进开场场景（新游戏）|تسريع مشاهد البداية (لعبة جديدة)
+Favourites|Favoris|Favoritos|Favoritos|收藏|المفضلة
+Fill clip of best handgun|Remplir le chargeur du meilleur pistolet|Llenar el cargador de la mejor pistola|Encher o pente da melhor pistola|填满最好手枪的弹匣|ملء مخزن أفضل مسدس
+Fill the wallet|Remplir le portefeuille|Llenar la cartera|Encher a carteira|填满钱包|ملء المحفظة
+For videos: while the menu is closed, nothing of the menu is drawn (no notices, no status line). Kerosene.|Pour les vidéos : menu fermé, rien du menu n'est affiché (ni avis, ni ligne d'état). Kerosene.|Para vídeos: con el menú cerrado no se dibuja nada del menú (ni avisos, ni línea de estado). Kerosene.|Para vídeos: com o menu fechado, nada do menu aparece (sem avisos, sem linha de estado). Kerosene.|用于录视频：菜单关闭时不绘制任何菜单内容（无通知、无状态栏）。Kerosene。|للفيديو: عند إغلاق القائمة لا يُرسم شيء منها (لا إشعارات ولا سطر حالة). Kerosene.
+Force mission fail (wasted)|Forcer l'échec de la mission (mort)|Forzar el fallo de la misión (muerto)|Forçar falha da missão (morto)|强制任务失败（死亡）|فرض فشل المهمة (موت)
+Freecam|Caméra libre|Cámara libre|Câmera livre|自由视角|كاميرا حرة
+Freeze the nearest person|Figer la personne la plus proche|Congelar a la persona más cercana|Congelar a pessoa mais próxima|冻结最近的人|تجميد أقرب شخص
+Freeze traffic|Figer la circulation|Congelar el tráfico|Congelar o trânsito|冻结交通|تجميد المرور
+Gale|Coup de vent|Vendaval|Ventania|大风|عاصفة
+Ghost observer (frozen look, invisible, ignored, freecam)|Observateur fantôme (vue figée, invisible, ignoré, caméra libre)|Observador fantasma (vista congelada, invisible, ignorado, cámara libre)|Observador fantasma (visão congelada, invisível, ignorado, câmera livre)|幽灵观察者（冻结视角、隐形、被忽略、自由视角）|مراقب شبح (نظرة مجمدة، مخفي، متجاهَل، كاميرا حرة)
+Give body armour|Donner un gilet pare-balles|Dar chaleco antibalas|Dar colete à prova de balas|给予防弹衣|إعطاء درع واقٍ
+Give cash|Donner de l'argent|Dar dinero|Dar dinheiro|给予现金|إعطاء نقود
+Give cash amount|Montant à donner|Cantidad a dar|Valor a dar|给予现金数额|مبلغ النقود
+Give weapons|Donner des armes|Dar armas|Dar armas|给予武器|إعطاء أسلحة
+Health, abilities, police, body and gym, animations|Santé, capacités, police, corps et sport, animations|Salud, habilidades, policía, cuerpo y gimnasio, animaciones|Vida, habilidades, polícia, corpo e academia, animações|生命、能力、警察、身体与健身、动画|الصحة، القدرات، الشرطة، الجسم والنادي، الحركات
+Heavy rain|Forte pluie|Lluvia fuerte|Chuva forte|大雨|مطر غزير
+Hide HUD|Masquer l'ATH|Ocultar HUD|Esconder HUD|隐藏 HUD|إخفاء الواجهة
+Hotkeys|Raccourcis|Atajos|Atalhos|快捷键|اختصارات
+In place|Sur place|En el sitio|No lugar|原地|في المكان
+Info panel (position, heading, speed, FPS)|Panneau d'infos (position, cap, vitesse, IPS)|Panel de información (posición, rumbo, velocidad, FPS)|Painel de informações (posição, direção, velocidade, FPS)|信息面板（位置、朝向、速度、FPS）|لوحة المعلومات (الموقع، الاتجاه، السرعة، الإطارات)
+Keep driving|Continuer à conduire|Seguir conduciendo|Continuar dirigindo|继续驾驶|متابعة القيادة
+Keep driving: only D-pad, A, B, X, Y, LB and RB go to the menu; the sticks and triggers still steer, accelerate and brake.|Continuer à conduire : seuls la croix, A, B, X, Y, LB et RB vont au menu ; les sticks et gâchettes dirigent, accélèrent et freinent toujours.|Seguir conduciendo: solo la cruceta, A, B, X, Y, LB y RB van al menú; los sticks y gatillos siguen girando, acelerando y frenando.|Continuar dirigindo: só o direcional, A, B, X, Y, LB e RB vão para o menu; os analógicos e gatilhos continuam virando, acelerando e freando.|继续驾驶：只有十字键、A、B、X、Y、LB 和 RB 用于菜单；摇杆和扳机仍用于转向、加速和刹车。|متابعة القيادة: فقط الأسهم وA وB وX وY وLB وRB للقائمة؛ العصي والزنادات تبقى للتوجيه والتسارع والفرملة.
+Keep wallet full|Garder le portefeuille plein|Mantener la cartera llena|Manter a carteira cheia|保持钱包满额|إبقاء المحفظة ممتلئة
+Kill the nearest person|Tuer la personne la plus proche|Matar a la persona más cercana|Matar a pessoa mais próxima|杀死最近的人|قتل أقرب شخص
+Launch upwards (on foot; the fall can hurt)|Propulser vers le haut (à pied ; la chute peut blesser)|Lanzar hacia arriba (a pie; la caída puede doler)|Lançar para cima (a pé; a queda pode machucar)|向上弹射（步行时；落地可能受伤）|القذف للأعلى (سيراً؛ السقوط قد يؤذي)
+Light rain|Pluie légère|Lluvia ligera|Chuva fraca|小雨|مطر خفيف
+Lightning strike|Coup de foudre|Rayo|Raio|雷击|صاعقة
+Me|Moi|Yo|Eu|我|أنا
+Menu keys: the numpad, the arrows, Enter and Backspace work the menu, not the game, while it is open.|Touches du menu : le pavé numérique, les flèches, Entrée et Retour arrière commandent le menu, pas le jeu, tant qu'il est ouvert.|Teclas del menú: el teclado numérico, las flechas, Intro y Retroceso manejan el menú, no el juego, mientras está abierto.|Teclas do menu: o teclado numérico, as setas, Enter e Backspace controlam o menu, não o jogo, enquanto ele está aberto.|菜单按键：菜单打开时，小键盘、方向键、Enter 和退格键只控制菜单，不控制游戏。|مفاتيح القائمة: لوحة الأرقام والأسهم وEnter وBackspace تتحكم بالقائمة لا باللعبة أثناء فتحها.
+Menu size, language, controller, experimental options|Taille du menu, langue, manette, options expérimentales|Tamaño del menú, idioma, mando, opciones experimentales|Tamanho do menu, idioma, controle, opções experimentais|菜单大小、语言、手柄、实验性选项|حجم القائمة، اللغة، يد التحكم، خيارات تجريبية
+Method|Méthode|Método|Método|方式|الطريقة
+Mini radar|Mini radar|Mini radar|Mini radar|迷你雷达|رادار صغير
+Models|Modèles|Modelos|Modelos|模型|النماذج
+Modmee Character Editor|Éditeur de personnage Modmee|Editor de personaje Modmee|Editor de personagem Modmee|Modmee 角色编辑器|محرر الشخصية Modmee
+Modmee Character Editor by Modmee (GPL-3.0-or-later), built on Z-ROX by KLVS and Z-ROX. Runs on VISE by letilav0 (MIT).|Éditeur de personnage Modmee par Modmee (GPL-3.0-or-later), basé sur Z-ROX de KLVS et Z-ROX. Fonctionne avec VISE de letilav0 (MIT).|Editor de personaje Modmee de Modmee (GPL-3.0-or-later), basado en Z-ROX de KLVS y Z-ROX. Funciona con VISE de letilav0 (MIT).|Editor de personagem Modmee, de Modmee (GPL-3.0-or-later), baseado no Z-ROX de KLVS e Z-ROX. Roda no VISE de letilav0 (MIT).|Modmee 角色编辑器，由 Modmee 制作（GPL-3.0-or-later），基于 KLVS 和 Z-ROX 的 Z-ROX。运行于 letilav0 的 VISE（MIT）。|محرر الشخصية Modmee من Modmee (GPL-3.0-or-later)، مبني على Z-ROX من KLVS وZ-ROX. يعمل على VISE من letilav0 (MIT).
+Modmee's editor (by Modmee, with Z-ROX by KLVS and Z-ROX). Your story character only. Esc closes it.|L'éditeur de Modmee (par Modmee, avec Z-ROX de KLVS et Z-ROX). Ton personnage de l'histoire seulement. Échap le ferme.|El editor de Modmee (de Modmee, con Z-ROX de KLVS y Z-ROX). Solo tu personaje de la historia. Esc lo cierra.|O editor do Modmee (de Modmee, com Z-ROX de KLVS e Z-ROX). Só o seu personagem da história. Esc fecha.|Modmee 的编辑器（Modmee 制作，含 KLVS 和 Z-ROX 的 Z-ROX）。仅限你的剧情角色。按 Esc 关闭。|محرر Modmee (من Modmee، مع Z-ROX من KLVS وZ-ROX). لشخصيتك في القصة فقط. Esc يغلقه.
+Move player to camera|Déplacer le joueur vers la caméra|Mover al jugador a la cámara|Mover o jogador até a câmera|把玩家移到镜头处|نقل اللاعب إلى الكاميرا
+Nearby people|Personnes proches|Personas cercanas|Pessoas próximas|附近的人|الأشخاص القريبون
+Nearby vehicles|Véhicules proches|Vehículos cercanos|Veículos próximos|附近的载具|المركبات القريبة
+Nearest person|Personne la plus proche|Persona más cercana|Pessoa mais próxima|最近的人|أقرب شخص
+No wallet limit (up to $99,999,999)|Pas de limite de portefeuille (jusqu'à 99 999 999 $)|Sin límite de cartera (hasta $99.999.999)|Sem limite de carteira (até $99.999.999)|钱包无上限（最多 $99,999,999）|بلا حد للمحفظة (حتى 99,999,999$)
+No weapons listed yet: load your story save|Aucune arme listée : charge ta sauvegarde|Aún no hay armas listadas: carga tu partida|Nenhuma arma listada ainda: carregue seu save da história|还没有列出武器：请载入你的剧情存档|لا أسلحة في القائمة بعد: حمّل حفظ القصة
+No-clip (fly through things, on foot)|No-clip (traverser les objets, à pied)|No-clip (atravesar cosas, a pie)|No-clip (atravessar coisas, a pé)|穿墙（步行时穿过物体）|اختراق الجدران (سيراً)
+No-clip speed (x 10 m/s)|Vitesse no-clip (x 10 m/s)|Velocidad no-clip (x 10 m/s)|Velocidade do no-clip (x 10 m/s)|穿墙速度（x 10 米/秒）|سرعة الاختراق (x 10 م/ث)
+Off: options not tested in this game yet are hidden, and the Beta test page with them.|Désactivé : les options pas encore testées dans ce jeu sont masquées, avec la page Test bêta.|Desactivado: las opciones aún no probadas en este juego se ocultan, junto con la página Prueba beta.|Desligado: as opções ainda não testadas neste jogo ficam ocultas, junto com a página Teste beta.|关闭：隐藏尚未在本游戏中测试的选项及测试版页面。|إيقاف: تُخفى الخيارات غير المجربة بعد في هذه اللعبة مع صفحة تجربة بيتا.
+On: god mode, never wanted, infinite ammo and the like switch back on by themselves 5 s after the game loads.|Activé : mode dieu, jamais recherché, munitions infinies et autres se réactivent seuls 5 s après le chargement.|Activado: modo dios, nunca buscado, munición infinita y similares se reactivan solos 5 s después de cargar el juego.|Ligado: modo deus, nunca procurado, munição infinita e afins religam sozinhos 5 s depois do jogo carregar.|开启：无敌、永不通缉、无限弹药等会在游戏载入 5 秒后自动重新开启。|تشغيل: وضع الإله وعدم المطاردة والذخيرة اللانهائية وأمثالها تعود وحدها بعد 5 ث من تحميل اللعبة.
+Open the Character Editor|Ouvrir l'éditeur de personnage|Abrir el editor de personaje|Abrir o editor de personagem|打开角色编辑器|فتح محرر الشخصية
+Other mods Chiev VI installs and opens: Modmee Character Editor|Autres mods que Chiev VI installe et ouvre : éditeur de personnage Modmee|Otros mods que Chiev VI instala y abre: editor de personaje Modmee|Outros mods que o Chiev VI instala e abre: editor de personagem Modmee|Chiev VI 安装并打开的其他模组：Modmee 角色编辑器|تعديلات أخرى يثبتها Chiev VI ويفتحها: محرر الشخصية Modmee
+Pause game (freeze the world)|Mettre en pause (figer le monde)|Pausar el juego (congelar el mundo)|Pausar o jogo (congelar o mundo)|暂停游戏（冻结世界）|إيقاف اللعبة مؤقتاً (تجميد العالم)
+Pick who: a copy of you, or anyone from the game's people. Enter spawns them.|Choisis qui : une copie de toi, ou n'importe qui parmi les gens du jeu. Entrée le fait apparaître.|Elige quién: una copia tuya, o cualquiera de la gente del juego. Intro lo genera.|Escolha quem: uma cópia de você, ou qualquer pessoa do jogo. Enter gera.|选择谁：你的复制体，或游戏中的任何人。按 Enter 生成。|اختر من: نسخة منك أو أي شخص من أهل اللعبة. Enter يستدعيه.
+Play on|Jouer sur|Reproducir en|Tocar em|播放对象|تشغيل على
+Play the intro (sit down, light up...)|Jouer l'intro (s'asseoir, allumer...)|Reproducir la intro (sentarse, encender...)|Tocar a introdução (sentar, acender...)|播放开头（坐下、点烟……）|تشغيل المقدمة (الجلوس، الإشعال...)
+Plugins|Plugins|Plugins|Plugins|插件|الإضافات
+Rain|Pluie|Lluvia|Chuva|雨|مطر
+Random animation|Animation au hasard|Animación aleatoria|Animação aleatória|随机动画|حركة عشوائية
+Read the game's weapon list again|Relire la liste d'armes du jeu|Volver a leer la lista de armas del juego|Ler de novo a lista de armas do jogo|重新读取游戏的武器列表|قراءة قائمة أسلحة اللعبة مجدداً
+Recently used options, and your favourites: each runs from its own key, without opening the menu.|Options récentes et tes favoris : chacun se lance avec sa propre touche, sans ouvrir le menu.|Opciones recientes y tus favoritos: cada uno se activa con su propia tecla, sin abrir el menú.|Opções usadas recentemente e seus favoritos: cada um roda com a própria tecla, sem abrir o menu.|最近使用的选项和你的收藏：每个都可用自己的按键运行，无需打开菜单。|الخيارات المستخدمة مؤخراً ومفضلتك: كل منها يعمل بمفتاحه دون فتح القائمة.
+Recruit the person you aimed at|Recruter la personne visée|Reclutar a la persona que apuntaste|Recrutar a pessoa que você mirou|招募你瞄准的人|تجنيد الشخص الذي صوّبت عليه
+Remember my mods|Se souvenir de mes mods|Recordar mis mods|Lembrar meus mods|记住我的模组|تذكّر تعديلاتي
+Replay the last animation|Rejouer la dernière animation|Repetir la última animación|Repetir a última animação|重播上一个动画|إعادة آخر حركة
+Run speed|Vitesse de course|Velocidad de carrera|Velocidade de corrida|奔跑速度|سرعة الجري
+Search all animations|Chercher dans toutes les animations|Buscar en todas las animaciones|Buscar em todas as animações|搜索全部动画|البحث في كل الحركات
+Show experimental options|Afficher les options expérimentales|Mostrar opciones experimentales|Mostrar opções experimentais|显示实验性选项|إظهار الخيارات التجريبية
+Show hidden weapons in that list|Afficher les armes cachées dans cette liste|Mostrar armas ocultas en esa lista|Mostrar armas ocultas nessa lista|在该列表中显示隐藏武器|إظهار الأسلحة المخفية في تلك القائمة
+Show wallet and bank|Afficher portefeuille et banque|Mostrar cartera y banco|Mostrar carteira e banco|显示钱包和银行|إظهار المحفظة والبنك
+Skip cutscene|Passer la cinématique|Saltar cinemática|Pular cena|跳过过场动画|تخطي المشهد
+Spawn|Faire apparaître|Generar|Gerar|生成|استدعاء
+Spawn a vehicle; the one you are in: repair, driving, tuning|Faire apparaître un véhicule ; celui où tu es : réparation, conduite, tuning|Generar un vehículo; en el que estás: reparación, conducción, tuning|Gerar um veículo; o que você está: reparo, direção, tuning|生成载具；你所在的载具：修理、驾驶、改装|استدعاء مركبة؛ التي تركبها: إصلاح، قيادة، تعديل
+Spawn ped: same model as nearest|Faire apparaître : même modèle que le plus proche|Generar persona: mismo modelo que la más cercana|Gerar pessoa: mesmo modelo da mais próxima|生成行人：与最近的人同模型|استدعاء شخص: نفس نموذج الأقرب
+Spawn ped: same model as player|Faire apparaître : même modèle que le joueur|Generar persona: mismo modelo que el jugador|Gerar pessoa: mesmo modelo do jogador|生成行人：与玩家同模型|استدعاء شخص: نفس نموذج اللاعب
+Spawn people|Faire apparaître des gens|Generar personas|Gerar pessoas|生成人物|استدعاء أشخاص
+Spawn person: saved look (Player > Appearance)|Faire apparaître : apparence enregistrée (Joueur > Apparence)|Generar persona: aspecto guardado (Jugador > Apariencia)|Gerar pessoa: visual salvo (Jogador > Aparência)|生成人物：已保存外观（玩家 > 外观）|استدعاء شخص: مظهر محفوظ (اللاعب > المظهر)
+Spawn the other character here (a look-alike)|Faire apparaître l'autre personnage ici (un sosie)|Generar al otro personaje aquí (un doble)|Gerar o outro personagem aqui (um sósia)|在此生成另一个角色（长得像的人）|استدعاء الشخصية الأخرى هنا (شبيه)
+Speedometer|Compteur de vitesse|Velocímetro|Velocímetro|速度表|عداد السرعة
+Speedometer unit|Unité du compteur|Unidad del velocímetro|Unidade do velocímetro|速度表单位|وحدة عداد السرعة
+Squad orders|Ordres à l'escouade|Órdenes al escuadrón|Ordens ao esquadrão|小队命令|أوامر الفرقة
+Starts at 180 cm (the character's own is not read); the next save may keep it.|Commence à 180 cm (celle du personnage n'est pas lue) ; la prochaine sauvegarde peut la garder.|Empieza en 180 cm (la del personaje no se lee); el próximo guardado puede conservarla.|Começa em 180 cm (a do personagem não é lida); o próximo save pode mantê-la.|从 180 厘米开始（不读取角色自身的身高）；下次存档可能会保留。|يبدأ من 180 سم (طول الشخصية لا يُقرأ)؛ قد يحتفظ به الحفظ التالي.
+Stop animation|Arrêter l'animation|Detener animación|Parar animação|停止动画|إيقاف الحركة
+Strong|Fort|Fuerte|Forte|强|قوي
+Super punch|Super coup de poing|Súper puñetazo|Super soco|超级拳|لكمة خارقة
+Switch to the other story character (Jason / Lucia)|Passer à l'autre personnage (Jason / Lucia)|Cambiar al otro personaje (Jason / Lucia)|Trocar para o outro personagem (Jason / Lucia)|切换到另一个剧情角色（Jason / Lucia）|التبديل إلى الشخصية الأخرى (Jason / Lucia)
+Take from the bank|Retirer de la banque|Sacar del banco|Tirar do banco|从银行取出|سحب من البنك
+The last one you picked|Le dernier choisi|El último que elegiste|O último que você escolheu|你上次选的|آخر ما اخترته
+The list is read from the game once you are in your story save|La liste est lue dans le jeu une fois dans ta sauvegarde|La lista se lee del juego cuando estás en tu partida|A lista é lida do jogo quando você está no seu save da história|进入剧情存档后会从游戏读取列表|تُقرأ القائمة من اللعبة عندما تكون في حفظ القصة
+Time, weather, traffic and people, camera, visuals|Heure, météo, circulation et gens, caméra, visuels|Hora, clima, tráfico y gente, cámara, visuales|Hora, clima, trânsito e pessoas, câmera, visuais|时间、天气、交通与行人、镜头、视觉|الوقت، الطقس، المرور والناس، الكاميرا، المرئيات
+Type part of a name: dance, smoke, sit, lean, phone, workout...|Tape une partie d'un nom : dance, smoke, sit, lean, phone, workout...|Escribe parte de un nombre: dance, smoke, sit, lean, phone, workout...|Digite parte de um nome: dance, smoke, sit, lean, phone, workout...|输入名称的一部分：dance、smoke、sit、lean、phone、workout……|اكتب جزءاً من الاسم: dance، smoke، sit، lean، phone، workout...
+Undo|Annuler|Deshacer|Desfazer|撤销|تراجع
+Undo last teleport|Annuler la dernière téléportation|Deshacer el último teletransporte|Desfazer o último teletransporte|撤销上次传送|التراجع عن آخر انتقال
+Unfreeze frozen people|Libérer les personnes figées|Descongelar a las personas congeladas|Descongelar as pessoas congeladas|解冻被冻结的人|إلغاء تجميد الأشخاص المجمدين
+Visuals (ESP, radar, info)|Visuels (ESP, radar, infos)|Visuales (ESP, radar, info)|Visuais (ESP, radar, info)|视觉（ESP、雷达、信息）|المرئيات (ESP، الرادار، المعلومات)
+Weather decides|La météo décide|El clima decide|O clima decide|由天气决定|الطقس يقرر
+Wind|Vent|Viento|Vento|风|الرياح
+Windy|Venteux|Ventoso|Ventando|有风|عاصف
+km/h|km/h|km/h|km/h|公里/时|كم/س
+mph|mph|mph|mph|英里/时|ميل/س
+Airports & Aviation|Aéroports et aviation|Aeropuertos y aviación|Aeroportos e aviação|机场与航空|المطارات والطيران
+Customs & Mod Shops|Garages et ateliers de tuning|Talleres y tiendas de mods|Oficinas e lojas de mods|改装店|ورش التعديل
+Gun Stores & Ranges|Armureries et stands de tir|Armerías y campos de tiro|Lojas de armas e estandes de tiro|枪店与靶场|متاجر الأسلحة وميادين الرماية
+Gyms & Fitness|Salles de sport|Gimnasios y fitness|Academias e fitness|健身房|النوادي الرياضية
+Islands & Yachts|Îles et yachts|Islas y yates|Ilhas e iates|岛屿与游艇|الجزر واليخوت
+Landmarks & Secrets|Monuments et secrets|Lugares famosos y secretos|Pontos famosos e segredos|地标与秘密|المعالم والأسرار
+Military & Law Enforcement|Armée et forces de l'ordre|Militares y policía|Militares e polícia|军事与执法|الجيش والشرطة
+Nightlife & Strip Clubs|Vie nocturne et clubs de strip|Vida nocturna y clubes de striptease|Vida noturna e casas de strip|夜生活与脱衣舞俱乐部|الحياة الليلية والنوادي
+Safehouses & Motels|Planques et motels|Pisos francos y moteles|Esconderijos e motéis|安全屋与汽车旅馆|المخابئ والموتيلات
+Scenic Views & Rooftops|Points de vue et toits|Miradores y azoteas|Mirantes e telhados|观景点与屋顶|المناظر والأسطح
+Vehicle Fences & Chop Shops|Receleurs et casses auto|Peristas y desguaces|Receptadores e desmanches|赃车商与拆车厂|تجار المسروقات ومفككو السيارات
+Arms & Hands|Bras et mains|Brazos y manos|Braços e mãos|手臂与手|الذراعان واليدان
+Chest & Collar|Poitrine et col|Pecho y cuello|Peito e colo|胸部与领口|الصدر والياقة
+Head & Face|Tête et visage|Cabeza y cara|Cabeça e rosto|头部与面部|الرأس والوجه
+Hips & Butt|Hanches et fesses|Caderas y glúteos|Quadris e bumbum|臀部与髋部|الوركان والمؤخرة
+Left Arm & Hand|Bras et main gauches|Brazo y mano izquierdos|Braço e mão esquerdos|左臂与左手|الذراع واليد اليسرى
+Left Leg & Ankle|Jambe et cheville gauches|Pierna y tobillo izquierdos|Perna e tornozelo esquerdos|左腿与左脚踝|الساق والكاحل الأيسر
+Legs & Ankles|Jambes et chevilles|Piernas y tobillos|Pernas e tornozelos|腿与脚踝|الساقان والكاحلان
+Right Arm & Hand|Bras et main droits|Brazo y mano derechos|Braço e mão direitos|右臂与右手|الذراع واليد اليمنى
+Right Leg & Ankle|Jambe et cheville droites|Pierna y tobillo derechos|Perna e tornozelo direitos|右腿与右脚踝|الساق والكاحل الأيمن
+Torso & Ribs|Torse et côtes|Torso y costillas|Tronco e costelas|躯干与肋部|الجذع والأضلاع
+Kneel & Squat|À genoux et accroupi|Arrodillarse y agacharse|Ajoelhar e agachar|跪与蹲|الركوع والقرفصاء
+Phone & Camera|Téléphone et appareil photo|Teléfono y cámara|Celular e câmera|手机与相机|الهاتف والكاميرا
+Props & Items|Accessoires et objets|Accesorios y objetos|Acessórios e objetos|道具与物品|الأدوات والأغراض
+Smoke & Drink|Fumer et boire|Fumar y beber|Fumar e beber|抽烟与喝酒|التدخين والشرب
+Work & Chores|Travail et tâches|Trabajo y tareas|Trabalho e tarefas|工作与家务|العمل والمهام
+%s (autumn)|%s (automne)|%s (otoño)|%s (outono)|%s（秋）|%s (الخريف)
+%s (spring)|%s (printemps)|%s (primavera)|%s (primavera)|%s（春）|%s (الربيع)
+%s (summer)|%s (été)|%s (verano)|%s (verão)|%s（夏）|%s (الصيف)
+%s (winter)|%s (hiver)|%s (invierno)|%s (inverno)|%s（冬）|%s (الشتاء)
+%s (classic)|%s (classique)|%s (clásico)|%s (clássico)|%s（经典）|%s (كلاسيكي)
+Bright Overcast|Couvert lumineux|Nublado claro|Encoberto claro|明亮阴天|غائم ساطع
+Bright Overcast, Cool|Couvert lumineux, frais|Nublado claro, fresco|Encoberto claro, fresco|明亮阴天，凉爽|غائم ساطع، بارد
+Clear|Dégagé|Despejado|Céu limpo|晴朗|صافٍ
+Clear, Cool|Dégagé, frais|Despejado, fresco|Céu limpo, fresco|晴朗，凉爽|صافٍ، بارد
+Clear, Cool Nights|Dégagé, nuits fraîches|Despejado, noches frescas|Céu limpo, noites frescas|晴朗，夜间凉爽|صافٍ، ليالٍ باردة
+Cloudy|Nuageux|Nublado|Nublado|多云|غائم
+Dark Overcast|Couvert sombre|Nublado oscuro|Encoberto escuro|阴暗|غائم داكن
+Fog|Brouillard|Niebla|Neblina|雾|ضباب
+Haze|Brume sèche|Calima|Névoa seca|霾|غبش
+Haze, Cool|Brume sèche, frais|Calima, fresco|Névoa seca, fresco|霾，凉爽|غبش، بارد
+Heavy Clouds|Nuages épais|Nubes densas|Nuvens carregadas|浓云|غيوم كثيفة
+Heavy Haze|Brume sèche épaisse|Calima densa|Névoa seca densa|重霾|غبش كثيف
+Heavy Rain|Forte pluie|Lluvia fuerte|Chuva forte|大雨|مطر غزير
+Heavy Showers|Fortes averses|Chubascos fuertes|Pancadas fortes|强阵雨|زخات قوية
+Heavy Showers 2|Fortes averses 2|Chubascos fuertes 2|Pancadas fortes 2|强阵雨 2|زخات قوية 2
+High Pressure|Haute pression|Alta presión|Alta pressão|高气压|ضغط مرتفع
+High Pressure, Cool|Haute pression, frais|Alta presión, fresco|Alta pressão, fresco|高气压，凉爽|ضغط مرتفع، بارد
+High Pressure, Cool Nights|Haute pression, nuits fraîches|Alta presión, noches frescas|Alta pressão, noites frescas|高气压，夜间凉爽|ضغط مرتفع، ليالٍ باردة
+Hurricane|Ouragan|Huracán|Furacão|飓风|إعصار
+Misty|Brumeux|Neblinoso|Enevoado|薄雾|ضبابي
+Mixed Clouds|Nuages variés|Nubes variadas|Nuvens variadas|混合云|غيوم متفرقة
+Mixed Clouds, Cool|Nuages variés, frais|Nubes variadas, fresco|Nuvens variadas, fresco|混合云，凉爽|غيوم متفرقة، بارد
+Overcast|Couvert|Cubierto|Encoberto|阴天|ملبد بالغيوم
+Patchy Mist|Brume par endroits|Neblina dispersa|Névoa esparsa|局部薄雾|ضباب متقطع
+Sandstorm|Tempête de sable|Tormenta de arena|Tempestade de areia|沙尘暴|عاصفة رملية
+Scattered Clouds|Nuages épars|Nubes dispersas|Nuvens esparsas|零散云|غيوم مبعثرة
+Scattered Clouds, Cool|Nuages épars, frais|Nubes dispersas, fresco|Nuvens esparsas, fresco|零散云，凉爽|غيوم مبعثرة، بارد
+Sea Fog|Brouillard marin|Niebla marina|Neblina marítima|海雾|ضباب بحري
+Showers|Averses|Chubascos|Pancadas de chuva|阵雨|زخات
+Showers, Clearing|Averses, éclaircies|Chubascos, despejando|Pancadas, abrindo|阵雨，转晴|زخات، انقشاع
+Showers, Heavy Clouds|Averses, nuages épais|Chubascos, nubes densas|Pancadas, nuvens carregadas|阵雨，浓云|زخات، غيوم كثيفة
+Showers, Mixed Clouds|Averses, nuages variés|Chubascos, nubes variadas|Pancadas, nuvens variadas|阵雨，混合云|زخات، غيوم متفرقة
+Showers, Thick Clouds|Averses, nuages denses|Chubascos, nubes espesas|Pancadas, nuvens densas|阵雨，厚云|زخات، غيوم سميكة
+Showers, Thin Clouds|Averses, nuages fins|Chubascos, nubes finas|Pancadas, nuvens finas|阵雨，薄云|زخات، غيوم رقيقة
+Storm Clouds Building|Nuages d'orage qui se forment|Nubes de tormenta formándose|Nuvens de tempestade se formando|雷雨云正在形成|غيوم عاصفة تتكون
+Sunny|Ensoleillé|Soleado|Ensolarado|晴天|مشمس
+Thick Fog|Brouillard épais|Niebla espesa|Neblina densa|浓雾|ضباب كثيف
+Thunder|Tonnerre|Truenos|Trovoada|雷声|رعد
+Thunder and Lightning|Tonnerre et éclairs|Truenos y relámpagos|Trovões e relâmpagos|雷电|رعد وبرق
+Thunder, Thick Clouds|Tonnerre, nuages denses|Truenos, nubes espesas|Trovoada, nuvens densas|雷声，厚云|رعد، غيوم سميكة
+Thunderstorm|Orage|Tormenta eléctrica|Tempestade|雷暴|عاصفة رعدية
+Tropical Storm|Tempête tropicale|Tormenta tropical|Tempestade tropical|热带风暴|عاصفة استوائية
+%d people and %d vehicles removed, %d kept.|%d personnes et %d véhicules retirés, %d gardés.|%d personas y %d vehículos eliminados, %d conservados.|%d pessoas e %d veículos removidos, %d mantidos.|已移除 %d 人和 %d 辆载具，保留 %d 个。|أزيل %d شخصاً و%d مركبة، وبقي %d.
+%d tracker(s) on this car. Select Remove tracker again within 5 s to remove it (changes your save).|%d traceur(s) sur cette voiture. Choisis encore Retirer le traceur dans les 5 s pour le retirer (modifie ta sauvegarde).|%d rastreador(es) en este coche. Elige Quitar rastreador otra vez en 5 s para quitarlo (cambia tu partida).|%d rastreador(es) neste carro. Escolha Remover rastreador de novo em 5 s para remover (muda seu save).|这辆车上有 %d 个追踪器。5 秒内再选一次“移除追踪器”即可移除（会修改存档）。|%d جهاز تتبع في هذه السيارة. اختر إزالة جهاز التتبع مجدداً خلال 5 ث لإزالته (يغيّر حفظك).
+%d tracker(s) removed, but the count cannot be read again.|%d traceur(s) retiré(s), mais le nombre ne peut pas être relu.|%d rastreador(es) quitado(s), pero el número no se puede volver a leer.|%d rastreador(es) removido(s), mas a contagem não pode ser lida de novo.|已移除 %d 个追踪器，但无法再次读取数量。|أزيل %d جهاز تتبع، لكن لا يمكن قراءة العدد مجدداً.
+%d tracker(s) removed, but %d still read back.|%d traceur(s) retiré(s), mais %d encore relu(s).|%d rastreador(es) quitado(s), pero aún se leen %d.|%d rastreador(es) removido(s), mas ainda aparecem %d.|已移除 %d 个追踪器，但仍读到 %d 个。|أزيل %d جهاز تتبع، لكن ما زال يُقرأ %d.
+%s did not appear (the game did not load it here). Try another spot or vehicle.|%s n'est pas apparu (le jeu ne l'a pas chargé ici). Essaie un autre endroit ou véhicule.|%s no apareció (el juego no lo cargó aquí). Prueba otro sitio u otro vehículo.|%s não apareceu (o jogo não carregou aqui). Tente outro lugar ou veículo.|%s 没有出现（游戏没有在这里载入它）。换个地点或载具试试。|لم يظهر %s (لم تحمّله اللعبة هنا). جرّب مكاناً أو مركبة أخرى.
+%s is already on its way|%s est déjà en route|%s ya está en camino|%s já está a caminho|%s 已在路上|%s في الطريق بالفعل
+%s: changed in the wardrobe; it shows the next time your character is dressed|%s : changé dans la garde-robe ; visible la prochaine fois que ton personnage s'habille|%s: cambiado en el armario; se verá la próxima vez que tu personaje se vista|%s: trocado no guarda-roupa; aparece na próxima vez que seu personagem se vestir|%s：已在衣柜中更换；下次角色换装时显示|%s: تغيّر في خزانة الملابس؛ يظهر في المرة التالية التي ترتدي فيها شخصيتك
+%s: the game refused the spawn (try again in a moment).|%s : le jeu a refusé l'apparition (réessaie dans un instant).|%s: el juego rechazó la generación (inténtalo de nuevo en un momento).|%s: o jogo recusou gerar (tente de novo daqui a pouco).|%s：游戏拒绝生成（稍后再试）。|%s: رفضت اللعبة الاستدعاء (حاول بعد لحظة).
+%s: the game's hook could not be switched on (see shvi.log)|%s : le crochet du jeu n'a pas pu être activé (voir shvi.log)|%s: no se pudo activar el gancho del juego (ver shvi.log)|%s: o gancho do jogo não pôde ser ligado (veja shvi.log)|%s：无法开启游戏钩子（见 shvi.log）|%s: تعذّر تشغيل خطاف اللعبة (انظر shvi.log)
+%s: added to Favourites (%s, %s)|%s : ajouté aux favoris (%s, %s)|%s: añadido a favoritos (%s, %s)|%s: adicionado aos favoritos (%s, %s)|%s：已加入收藏（%s，%s）|%s: أضيف إلى المفضلة (%s، %s)
++%s: the wallet is full at %s, the game's limit for cash on hand (No wallet limit lifts it)|+%s : le portefeuille est plein à %s, la limite du jeu pour l'argent liquide (Pas de limite de portefeuille la lève)|+%s: la cartera está llena en %s, el límite del juego para el efectivo (Sin límite de cartera lo quita)|+%s: a carteira está cheia em %s, o limite do jogo para dinheiro em mãos (Sem limite de carteira remove isso)|+%s：钱包已满，为 %s，这是游戏的现金上限（“钱包无上限”可解除）|+%s: المحفظة ممتلئة عند %s، حد اللعبة للنقود (بلا حد للمحفظة يرفعه)
+A switch is already under way.|Un changement est déjà en cours.|Ya hay un cambio en curso.|Uma troca já está em andamento.|切换已在进行中。|هناك تبديل جارٍ بالفعل.
+Already a favourite|Déjà en favori|Ya es favorito|Já é favorito|已在收藏中|مفضلة بالفعل
+Auto-skip: skipped a cutscene|Passage auto : une cinématique passée|Salto automático: cinemática saltada|Pulo automático: uma cena pulada|自动跳过：已跳过一段过场动画|تخطٍّ تلقائي: تم تخطي مشهد
+Autopilot: driving around.|Pilote auto : balade.|Piloto automático: dando vueltas.|Piloto automático: passeando.|自动驾驶：四处行驶。|القيادة الآلية: تجوّل.
+Autopilot: driving to the waypoint.|Pilote auto : en route vers le point de passage.|Piloto automático: conduciendo al punto de ruta.|Piloto automático: dirigindo até o waypoint.|自动驾驶：驶向路径点。|القيادة الآلية: إلى نقطة الطريق.
+Bank: %s|Banque : %s|Banco: %s|Banco: %s|银行：%s|البنك: %s
+Become someone is off while Modmee is in use. Turn its look off and close its editor first.|Devenir quelqu'un est désactivé pendant l'utilisation de Modmee. Désactive son apparence et ferme son éditeur d'abord.|Convertirse en alguien está desactivado mientras se usa Modmee. Desactiva su aspecto y cierra su editor primero.|Virar outra pessoa fica desligado enquanto o Modmee está em uso. Desligue o visual dele e feche o editor primeiro.|使用 Modmee 时无法“变成别人”。请先关闭其外观并关闭编辑器。|«كن شخصاً آخر» معطّل أثناء استخدام Modmee. أوقف مظهره وأغلق محرره أولاً.
+Body armour did not arrive (the inventory has no place for it yet)|Le gilet n'est pas arrivé (l'inventaire n'a pas encore de place)|El chaleco no llegó (el inventario aún no tiene sitio)|O colete não chegou (o inventário ainda não tem espaço)|防弹衣没有到手（物品栏还没有位置）|لم يصل الدرع (لا مكان له في المخزون بعد)
+Body armour: %d in the inventory; put one on from there|Gilet : %d dans l'inventaire ; enfiles-en un depuis là|Chaleco: %d en el inventario; ponte uno desde ahí|Colete: %d no inventário; vista um por lá|防弹衣：物品栏中有 %d 件；从那里穿上一件|الدرع: %d في المخزون؛ البس واحداً من هناك
+Bodyguards attacking|Les gardes du corps attaquent|Guardaespaldas atacando|Guarda-costas atacando|保镖正在攻击|الحراس يهاجمون
+Bodyguards brought to you|Gardes du corps amenés|Guardaespaldas traídos|Guarda-costas trazidos até você|保镖已带到你身边|أُحضر الحراس إليك
+Bodyguards dismissed|Gardes du corps renvoyés|Guardaespaldas despedidos|Guarda-costas dispensados|保镖已解散|صُرف الحراس
+Bodyguards follow you|Les gardes du corps te suivent|Los guardaespaldas te siguen|Os guarda-costas seguem você|保镖跟随你|الحراس يتبعونك
+Bodyguards get that loadout (it takes a few seconds)|Les gardes du corps reçoivent cet équipement (quelques secondes)|Los guardaespaldas reciben ese equipo (tarda unos segundos)|Os guarda-costas recebem esse equipamento (leva alguns segundos)|保镖获得该装备（需要几秒）|الحراس يحصلون على هذا العتاد (يستغرق ثوانيَ)
+Bodyguards hold this spot until you say follow me|Les gardes du corps tiennent cet endroit jusqu'à « suivez-moi »|Los guardaespaldas mantienen este sitio hasta que digas síganme|Os guarda-costas seguram este lugar até você dizer me sigam|保镖守住此处，直到你说“跟我来”|الحراس يلزمون المكان حتى تقول اتبعوني
+Can't read your clothes: %s|Impossible de lire tes vêtements : %s|No se puede leer tu ropa: %s|Não foi possível ler suas roupas: %s|无法读取你的衣服：%s|تعذرت قراءة ملابسك: %s
+Cash could not be read: the player has no inventory right now|L'argent n'a pas pu être lu : le joueur n'a pas d'inventaire pour l'instant|No se pudo leer el dinero: el jugador no tiene inventario ahora|O dinheiro não pôde ser lido: o jogador está sem inventário agora|无法读取现金：玩家现在没有物品栏|تعذرت قراءة النقود: اللاعب بلا مخزون الآن
+Cash on hand could not be read|L'argent liquide n'a pas pu être lu|No se pudo leer el efectivo|O dinheiro em mãos não pôde ser lido|无法读取手头现金|تعذرت قراءة النقود التي معك
+Could not write the loadout file.|Impossible d'écrire le fichier d'équipement.|No se pudo escribir el archivo de equipo.|Não foi possível gravar o arquivo de equipamento.|无法写入装备文件。|تعذرت كتابة ملف العتاد.
+Day cycle speed is not available.|La vitesse du cycle jour/nuit n'est pas disponible.|La velocidad del ciclo de día no está disponible.|A velocidade do ciclo do dia não está disponível.|昼夜循环速度不可用。|سرعة دورة اليوم غير متاحة.
+Extras: not available here.|Extras : pas disponible ici.|Extras: no disponible aquí.|Extras: não disponível aqui.|额外部件：此处不可用。|الإضافات: غير متاحة هنا.
+Fast-forward opening: on (the opening scenes play at 100 times speed)|Accélérer l'ouverture : activé (les scènes d'ouverture vont 100 fois plus vite)|Acelerar el inicio: activado (las escenas iniciales van 100 veces más rápido)|Acelerar a abertura: ligado (as cenas de abertura rodam 100 vezes mais rápido)|快进开场：开启（开场场景以 100 倍速播放）|تسريع البداية: يعمل (مشاهد البداية بسرعة 100 ضعف)
+Fast-forward opening: the game's switch could not be written|Accélérer l'ouverture : l'interrupteur du jeu n'a pas pu être écrit|Acelerar el inicio: no se pudo escribir el interruptor del juego|Acelerar a abertura: não foi possível gravar a chave do jogo|快进开场：无法写入游戏开关|تسريع البداية: تعذرت كتابة مفتاح اللعبة
+First person is not available (shvi.log says why).|La vue à la première personne n'est pas disponible (shvi.log dit pourquoi).|La primera persona no está disponible (shvi.log dice por qué).|A primeira pessoa não está disponível (shvi.log diz por quê).|第一人称不可用（原因见 shvi.log）。|منظور الشخص الأول غير متاح (shvi.log يذكر السبب).
+Fly works on foot only for now|Voler ne marche qu'à pied pour l'instant|Volar solo funciona a pie por ahora|Voar só funciona a pé por enquanto|飞行目前仅限步行时使用|الطيران يعمل سيراً فقط حالياً
+Fly: on (W A S D, look to steer, Space up, Ctrl down, Shift faster)|Voler : activé (W A S D, regarde pour diriger, Espace monter, Ctrl descendre, Maj plus vite)|Volar: activado (W A S D, mira para dirigir, Espacio sube, Ctrl baja, Shift más rápido)|Voar: ligado (W A S D, olhe para guiar, Espaço sobe, Ctrl desce, Shift mais rápido)|飞行：开启（W A S D，看向方向转向，空格上升，Ctrl 下降，Shift 加速）|الطيران: يعمل (W A S D، انظر للتوجيه، المسافة للأعلى، Ctrl للأسفل، Shift أسرع)
+Fly: on, once No-clip is off|Voler : activé, dès que le no-clip est coupé|Volar: activado, cuando se apague el no-clip|Voar: ligado, assim que o no-clip desligar|飞行：开启，待穿墙关闭后生效|الطيران: يعمل بعد إيقاف الاختراق
+Freecam is off|La caméra libre est coupée|La cámara libre está apagada|A câmera livre está desligada|自由视角已关闭|الكاميرا الحرة متوقفة
+Freecam off|Caméra libre coupée|Cámara libre apagada|Câmera livre desligada|自由视角关闭|الكاميرا الحرة متوقفة
+Freecam on: W A S D, look to steer, Space up, Ctrl down, Shift faster. You go back on exit.|Caméra libre : W A S D, regarde pour diriger, Espace monter, Ctrl descendre, Maj plus vite. Tu reviens en sortant.|Cámara libre: W A S D, mira para dirigir, Espacio sube, Ctrl baja, Shift más rápido. Vuelves al salir.|Câmera livre: W A S D, olhe para guiar, Espaço sobe, Ctrl desce, Shift mais rápido. Você volta ao sair.|自由视角开启：W A S D，看向方向转向，空格上升，Ctrl 下降，Shift 加速。退出时返回。|الكاميرا الحرة: W A S D، انظر للتوجيه، المسافة للأعلى، Ctrl للأسفل، Shift أسرع. تعود عند الخروج.
+Gave %s|Donné : %s|Dado: %s|Dado: %s|已给予 %s|أُعطي %s
+Get in a car first.|Monte d'abord dans une voiture.|Sube primero a un coche.|Entre num carro primeiro.|请先上车。|اركب سيارة أولاً.
+Get in a vehicle first.|Monte d'abord dans un véhicule.|Sube primero a un vehículo.|Entre num veículo primeiro.|请先进入载具。|اركب مركبة أولاً.
+Get out of the vehicle first.|Descends d'abord du véhicule.|Bájate primero del vehículo.|Saia do veículo primeiro.|请先下车。|انزل من المركبة أولاً.
+Ghost observer off|Observateur fantôme coupé|Observador fantasma apagado|Observador fantasma desligado|幽灵观察者关闭|المراقب الشبح متوقف
+Ghost observer on: invisible, ignored, freecam|Observateur fantôme : invisible, ignoré, caméra libre|Observador fantasma: invisible, ignorado, cámara libre|Observador fantasma: invisível, ignorado, câmera livre|幽灵观察者开启：隐形、被忽略、自由视角|المراقب الشبح يعمل: مخفي، متجاهَل، كاميرا حرة
+Giving weapons needs ScriptHook VI 2.1.3 on game build 1.0.2.1|Donner des armes demande ScriptHook VI 2.1.3 sur la version 1.0.2.1 du jeu|Dar armas requiere ScriptHook VI 2.1.3 en la versión 1.0.2.1 del juego|Dar armas exige ScriptHook VI 2.1.3 na versão 1.0.2.1 do jogo|给予武器需要游戏版本 1.0.2.1 上的 ScriptHook VI 2.1.3|إعطاء الأسلحة يتطلب ScriptHook VI 2.1.3 على إصدار اللعبة 1.0.2.1
+Go back to Jason or Lucia first (Appearance > Become someone > Back to my story character).|Reviens d'abord à Jason ou Lucia (Apparence > Devenir quelqu'un > Revenir à mon personnage de l'histoire).|Vuelve primero a Jason o Lucia (Apariencia > Convertirse en alguien > Volver a mi personaje de la historia).|Volte para Jason ou Lucia primeiro (Aparência > Virar outra pessoa > Voltar ao meu personagem da história).|请先回到 Jason 或 Lucia（外观 > 变成别人 > 回到我的剧情角色）。|عُد إلى Jason أو Lucia أولاً (المظهر > كن شخصاً آخر > العودة إلى شخصيتي في القصة).
+Go back to your own character first (Become someone).|Reviens d'abord à ton propre personnage (Devenir quelqu'un).|Vuelve primero a tu propio personaje (Convertirse en alguien).|Volte ao seu próprio personagem primeiro (Virar outra pessoa).|请先回到你自己的角色（变成别人）。|عُد إلى شخصيتك أولاً (كن شخصاً آخر).
+Go back to your story character first: Appearance > Become someone > Back to my story character.|Reviens d'abord à ton personnage de l'histoire : Apparence > Devenir quelqu'un > Revenir à mon personnage de l'histoire.|Vuelve primero a tu personaje de la historia: Apariencia > Convertirse en alguien > Volver a mi personaje de la historia.|Volte ao seu personagem da história primeiro: Aparência > Virar outra pessoa > Voltar ao meu personagem da história.|请先回到你的剧情角色：外观 > 变成别人 > 回到我的剧情角色。|عُد إلى شخصيتك في القصة أولاً: المظهر > كن شخصاً آخر > العودة إلى شخصيتي في القصة.
+Gym levels: play as Jason or Lucia.|Niveaux de sport : joue avec Jason ou Lucia.|Niveles de gimnasio: juega como Jason o Lucia.|Níveis de academia: jogue como Jason ou Lucia.|健身等级：请用 Jason 或 Lucia 游玩。|مستويات النادي: العب بشخصية Jason أو Lucia.
+Gym levels: read them first (Read the gym levels).|Niveaux de sport : lis-les d'abord (Lire les niveaux de sport).|Niveles de gimnasio: léelos primero (Leer los niveles de gimnasio).|Níveis de academia: leia-os primeiro (Ler os níveis de academia).|健身等级：请先读取（读取健身等级）。|مستويات النادي: اقرأها أولاً (قراءة مستويات النادي).
+Hold L2 on a person (or aim at them) first, then press this within 20 s|Maintiens L2 sur une personne (ou vise-la) d'abord, puis appuie ici dans les 20 s|Mantén L2 sobre una persona (o apúntale) primero, luego pulsa esto en 20 s|Segure L2 numa pessoa (ou mire nela) primeiro, depois aperte isto em até 20 s|先对某人按住 L2（或瞄准他），然后在 20 秒内按这里|اضغط L2 على شخص (أو صوّب عليه) أولاً، ثم اضغط هذا خلال 20 ث
+Item changed in the wardrobe; it shows the next time your character is dressed.|Objet changé dans la garde-robe ; visible la prochaine fois que ton personnage s'habille.|Prenda cambiada en el armario; se verá la próxima vez que tu personaje se vista.|Item trocado no guarda-roupa; aparece na próxima vez que seu personagem se vestir.|物品已在衣柜中更换；下次角色换装时显示。|تغيّر الغرض في الخزانة؛ يظهر في المرة التالية التي ترتدي فيها شخصيتك.
+Item on.|Objet porté.|Prenda puesta.|Item vestido.|已穿上。|الغرض مُرتدى.
+List the items first.|Liste d'abord les objets.|Lista primero las prendas.|Liste os itens primeiro.|请先列出物品。|اعرض الأغراض أولاً.
+List the parts first (in the car).|Liste d'abord les pièces (dans la voiture).|Lista primero las piezas (en el coche).|Liste as peças primeiro (no carro).|请先列出部件（在车里）。|اعرض القطع أولاً (في السيارة).
+List the tattoos first.|Liste d'abord les tatouages.|Lista primero los tatuajes.|Liste as tatuagens primeiro.|请先列出纹身。|اعرض الوشوم أولاً.
+Loadout saved: %d weapons.|Équipement enregistré : %d armes.|Equipo guardado: %d armas.|Equipamento salvo: %d armas.|装备已保存：%d 把武器。|حُفظ العتاد: %d أسلحة.
+Modmee is installed but not running yet: close the game and start it again.|Modmee est installé mais pas encore lancé : ferme le jeu et relance-le.|Modmee está instalado pero aún no funciona: cierra el juego y ábrelo de nuevo.|O Modmee está instalado mas ainda não está rodando: feche o jogo e abra de novo.|Modmee 已安装但尚未运行：关闭游戏后重新启动。|Modmee مثبت لكنه لا يعمل بعد: أغلق اللعبة وشغّلها مجدداً.
+Modmee is not installed. Close the game, run Chiev-VI-Setup.exe again, tick "Also install Modmee Character Editor", press Install, then start the game.|Modmee n'est pas installé. Ferme le jeu, relance Chiev-VI-Setup.exe, coche « Also install Modmee Character Editor », appuie sur Install, puis lance le jeu.|Modmee no está instalado. Cierra el juego, ejecuta Chiev-VI-Setup.exe de nuevo, marca "Also install Modmee Character Editor", pulsa Install y luego inicia el juego.|O Modmee não está instalado. Feche o jogo, rode o Chiev-VI-Setup.exe de novo, marque "Also install Modmee Character Editor", clique em Install e depois abra o jogo.|Modmee 未安装。关闭游戏，再次运行 Chiev-VI-Setup.exe，勾选“Also install Modmee Character Editor”，点 Install，然后启动游戏。|Modmee غير مثبت. أغلق اللعبة، شغّل Chiev-VI-Setup.exe مجدداً، حدد "Also install Modmee Character Editor"، اضغط Install، ثم شغّل اللعبة.
+Money: the game did not take the request in time|Argent : le jeu n'a pas pris la demande à temps|Dinero: el juego no aceptó la petición a tiempo|Dinheiro: o jogo não aceitou o pedido a tempo|金钱：游戏未及时接受请求|المال: لم تقبل اللعبة الطلب في الوقت
+Moved to the camera|Déplacé vers la caméra|Movido a la cámara|Movido até a câmera|已移到镜头处|نُقلت إلى الكاميرا
+Next / previous outfit works for Jason and Lucia|Tenue suivante / précédente marche pour Jason et Lucia|Atuendo siguiente / anterior funciona para Jason y Lucia|Roupa seguinte / anterior funciona para Jason e Lucia|下一套 / 上一套服装仅适用于 Jason 和 Lucia|الزي التالي / السابق يعمل مع Jason وLucia
+No cutscene is playing|Aucune cinématique en cours|No hay ninguna cinemática|Nenhuma cena está passando|没有正在播放的过场动画|لا يعرض أي مشهد
+No living pedestrian within 14 m.|Aucun piéton vivant à moins de 14 m.|Ningún peatón vivo a menos de 14 m.|Nenhum pedestre vivo a menos de 14 m.|14 米内没有活着的行人。|لا مشاة أحياء ضمن 14 م.
+No living person within 20 m (people the menu spawned are left out).|Personne de vivant à moins de 20 m (sans compter les gens créés par le menu).|Ninguna persona viva a menos de 20 m (sin contar las que generó el menú).|Nenhuma pessoa viva a menos de 20 m (as geradas pelo menu não contam).|20 米内没有活人（菜单生成的人不算）。|لا أحياء ضمن 20 م (دون من استدعتهم القائمة).
+No outfits found for this character|Aucune tenue trouvée pour ce personnage|No se encontraron atuendos para este personaje|Nenhuma roupa encontrada para este personagem|没有找到该角色的服装|لم يُعثر على أزياء لهذه الشخصية
+No saved loadout yet.|Pas encore d'équipement enregistré.|Aún no hay equipo guardado.|Ainda não há equipamento salvo.|还没有保存的装备。|لا يوجد عتاد محفوظ بعد.
+No wallet limit: off ($20,000 again)|Pas de limite de portefeuille : coupé (20 000 $ à nouveau)|Sin límite de cartera: desactivado ($20.000 otra vez)|Sem limite de carteira: desligado ($20.000 de novo)|钱包无上限：关闭（恢复 $20,000）|بلا حد للمحفظة: متوقف (20,000$ مجدداً)
+No wallet limit: on (cash on hand up to $99,999,999)|Pas de limite de portefeuille : activé (argent liquide jusqu'à 99 999 999 $)|Sin límite de cartera: activado (efectivo hasta $99.999.999)|Sem limite de carteira: ligado (dinheiro em mãos até $99.999.999)|钱包无上限：开启（手头现金最多 $99,999,999）|بلا حد للمحفظة: يعمل (النقود حتى 99,999,999$)
+No weapon matches "%s"|Aucune arme ne correspond à « %s »|Ningún arma coincide con "%s"|Nenhuma arma corresponde a "%s"|没有武器匹配“%s”|لا سلاح يطابق "%s"
+No-clip works on foot only for now|Le no-clip ne marche qu'à pied pour l'instant|El no-clip solo funciona a pie por ahora|O no-clip só funciona a pé por enquanto|穿墙目前仅限步行时使用|الاختراق يعمل سيراً فقط حالياً
+Nobody is frozen.|Personne n'est figé.|Nadie está congelado.|Ninguém está congelado.|没有人被冻结。|لا أحد مجمّد.
+Nobody is handcuffed.|Personne n'est menotté.|Nadie está esposado.|Ninguém está algemado.|没有人被铐住。|لا أحد مقيّد.
+Nobody within 25 m.|Personne à moins de 25 m.|Nadie a menos de 25 m.|Ninguém a menos de 25 m.|25 米内没有人。|لا أحد ضمن 25 م.
+Not enough people nearby for a riot.|Pas assez de monde autour pour une émeute.|No hay suficiente gente cerca para un disturbio.|Não há gente suficiente por perto para um tumulto.|附近人数不足以引发暴乱。|لا يوجد عدد كافٍ من الناس لشغب.
+Nothing played yet.|Rien n'a encore été joué.|Aún no se ha reproducido nada.|Nada foi tocado ainda.|还没有播放过。|لم يُشغَّل شيء بعد.
+Only the accessories came off: this person wears their body in their clothes.|Seuls les accessoires sont partis : cette personne porte son corps dans ses vêtements.|Solo se quitaron los accesorios: esta persona lleva el cuerpo en la ropa.|Só os acessórios saíram: esta pessoa tem o corpo dentro das roupas.|只取下了配饰：这个人的身体包含在衣服里。|نُزعت الإكسسوارات فقط: جسم هذا الشخص جزء من ملابسه.
+Paint not applied: %s.|Peinture non appliquée : %s.|Pintura no aplicada: %s.|Pintura não aplicada: %s.|未应用涂装：%s。|لم يُطبَّق الطلاء: %s.
+Part fitted.|Pièce montée.|Pieza montada.|Peça instalada.|部件已安装。|رُكّبت القطعة.
+Part removed.|Pièce retirée.|Pieza quitada.|Peça removida.|部件已移除。|أزيلت القطعة.
+Press Force mission fail again within 3 s to confirm|Appuie encore sur Forcer l'échec dans les 3 s pour confirmer|Pulsa Forzar el fallo otra vez en 3 s para confirmar|Aperte Forçar falha de novo em até 3 s para confirmar|3 秒内再按一次“强制任务失败”以确认|اضغط «فرض فشل المهمة» مجدداً خلال 3 ث للتأكيد
+Remember my mods: %d mod switched back on|Se souvenir de mes mods : %d mod réactivé|Recordar mis mods: %d mod reactivado|Lembrar meus mods: %d mod religado|记住我的模组：已重新开启 %d 个模组|تذكّر تعديلاتي: أعيد تشغيل %d تعديل
+Remember my mods: %d mods switched back on|Se souvenir de mes mods : %d mods réactivés|Recordar mis mods: %d mods reactivados|Lembrar meus mods: %d mods religados|记住我的模组：已重新开启 %d 个模组|تذكّر تعديلاتي: أعيد تشغيل %d تعديلات
+Riot: %d people fighting.|Émeute : %d personnes se battent.|Disturbio: %d personas peleando.|Tumulto: %d pessoas brigando.|暴乱：%d 人在打斗。|شغب: %d أشخاص يتقاتلون.
+Set a map waypoint first.|Place d'abord un point de passage sur la carte.|Pon primero un punto de ruta en el mapa.|Marque um waypoint no mapa primeiro.|请先在地图上设置路径点。|ضع نقطة طريق على الخريطة أولاً.
+Skill ranks sent for %s.|Rangs de compétence envoyés pour %s.|Rangos de habilidad enviados para %s.|Níveis de habilidade enviados para %s.|已为 %s 发送技能等级。|أُرسلت رتب المهارات لـ %s.
+Skipped %d cutscenes|%d cinématiques passées|%d cinemáticas saltadas|%d cenas puladas|已跳过 %d 段过场动画|تم تخطي %d مشاهد
+Skipped the cutscene|Cinématique passée|Cinemática saltada|Cena pulada|已跳过过场动画|تم تخطي المشهد
+Spawned %s|%s est apparu|%s generado|%s gerado|已生成 %s|استُدعي %s
+Spawning %s in %d s.|%s apparaît dans %d s.|Generando %s en %d s.|Gerando %s em %d s.|%d 秒后生成 %s。|استدعاء %s خلال %d ث.
+Spawning %s next.|%s apparaît ensuite.|Generando %s a continuación.|Gerando %s em seguida.|接下来生成 %s。|استدعاء %s بعد ذلك.
+Squad deleted.|Escouade supprimée.|Escuadrón eliminado.|Esquadrão apagado.|小队已删除。|حُذفت الفرقة.
+Squad ready.|Escouade prête.|Escuadrón listo.|Esquadrão pronto.|小队就绪。|الفرقة جاهزة.
+Still busy with the last money request|Encore occupé avec la dernière demande d'argent|Aún ocupado con la última petición de dinero|Ainda ocupado com o último pedido de dinheiro|仍在处理上一个金钱请求|ما زال الطلب المالي الأخير قيد التنفيذ
+Super strength: on (sprint twice as fast, Space jumps high, no fall damage)|Super force : activée (sprint deux fois plus rapide, Espace saute haut, pas de dégâts de chute)|Súper fuerza: activada (corres el doble de rápido, Espacio salta alto, sin daño por caída)|Super força: ligada (corre duas vezes mais rápido, Espaço pula alto, sem dano de queda)|超级力量：开启（冲刺速度翻倍，空格高跳，无坠落伤害）|القوة الخارقة: تعمل (جري بضعف السرعة، المسافة تقفز عالياً، بلا ضرر سقوط)
+Switched (see shvi.log).|Changé (voir shvi.log).|Cambiado (ver shvi.log).|Trocado (veja shvi.log).|已切换（见 shvi.log）。|تم التبديل (انظر shvi.log).
+Switching to %s... If nothing happens in 10 s, the game refused it here.|Passage à %s... Si rien ne se passe en 10 s, le jeu l'a refusé ici.|Cambiando a %s... Si no pasa nada en 10 s, el juego lo rechazó aquí.|Trocando para %s... Se nada acontecer em 10 s, o jogo recusou aqui.|正在切换到 %s……如果 10 秒内没有反应，说明游戏在这里拒绝了。|التبديل إلى %s... إن لم يحدث شيء خلال 10 ث فقد رفضته اللعبة هنا.
+Tattoos removed.|Tatouages retirés.|Tatuajes quitados.|Tatuagens removidas.|纹身已移除。|أزيلت الوشوم.
+Tattoos: not available here.|Tatouages : pas disponible ici.|Tatuajes: no disponible aquí.|Tatuagens: não disponível aqui.|纹身：此处不可用。|الوشوم: غير متاحة هنا.
+That person is already your bodyguard|Cette personne est déjà ton garde du corps|Esa persona ya es tu guardaespaldas|Essa pessoa já é seu guarda-costas|此人已经是你的保镖|هذا الشخص حارسك بالفعل
+That person's model took too long to load|Le modèle de cette personne a mis trop de temps à charger|El modelo de esa persona tardó demasiado en cargar|O modelo dessa pessoa demorou demais para carregar|此人的模型加载太久|استغرق نموذج هذا الشخص وقتاً طويلاً للتحميل
+The Character Editor is for your story character (Jason or Lucia): go back to yourself first.|L'éditeur de personnage est pour ton personnage de l'histoire (Jason ou Lucia) : redeviens toi-même d'abord.|El editor de personaje es para tu personaje de la historia (Jason o Lucia): vuelve a ser tú primero.|O editor de personagem é para o seu personagem da história (Jason ou Lucia): volte a ser você primeiro.|角色编辑器用于你的剧情角色（Jason 或 Lucia）：请先变回自己。|محرر الشخصية لشخصيتك في القصة (Jason أو Lucia): عُد إلى نفسك أولاً.
+The bank balance could not be changed (code %d)|Le solde bancaire n'a pas pu être changé (code %d)|No se pudo cambiar el saldo del banco (código %d)|O saldo do banco não pôde ser alterado (código %d)|无法更改银行余额（代码 %d）|تعذر تغيير رصيد البنك (رمز %d)
+The bank balance could not be read|Le solde bancaire n'a pas pu être lu|No se pudo leer el saldo del banco|O saldo do banco não pôde ser lido|无法读取银行余额|تعذرت قراءة رصيد البنك
+The game did not create that ped (see shvi.log).|Le jeu n'a pas créé cette personne (voir shvi.log).|El juego no creó a esa persona (ver shvi.log).|O jogo não criou essa pessoa (veja shvi.log).|游戏没有创建该行人（见 shvi.log）。|لم تنشئ اللعبة هذا الشخص (انظر shvi.log).
+The game did not switch back (see shvi.log).|Le jeu n'est pas revenu en arrière (voir shvi.log).|El juego no volvió atrás (ver shvi.log).|O jogo não voltou (veja shvi.log).|游戏没有切换回来（见 shvi.log）。|لم تُرجعك اللعبة (انظر shvi.log).
+The game did not switch you (see shvi.log).|Le jeu ne t'a pas changé (voir shvi.log).|El juego no te cambió (ver shvi.log).|O jogo não trocou você (veja shvi.log).|游戏没有切换你（见 shvi.log）。|لم تبدّلك اللعبة (انظر shvi.log).
+The game didn't dress the character again.|Le jeu n'a pas rhabillé le personnage.|El juego no volvió a vestir al personaje.|O jogo não vestiu o personagem de novo.|游戏没有重新给角色穿衣。|لم تُلبس اللعبة الشخصية مجدداً.
+The game didn't let the menu create a person just now. Try again in a moment.|Le jeu n'a pas laissé le menu créer une personne. Réessaie dans un instant.|El juego no dejó al menú crear una persona ahora. Inténtalo de nuevo en un momento.|O jogo não deixou o menu criar uma pessoa agora. Tente de novo daqui a pouco.|游戏刚才不允许菜单创建人物。请稍后再试。|لم تسمح اللعبة للقائمة بإنشاء شخص الآن. حاول بعد لحظة.
+The game has no second character right now.|Le jeu n'a pas de second personnage pour l'instant.|El juego no tiene un segundo personaje ahora.|O jogo não tem um segundo personagem agora.|游戏现在没有第二个角色。|لا توجد شخصية ثانية في اللعبة الآن.
+The game made nobody (%d)|Le jeu n'a créé personne (%d)|El juego no creó a nadie (%d)|O jogo não criou ninguém (%d)|游戏没有创建任何人（%d）|لم تنشئ اللعبة أحداً (%d)
+The game won't create %s here. Cutscene characters usually can't be made outside their scenes: pick another person.|Le jeu ne créera pas %s ici. Les personnages de cinématique ne peuvent en général pas être créés hors de leurs scènes : choisis une autre personne.|El juego no creará a %s aquí. Los personajes de cinemáticas no suelen poder crearse fuera de sus escenas: elige otra persona.|O jogo não vai criar %s aqui. Personagens de cena normalmente não podem ser criados fora das cenas: escolha outra pessoa.|游戏不会在这里创建 %s。过场动画角色通常无法在其场景外创建：请选择其他人。|لن تنشئ اللعبة %s هنا. شخصيات المشاهد لا تُنشأ عادة خارج مشاهدها: اختر شخصاً آخر.
+The person was made but the game didn't give a safe moment to switch. Try again.|La personne a été créée mais le jeu n'a pas donné de moment sûr pour changer. Réessaie.|La persona se creó pero el juego no dio un momento seguro para cambiar. Inténtalo de nuevo.|A pessoa foi criada mas o jogo não deu um momento seguro para trocar. Tente de novo.|人物已创建，但游戏没有给出安全的切换时机。请再试一次。|أُنشئ الشخص لكن اللعبة لم تعطِ لحظة آمنة للتبديل. حاول مجدداً.
+The saved loadout is empty.|L'équipement enregistré est vide.|El equipo guardado está vacío.|O equipamento salvo está vazio.|保存的装备是空的。|العتاد المحفوظ فارغ.
+The wallet is full: %s on hand is the game's limit (No wallet limit lifts it)|Le portefeuille est plein : %s en liquide est la limite du jeu (Pas de limite de portefeuille la lève)|La cartera está llena: %s en efectivo es el límite del juego (Sin límite de cartera lo quita)|A carteira está cheia: %s em mãos é o limite do jogo (Sem limite de carteira remove isso)|钱包已满：手头 %s 是游戏上限（“钱包无上限”可解除）|المحفظة ممتلئة: %s هو حد اللعبة (بلا حد للمحفظة يرفعه)
+The wallet limit wasn't found in the game's data: nothing changed|La limite du portefeuille n'a pas été trouvée dans les données du jeu : rien n'a changé|No se encontró el límite de cartera en los datos del juego: nada cambió|O limite da carteira não foi encontrado nos dados do jogo: nada mudou|游戏数据中没有找到钱包上限：没有任何改变|لم يُعثر على حد المحفظة في بيانات اللعبة: لم يتغير شيء
+They work for you now|Ils travaillent pour toi maintenant|Ahora trabajan para ti|Agora eles trabalham para você|他们现在为你效力|إنهم يعملون لديك الآن
+This build lacks the player switch native.|Cette version n'a pas la native de changement de joueur.|Esta versión no tiene la nativa de cambio de jugador.|Esta versão não tem a nativa de troca de jogador.|此版本缺少切换玩家的原生函数。|هذا الإصدار يفتقد دالة تبديل اللاعب.
+This car has no other factory version.|Cette voiture n'a pas d'autre version d'usine.|Este coche no tiene otra versión de fábrica.|Este carro não tem outra versão de fábrica.|这辆车没有其他出厂版本。|لا توجد نسخة مصنع أخرى لهذه السيارة.
+This character has no bank money to change (the bank belongs to Jason and Lucia)|Ce personnage n'a pas d'argent en banque à changer (la banque est à Jason et Lucia)|Este personaje no tiene dinero en el banco que cambiar (el banco es de Jason y Lucia)|Este personagem não tem dinheiro no banco para mudar (o banco é de Jason e Lucia)|该角色没有可修改的银行存款（银行属于 Jason 和 Lucia）|ليس لهذه الشخصية مال في البنك لتغييره (البنك لـ Jason وLucia)
+This cutscene cannot be skipped yet: the game allows it after a moment|Cette cinématique ne peut pas encore être passée : le jeu le permet après un moment|Esta cinemática aún no se puede saltar: el juego lo permite tras un momento|Esta cena ainda não pode ser pulada: o jogo permite depois de um momento|这段过场动画暂时不能跳过：稍等片刻游戏才允许|لا يمكن تخطي هذا المشهد بعد: تسمح اللعبة بذلك بعد لحظة
+This outfit is %s's: play as them to wear it|Cette tenue est à %s : joue avec ce personnage pour la porter|Este atuendo es de %s: juega con ese personaje para ponértelo|Esta roupa é de %s: jogue com esse personagem para vestir|这套服装属于 %s：用该角色游玩才能穿|هذا الزي لـ %s: العب بها لارتدائه
+This vehicle has no extras.|Ce véhicule n'a pas d'extras.|Este vehículo no tiene extras.|Este veículo não tem extras.|该载具没有额外部件。|لا إضافات لهذه المركبة.
+Those parts were listed for another car: list them again.|Ces pièces ont été listées pour une autre voiture : liste-les à nouveau.|Esas piezas se listaron para otro coche: lístalas de nuevo.|Essas peças foram listadas para outro carro: liste de novo.|这些部件是为另一辆车列出的：请重新列出。|هذه القطع عُرضت لسيارة أخرى: اعرضها مجدداً.
+Tracker not removed: %s.|Traceur non retiré : %s.|Rastreador no quitado: %s.|Rastreador não removido: %s.|追踪器未移除：%s。|لم يُزل جهاز التتبع: %s.
+Tracker: %s.|Traceur : %s.|Rastreador: %s.|Rastreador: %s.|追踪器：%s。|جهاز التتبع: %s.
+Undress in place: this person's clothes can't be read.|Déshabiller sur place : les vêtements de cette personne ne peuvent pas être lus.|Desvestir en el sitio: no se puede leer la ropa de esta persona.|Despir no lugar: as roupas desta pessoa não podem ser lidas.|原地脱衣：无法读取此人的衣服。|خلع الملابس في المكان: تعذرت قراءة ملابس هذا الشخص.
+Undressing...|Déshabillage...|Desvistiendo...|Despindo...|正在脱衣……|جارٍ خلع الملابس...
+Version %d of %d.|Version %d sur %d.|Versión %d de %d.|Versão %d de %d.|第 %d 版，共 %d 版。|النسخة %d من %d.
+Wait for the weapons already requested|Attends les armes déjà demandées|Espera las armas ya pedidas|Espere as armas já pedidas|请等待已请求的武器|انتظر الأسلحة المطلوبة سابقاً
+Wallet %s, bank %s|Portefeuille %s, banque %s|Cartera %s, banco %s|Carteira %s, banco %s|钱包 %s，银行 %s|المحفظة %s، البنك %s
+Waypoint set 500 m ahead.|Point de passage placé 500 m devant.|Punto de ruta puesto 500 m adelante.|Waypoint marcado 500 m à frente.|已在前方 500 米设置路径点。|وُضعت نقطة الطريق على بعد 500 م أمامك.
+Waypoint set.|Point de passage placé.|Punto de ruta puesto.|Waypoint marcado.|路径点已设置。|وُضعت نقطة الطريق.
+Waypoint: not available here.|Point de passage : pas disponible ici.|Punto de ruta: no disponible aquí.|Waypoint: não disponível aqui.|路径点：此处不可用。|نقطة الطريق: غير متاحة هنا.
+Wearing %s|Porte : %s|Llevas: %s|Vestindo: %s|穿着 %s|ترتدي %s
+Wearing %s (some pieces aren't in the wardrobe any more)|Porte : %s (certaines pièces ne sont plus dans la garde-robe)|Llevas: %s (algunas prendas ya no están en el armario)|Vestindo: %s (algumas peças não estão mais no guarda-roupa)|穿着 %s（部分单品已不在衣柜中）|ترتدي %s (بعض القطع لم تعد في الخزانة)
+You already have 8 bodyguards|Tu as déjà 8 gardes du corps|Ya tienes 8 guardaespaldas|Você já tem 8 guarda-costas|你已经有 8 个保镖了|لديك 8 حراس بالفعل
+You are Jason now.|Tu es Jason maintenant.|Ahora eres Jason.|Você é o Jason agora.|你现在是 Jason。|أنت Jason الآن.
+You are Lucia now.|Tu es Lucia maintenant.|Ahora eres Lucia.|Você é a Lucia agora.|你现在是 Lucia。|أنت Lucia الآن.
+You are already your own character.|Tu es déjà ton propre personnage.|Ya eres tu propio personaje.|Você já é seu próprio personagem.|你已经是自己的角色了。|أنت شخصيتك بالفعل.
+You are someone else now. Appearance > Become someone > Back to my story character undoes it.|Tu es quelqu'un d'autre maintenant. Apparence > Devenir quelqu'un > Revenir à mon personnage de l'histoire l'annule.|Ahora eres otra persona. Apariencia > Convertirse en alguien > Volver a mi personaje de la historia lo deshace.|Você é outra pessoa agora. Aparência > Virar outra pessoa > Voltar ao meu personagem da história desfaz isso.|你现在是别人了。外观 > 变成别人 > 回到我的剧情角色 可撤销。|أنت شخص آخر الآن. المظهر > كن شخصاً آخر > العودة إلى شخصيتي في القصة يلغي ذلك.
+You aren't wearing anything to save|Tu ne portes rien à enregistrer|No llevas nada que guardar|Você não está vestindo nada para salvar|你没有穿任何可保存的东西|لا ترتدي شيئاً للحفظ
+You have no bodyguards|Tu n'as pas de gardes du corps|No tienes guardaespaldas|Você não tem guarda-costas|你没有保镖|ليس لديك حراس
+You have no bodyguards on foot|Tu n'as pas de gardes du corps à pied|No tienes guardaespaldas a pie|Você não tem guarda-costas a pé|你没有步行的保镖|ليس لديك حراس سيراً
+You're yourself again.|Tu es redevenu toi-même.|Vuelves a ser tú.|Você voltou a ser você.|你变回自己了。|عدت إلى نفسك.
+Your ped died: back to your story character.|Ton personnage est mort : retour à ton personnage de l'histoire.|Tu personaje murió: vuelves a tu personaje de la historia.|Seu personagem morreu: de volta ao seu personagem da história.|你的角色死了：回到你的剧情角色。|ماتت شخصيتك: عودة إلى شخصيتك في القصة.
+Your story character is gone (see shvi.log).|Ton personnage de l'histoire a disparu (voir shvi.log).|Tu personaje de la historia ha desaparecido (ver shvi.log).|Seu personagem da história sumiu (veja shvi.log).|你的剧情角色不见了（见 shvi.log）。|اختفت شخصيتك في القصة (انظر shvi.log).
+zMaluX VI is running: press %s, or RB + D-pad left on a controller.|zMaluX VI est lancé : appuie sur %s, ou RB + croix gauche à la manette.|zMaluX VI está funcionando: pulsa %s, o RB + cruceta izquierda en el mando.|zMaluX VI está rodando: aperte %s, ou RB + direcional esquerdo no controle.|zMaluX VI 已运行：按 %s，或在手柄上按 RB + 十字键左。|zMaluX VI يعمل: اضغط %s، أو RB + السهم الأيسر في يد التحكم.
++%s: %s on hand|+%s : %s en liquide|+%s: %s en efectivo|+%s: %s em mãos|+%s：手头 %s|+%s: معك %s
+Theme|Thème|Tema|Tema|主题|المظهر
+Default|Par défaut|Predeterminado|Padrão|默认|الافتراضي
+Pride|Pride|Pride|Pride|Pride|Pride
+Pride: a white and purple menu, with the cat on top.|Pride : un menu blanc et violet, avec le chat au-dessus.|Pride: un menú blanco y morado, con el gato encima.|Pride: um menu branco e roxo, com o gato em cima.|Pride：白紫配色的菜单，上方有猫咪。|Pride: قائمة بيضاء وبنفسجية، مع القطة في الأعلى.
+Take preview pictures|Prendre les photos d'aperçu|Tomar fotos de vista previa|Tirar fotos da prévia|拍摄预览图片|التقاط صور المعاينة
+On: a new vehicle, outfit or weapon gets its picture for the window beside the menu (the screen cuts to it for half a second).|Activé : un nouveau véhicule, une tenue ou une arme reçoit sa photo pour la fenêtre à côté du menu (l'écran s'y coupe une demi-seconde).|Activado: un vehículo, atuendo o arma nuevo recibe su foto para la ventana junto al menú (la pantalla corta a él medio segundo).|Ligado: um veículo, roupa ou arma nova ganha a foto da janelinha ao lado do menu (a tela corta para ele por meio segundo).|开启：新的载具、服装或武器会拍一张照片，显示在菜单旁的小窗口中（画面会切过去半秒）。|تشغيل: تحصل المركبة أو الزي أو السلاح الجديد على صورة للنافذة بجانب القائمة (تنتقل الشاشة إليه لنصف ثانية).
+Take pictures of all outfits|Photographier toutes les tenues|Fotografiar todos los atuendos|Tirar fotos de todas as roupas|为所有服装拍照|تصوير كل الأزياء
+Wears each outfit of the character you play that has no picture yet and photographs it. Open the menu to stop.|Porte chaque tenue sans photo du personnage joué et la photographie. Ouvrez le menu pour arrêter.|Pone cada atuendo sin foto del personaje que juegas y lo fotografía. Abre el menú para parar.|Veste cada roupa ainda sem foto do personagem que você joga e tira a foto. Abra o menu para parar.|让当前角色依次穿上还没有照片的服装并拍照。打开菜单即可停止。|يرتدي كل زي بلا صورة للشخصية التي تلعبها ويصوره. افتح القائمة للإيقاف.
+Take this vehicle's picture again|Reprendre la photo de ce véhicule|Volver a fotografiar este vehículo|Tirar a foto deste veículo de novo|重新拍摄这辆载具|إعادة تصوير هذه المركبة
+The vehicle you are in, for its picture in the vehicle lists.|Le véhicule où vous êtes, pour sa photo dans les listes de véhicules.|El vehículo en el que estás, para su foto en las listas de vehículos.|O veículo em que você está, para a foto dele nas listas de veículos.|你所在的载具，用于载具列表中的图片。|المركبة التي أنت فيها، لصورتها في قوائم المركبات.
+Get in the vehicle first.|Montez d'abord dans le véhicule.|Sube primero al vehículo.|Entre no veículo primeiro.|请先上车。|اركب المركبة أولاً.
+Picture taken.|Photo prise.|Foto tomada.|Foto tirada.|已拍照。|تم التقاط الصورة.
+Play as Jason or Lucia to take pictures of their outfits.|Jouez Jason ou Lucia pour photographier leurs tenues.|Juega como Jason o Lucia para fotografiar sus atuendos.|Jogue com Jason ou Lucia para fotografar as roupas deles.|请以杰森或露西亚进行游戏来拍摄他们的服装。|العب بجيسون أو لوسيا لتصوير أزيائهما.
+Pictures can't be taken here (no access to the screen).|Impossible de prendre des photos ici (pas d'accès à l'écran).|Aquí no se pueden tomar fotos (sin acceso a la pantalla).|Não dá para tirar fotos aqui (sem acesso à tela).|此处无法拍照（无法访问画面）。|لا يمكن التقاط الصور هنا (لا وصول إلى الشاشة).
+Every outfit already has a picture.|Chaque tenue a déjà sa photo.|Todos los atuendos ya tienen foto.|Todas as roupas já têm foto.|所有服装都已有照片。|كل الأزياء لديها صورة بالفعل.
+Taking pictures of %d outfits (about %d min). Open the menu to stop.|Photos de %d tenues (environ %d min). Ouvrez le menu pour arrêter.|Fotografiando %d atuendos (unos %d min). Abre el menú para parar.|Tirando fotos de %d roupas (uns %d min). Abra o menu para parar.|正在拍摄 %d 套服装（约 %d 分钟）。打开菜单即可停止。|جارٍ تصوير %d زي (حوالي %d دقيقة). افتح القائمة للإيقاف.
+Outfit pictures stopped: %d taken. Wear an outfit to change your clothes again.|Photos des tenues arrêtées : %d prises. Portez une tenue pour changer de vêtements.|Fotos de atuendos detenidas: %d tomadas. Ponte un atuendo para cambiar de ropa.|Fotos das roupas paradas: %d tiradas. Vista uma roupa para trocar de novo.|服装拍照已停止：已拍 %d 张。穿上一套服装即可换回衣服。|توقف تصوير الأزياء: %d صورة. ارتدِ زيًا لتغيير ملابسك مجددًا.
+Outfit pictures done: %d taken. Wear an outfit to change your clothes again.|Photos des tenues terminées : %d prises. Portez une tenue pour changer de vêtements.|Fotos de atuendos listas: %d tomadas. Ponte un atuendo para cambiar de ropa.|Fotos das roupas prontas: %d tiradas. Vista uma roupa para trocar de novo.|服装拍照完成：已拍 %d 张。穿上一套服装即可换回衣服。|اكتمل تصوير الأزياء: %d صورة. ارتدِ زيًا لتغيير ملابسك مجددًا.
+%s is wearing their own clothes, not one of the game's outfits (Save my current outfit keeps them)|%s porte ses propres vêtements, pas une tenue du jeu (Enregistrer ma tenue actuelle les garde)|%s lleva su propia ropa, no un atuendo del juego (Guardar mi atuendo actual la conserva)|%s está com a própria roupa, não uma roupa do jogo (Salvar minha roupa atual guarda ela)|%s 穿的是自己的衣服，不是游戏中的服装（“保存当前服装”可保存）|%s يرتدي ملابسه الخاصة، ليست من أزياء اللعبة (حفظ زيي الحالي يحتفظ بها)
+Take pictures of all vehicles|Photographier tous les véhicules|Fotografiar todos los vehículos|Tirar fotos de todos os veículos|为所有载具拍照|تصوير كل المركبات
+Spawns each vehicle that has no picture yet in front of you and photographs it. Stand somewhere open. Open the menu to stop.|Fait apparaître devant vous chaque véhicule sans photo et le photographie. Placez-vous dans un endroit dégagé. Ouvrez le menu pour arrêter.|Genera delante de ti cada vehículo sin foto y lo fotografía. Ponte en un lugar abierto. Abre el menú para parar.|Gera na sua frente cada veículo ainda sem foto e fotografa. Fique num lugar aberto. Abra o menu para parar.|在你面前逐个生成还没有照片的载具并拍照。请站在空旷处。打开菜单即可停止。|يُظهر أمامك كل مركبة بلا صورة ويصورها. قف في مكان مفتوح. افتح القائمة للإيقاف.
+Take pictures of all weapons|Photographier toutes les armes|Fotografiar todas las armas|Tirar fotos de todas as armas|为所有武器拍照|تصوير كل الأسلحة
+Gives you each weapon that has no picture yet and photographs it in your hands (you keep them). Open the menu to stop.|Vous donne chaque arme sans photo et la photographie dans vos mains (vous les gardez). Ouvrez le menu pour arrêter.|Te da cada arma sin foto y la fotografía en tus manos (te las quedas). Abre el menú para parar.|Te dá cada arma ainda sem foto e fotografa na sua mão (você fica com elas). Abra o menu para parar.|给你每把还没有照片的武器并在手中拍照（武器会保留）。打开菜单即可停止。|يعطيك كل سلاح بلا صورة ويصوره في يديك (تحتفظ بها). افتح القائمة للإيقاف.
+Get out of the vehicle first, somewhere open.|Sortez d'abord du véhicule, dans un endroit dégagé.|Bájate primero del vehículo, en un lugar abierto.|Saia do veículo primeiro, num lugar aberto.|请先下车，并站在空旷处。|انزل من المركبة أولاً، في مكان مفتوح.
+The vehicle list isn't loaded yet: open Vehicles once, then try again.|La liste des véhicules n'est pas encore chargée : ouvrez Véhicules une fois, puis réessayez.|La lista de vehículos aún no se cargó: abre Vehículos una vez y vuelve a intentarlo.|A lista de veículos ainda não carregou: abra Veículos uma vez e tente de novo.|载具列表尚未加载：先打开一次“载具”，然后重试。|لم تُحمّل قائمة المركبات بعد: افتح المركبات مرة ثم حاول مجددًا.
+Everything there already has a picture.|Tout a déjà sa photo.|Todo ya tiene foto.|Tudo já tem foto.|全部都已有照片。|كل شيء لديه صورة بالفعل.
+Taking %d pictures (about %d min). Open the menu to stop.|Prise de %d photos (environ %d min). Ouvrez le menu pour arrêter.|Tomando %d fotos (unos %d min). Abre el menú para parar.|Tirando %d fotos (uns %d min). Abra o menu para parar.|正在拍摄 %d 张照片（约 %d 分钟）。打开菜单即可停止。|جارٍ التقاط %d صورة (حوالي %d دقيقة). افتح القائمة للإيقاف.
+Pictures stopped: %d taken.|Photos arrêtées : %d prises.|Fotos detenidas: %d tomadas.|Fotos paradas: %d tiradas.|拍照已停止：已拍 %d 张。|توقف التصوير: %d صورة.
+Pictures done: %d taken.|Photos terminées : %d prises.|Fotos listas: %d tomadas.|Fotos prontas: %d tiradas.|拍照完成：已拍 %d 张。|اكتمل التصوير: %d صورة.
+A / Enter  Select|A / Entrée  Choisir|A / Enter  Elegir|A / Enter  Escolher|A / Enter  选择|A / Enter  اختيار
+B / Backspace  Back|B / Retour arrière  Retour|B / Retroceso  Atrás|B / Backspace  Voltar|B / 退格  返回|B / Backspace  رجوع
+← →  Change|← →  Changer|← →  Cambiar|← →  Mudar|← →  更改|← →  تغيير
+Click / A  Select|Clic / A  Choisir|Clic / A  Elegir|Clique / A  Escolher|单击 / A  选择|نقرة / A  اختيار
+Right-click / B  Back|Clic droit / B  Retour|Clic derecho / B  Atrás|Botão direito / B  Voltar|右键 / B  返回|نقرة يمنى / B  رجوع
+Up / Down  choose      Enter  open|Haut / Bas  choisir      Entrée  ouvrir|Arriba / Abajo  elegir      Enter  abrir|Cima / Baixo  escolher      Enter  abrir|上 / 下  选择      Enter  打开|أعلى / أسفل  اختيار      Enter  فتح
+Click a page, or Up / Down and Enter|Cliquez une page, ou Haut / Bas et Entrée|Haz clic en una página, o Arriba / Abajo y Enter|Clique numa página, ou Cima / Baixo e Enter|单击某一页，或用上 / 下和 Enter|انقر صفحة، أو أعلى / أسفل ثم Enter
+Any person or animal of the game: you control it. Your story character waits hidden.|N'importe quelle personne ou animal du jeu : vous le contrôlez. Votre personnage attend caché.|Cualquier persona o animal del juego: lo controlas tú. Tu personaje espera escondido.|Qualquer pessoa ou animal do jogo: você controla. Seu personagem da história espera escondido.|游戏中的任何人或动物：由你控制。你的剧情角色会隐藏等待。|أي شخص أو حيوان في اللعبة: تتحكم به. شخصيتك تنتظر مخفية.
+Controller|Manette|Mando|Controle|手柄|يد التحكم
+Keyboard|Clavier|Teclado|Teclado|键盘|لوحة المفاتيح
+General|Général|General|Geral|常规|عام
+Loading|Chargement|Cargando|Carregando|加载中|جارٍ التحميل
+Run|Lancer|Ejecutar|Executar|运行|تشغيل
+Recently used|Utilisés récemment|Usados recientemente|Usados recentemente|最近使用|المستخدمة مؤخرًا
+Nothing here yet|Rien ici pour l'instant|Aquí no hay nada aún|Nada aqui ainda|这里还没有内容|لا شيء هنا بعد
+Remove from favourites|Retirer des favoris|Quitar de favoritos|Tirar dos favoritos|从收藏中移除|إزالة من المفضلة
+Fly: off|Vol : désactivé|Vuelo: apagado|Voo: desligado|飞行：关闭|الطيران: متوقف
+Enter: run it now. Its keys are set on the Hotkeys page below.|Entrée : le lancer maintenant. Ses touches se règlent dans la page Raccourcis plus bas.|Enter: ejecutarlo ahora. Sus teclas se eligen en la página Atajos de abajo.|Enter: executa agora. As teclas ficam na página Atalhos abaixo.|Enter：立即运行。按键在下方的“快捷键”页设置。|Enter: شغّله الآن. مفاتيحه تُضبط في صفحة الاختصارات أدناه.
+Enter: you become this ped. Back to my story character undoes it.|Entrée : vous devenez ce personnage. « Revenir à mon personnage » l'annule.|Enter: te conviertes en este personaje. «Volver a mi personaje» lo deshace.|Enter: você vira esse personagem. "Voltar ao meu personagem" desfaz.|Enter：你变成这个角色。“回到我的剧情角色”可撤销。|Enter: تصبح هذه الشخصية. "العودة إلى شخصيتي" يلغي ذلك.
+Giving needs the matching shvi_core (game 1.0.2.1)|Donner demande le shvi_core correspondant (jeu 1.0.2.1)|Dar necesita el shvi_core correspondiente (juego 1.0.2.1)|Dar precisa do shvi_core certo (jogo 1.0.2.1)|给予需要匹配的 shvi_core（游戏 1.0.2.1）|الإعطاء يحتاج shvi_core المطابق (اللعبة 1.0.2.1)
+Go back first, then you can pick a new person or animal.|Revenez d'abord, puis vous pourrez choisir une autre personne ou un animal.|Vuelve primero y luego podrás elegir otra persona o animal.|Volte primeiro, depois você pode escolher outra pessoa ou animal.|请先返回，然后才能选择新的人或动物。|ارجع أولاً، ثم يمكنك اختيار شخص أو حيوان جديد.
+Hold the first button, press the second. Menu closed.|Maintenez le premier bouton, appuyez sur le second. Menu fermé.|Mantén el primer botón y pulsa el segundo. Con el menú cerrado.|Segure o primeiro botão e aperte o segundo. Com o menu fechado.|按住第一个按钮，再按第二个。菜单关闭时。|اضغط مطولاً على الزر الأول ثم الثاني. والقائمة مغلقة.
+Hotkeys (keyboard and controller)|Raccourcis (clavier et manette)|Atajos (teclado y mando)|Atalhos (teclado e controle)|快捷键（键盘和手柄）|الاختصارات (لوحة المفاتيح ويد التحكم)
+Off: a new vehicle replaces the last one the menu spawned (unless you sit in it). On: up to the spawn limit stay.|Désactivé : un nouveau véhicule remplace le dernier créé par le menu (sauf si vous êtes dedans). Activé : jusqu'à la limite, ils restent.|Apagado: un vehículo nuevo reemplaza al último que creó el menú (salvo si vas en él). Encendido: se quedan hasta el límite.|Desligado: um veículo novo substitui o último que o menu gerou (a não ser que você esteja nele). Ligado: ficam até o limite.|关闭：新载具会替换菜单上一次生成的（除非你坐在里面）。开启：保留到生成上限。|متوقف: مركبة جديدة تحل محل آخر مركبة أظهرتها القائمة (إلا إذا كنت فيها). مفعّل: تبقى حتى الحد.
+Pick each favourite's key and controller combination.|Choisissez la touche et la combinaison manette de chaque favori.|Elige la tecla y la combinación del mando de cada favorito.|Escolha a tecla e a combinação do controle de cada favorito.|为每个收藏选择按键和手柄组合。|اختر مفتاح كل مفضّل وتركيبة يد التحكم.
+Runs it with the menu closed.|Le lance avec le menu fermé.|Lo ejecuta con el menú cerrado.|Executa com o menu fechado.|在菜单关闭时运行。|يشغّله والقائمة مغلقة.
+The game is creating the ped and moving you into it. Wait a moment.|Le jeu crée le personnage et vous y place. Patientez un instant.|El juego está creando el personaje y pasándote a él. Espera un momento.|O jogo está criando o personagem e te colocando nele. Espere um pouco.|游戏正在创建角色并把你移入。请稍候。|اللعبة تنشئ الشخصية وتنقلك إليها. انتظر قليلاً.
+Weapons are off: the launcher sets SHVI_EXPERIMENTAL_ITEM=0|Armes désactivées : le lanceur définit SHVI_EXPERIMENTAL_ITEM=0|Armas apagadas: el lanzador pone SHVI_EXPERIMENTAL_ITEM=0|Armas desligadas: o launcher define SHVI_EXPERIMENTAL_ITEM=0|武器已关闭：启动器设置了 SHVI_EXPERIMENTAL_ITEM=0|الأسلحة متوقفة: المشغّل يضبط SHVI_EXPERIMENTAL_ITEM=0
+With Keep the previous vehicle on: the most spawned vehicles kept. One more deletes the oldest (never the one you're in). Kerosene.|Avec « Garder le véhicule précédent » activé : le nombre maximum de véhicules gardés. Un de plus supprime le plus ancien (jamais celui où vous êtes). Kerosene.|Con «Mantener el vehículo anterior» encendido: cuántos vehículos se guardan. Uno más borra el más antiguo (nunca en el que vas). Kerosene.|Com "Manter o veículo anterior" ligado: quantos veículos ficam. Mais um apaga o mais antigo (nunca o que você está). Kerosene.|开启“保留上一辆载具”时：最多保留的载具数。再多一辆会删除最早的（不会删你所在的）。Kerosene。|مع تفعيل "الاحتفاظ بالمركبة السابقة": أقصى عدد مركبات. واحدة أخرى تحذف الأقدم (ليس التي أنت فيها). Kerosene.
+Jason's criminal profile|Profil criminel de Jason|Perfil criminal de Jason|Perfil criminal do Jason|Jason 的犯罪档案|الملف الإجرامي لجيسون
+Lucia's criminal profile|Profil criminel de Lucia|Perfil criminal de Lucia|Perfil criminal da Lucia|Lucia 的犯罪档案|الملف الإجرامي للوسيا
+Professional|Professionnel|Profesional|Profissional|专业|محترف
+Hardened|Endurci|Curtido|Endurecido|老练|متمرّس
+Violent|Violent|Violento|Violento|暴力|عنيف
+Psycho|Psychopathe|Psicópata|Psicopata|疯子|مختل
+Irredeemable|Irrécupérable|Irredimible|Irredimível|无可救药|لا يُصلَح
+Show the criminal profiles|Afficher les profils criminels|Ver los perfiles criminales|Mostrar os perfis criminais|显示犯罪档案|عرض الملفات الإجرامية
+Experimental: the pause menu's Criminal Profile, changed for good when you save. Research: Kerosene.|Expérimental : le profil criminel du menu pause, changé pour de bon quand vous sauvegardez. Recherche : Kerosene.|Experimental: el perfil criminal del menú de pausa, cambia para siempre al guardar. Investigación: Kerosene.|Experimental: o perfil criminal do menu de pausa, muda de vez quando você salva. Pesquisa: Kerosene.|实验性：暂停菜单中的犯罪档案，存档后永久改变。研究：Kerosene。|تجريبي: الملف الإجرامي في قائمة الإيقاف، يتغير نهائيًا عند الحفظ. البحث: Kerosene.
+%s's criminal profile: %s|Profil criminel de %s : %s|Perfil criminal de %s: %s|Perfil criminal de %s: %s|%s 的犯罪档案：%s|الملف الإجرامي لـ%s: %s
+%s's criminal profile did not change (the game shows %s)|Le profil criminel de %s n'a pas changé (le jeu affiche %s)|El perfil criminal de %s no cambió (el juego muestra %s)|O perfil criminal de %s não mudou (o jogo mostra %s)|%s 的犯罪档案没有改变（游戏显示 %s）|لم يتغير الملف الإجرامي لـ%s (اللعبة تعرض %s)
+Enter gives it, with full ammo|Entrée la donne, munitions pleines|Enter la da, con munición llena|Enter dá a arma, com munição cheia|按 Enter 给予，弹药满|Enter يعطيه بذخيرة كاملة
+LOCKED|VERROUILLÉ|BLOQUEADO|TRAVADO|已锁定|مقفل
+BLOCKED|BLOQUÉ|BLOQUEADO|BLOQUEADO|已阻止|محظور
+N/A|N/D|N/D|N/D|不可用|غير متاح
+owned|possédée|tienes|você tem|已拥有|مملوك
+hidden|cachée|oculta|oculta|隐藏|مخفي

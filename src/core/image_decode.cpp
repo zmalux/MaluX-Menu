@@ -46,7 +46,7 @@ void Release(T*& p) {
 
 // An SVG (menu icons): drawn by Direct2D's SVG renderer (Windows 10 1703+) into a kSvgSide square, straight alpha.
 // The SVG's viewBox is scaled to the square. A failed picture where Direct2D has no SVG support.
-constexpr UINT kSvgSide = 128;
+constexpr UINT kSvgSide = 256;  // 2026-12-10: 256 so the Pride theme's cat stays sharp at menu size 1.6
 bool DecodeSvg(IWICImagingFactory* f, const std::wstring& path, Pixels* out) {
     ID2D1Factory* d2d = nullptr;
     IStream* file = nullptr;

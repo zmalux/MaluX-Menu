@@ -177,6 +177,10 @@ struct Style {
     Color sheen{255, 255, 255, 34}, edgeTop{255, 255, 255, 96}, edgeBottom{255, 255, 255, 22};
     Color shadow{0, 0, 0, 70}, pillLeft{255, 45, 149, 220}, pillRight{255, 140, 66, 220}, glow{255, 45, 149, 60};
     Color ocean{45, 226, 214, 255}, ocean2{30, 150, 255, 255};
+    // glass: the footer's shade and hairline, the key bar and its text, the banner name's drop shadow (dark on the
+    // default glass; the light Pride theme turns them around)
+    Color footerShade{0, 0, 0, 70}, footerLine{255, 255, 255, 50}, barTop{0, 0, 0, 60}, barBottom{0, 0, 0, 90};
+    Color barText{255, 255, 255, 200}, titleShadow{60, 0, 40, 120};
     // Dock (glass only): a rail of category icons on the panel's left, the page's sections as tabs over one list.
     bool dock = false;   // pages' sections as tabs
     bool rail = false;   // with dock: the root's icons in a rail on the left, in place of the root list (2026-12-08: off)
@@ -351,6 +355,44 @@ inline Style ViceGlassStyle(std::string name, std::string tag = "MOD MENU") {
     s.buttonBar = true;
     return s;
 }
+// Settings > Theme > Pride (2026-12-10): after the fatality.win look the player sent: the glass menu on a white, frosted
+// panel; purple at heart with pink and blue around it (the banner pink to purple to blue, the selected row purple to
+// pink, switches pink to blue like that menu's sliders); dark text. trainer_main draws the player's cat over it.
+inline Style PrideStyle(std::string name, std::string tag = "MOD MENU") {
+    Style s = ViceGlassStyle(std::move(name), std::move(tag));
+    s.glassTop = {248, 247, 252, 240};
+    s.glassBottom = {233, 231, 242, 246};
+    s.sheen = {255, 255, 255, 80};
+    s.edgeTop = {255, 255, 255, 235};
+    s.edgeBottom = {190, 175, 225, 130};
+    s.shadow = {40, 20, 70, 75};
+    s.sunset1 = {242, 150, 200, 255};  // pink
+    s.sunset2 = {164, 118, 236, 255};  // purple
+    s.sunset3 = {118, 182, 246, 255};  // blue
+    s.pillLeft = {156, 108, 234, 240};
+    s.pillRight = {232, 142, 204, 240};
+    s.glow = {160, 110, 240, 55};
+    s.ocean = {240, 146, 196, 255};
+    s.ocean2 = {118, 182, 246, 255};
+    s.accent = s.sunset2;
+    s.highlight = s.pillLeft;
+    s.text = {46, 42, 60, 255};
+    s.textDim = {126, 120, 146, 255};
+    s.textSelected = {255, 255, 255, 255};
+    s.subText = {84, 76, 108, 255};
+    s.hint = {96, 88, 120, 255};
+    s.title = {255, 255, 255, 255};
+    s.titleShadow = {90, 50, 150, 90};
+    s.switchOn = s.sunset2;
+    s.switchOff = {70, 50, 110, 40};
+    s.knob = {255, 255, 255, 255};
+    s.footerShade = {150, 130, 190, 40};
+    s.footerLine = {120, 100, 160, 70};
+    s.barTop = {240, 236, 250, 210};
+    s.barBottom = {226, 220, 242, 235};
+    s.barText = {96, 84, 130, 255};
+    return s;
+}
 // Settings > Experimental UI (2026-12-09): a dark window in the middle of the screen, the main pages listed in a sidebar
 // under group headings, the open page's options in cards (one per section) in two columns, a search box on top.
 inline Style SidebarStyle(std::string name) {
@@ -389,6 +431,7 @@ struct Item {
     std::function<std::string()> tagFn;    // a badge worked out when drawn (overrides `tag`); empty = none
     bool tagIcon = false;                  // the badge is a symbol (a heart) in the accent colour, without a pill
     std::string image;                     // a picture shown beside the menu while selected (vi_ui.hpp UI_DRAW_IMAGE path)
+    std::function<std::string()> imageFn;  // the same, worked out when drawn (a choice's picture follows its value)
     std::string icon;                      // a small picture before the label (an SVG or PNG, tinted like the text)
     std::string Badge() const { return tagFn ? tagFn() : tag; }
     bool Selectable() const { return kind != Section; }
@@ -441,6 +484,10 @@ public:
     }
     Page& Image(std::string relative) {
         if (!items_.empty()) items_.back().image = std::move(relative);
+        return *this;
+    }
+    Page& ImageFn(std::function<std::string()> fn) {
+        if (!items_.empty()) items_.back().imageFn = std::move(fn);
         return *this;
     }
     Page& Icon(std::string relative) {
@@ -1715,7 +1762,7 @@ public:
         const float nameH = st.titleScale * st.textHeight, tagH = tagLine ? st.tagLineScale * st.textHeight : 0.0f;
         const float ny = st.y + (bh - nameH - tagH * 1.1f) * 0.5f, cx = x + w * 0.5f;
         const std::string fitName = FitText(name, w - 4 * st.padX, st.titleScale, st.titleFont, st);
-        text(fitName, cx + 0.0012f, ny + 0.0016f, st.titleScale, st.titleFont, Color{60, 0, 40, 120}, Align::Center);
+        text(fitName, cx + 0.0012f, ny + 0.0016f, st.titleScale, st.titleFont, st.titleShadow, Align::Center);
         text(fitName, cx, ny, st.titleScale, st.titleFont, st.title, Align::Center);
         if (tagLine)
             text(st.bannerTag, cx, ny + nameH + tagH * 0.1f, st.tagLineScale, st.boldFont, Color{255, 255, 255, 215},
@@ -1820,11 +1867,14 @@ public:
                 }
             }
             if (!it.tag.empty()) {
-                const float tw = TextWidth(it.tag, st.tagScale, st.boldFont, st), padx = 0.0035f;
+                const std::string tag = Tr(it.tag);
+                const float tw = TextWidth(tag, st.tagScale, st.boldFont, st), padx = 0.0035f;
                 const float th = st.itemHeight * 0.56f, tyy = ry + (st.itemHeight - th) * 0.5f;
                 const float bx = right - tw - 2 * padx;
                 box(bx, tyy, tw + 2 * padx, th, it.tagColor, {}, rect::Solid, th * 0.5f);
-                text(it.tag, bx + padx, mid(tyy, th, st.tagScale), st.tagScale, st.boldFont, st.textSelected, Align::Left);
+                // a faint tag ("owned") on a light panel takes the panel's text colour, else it is white on white
+                const bool faint = it.tagColor.a < 128 && st.text.r < 128 && !(sel);
+                text(tag, bx + padx, mid(tyy, th, st.tagScale), st.tagScale, st.boldFont, faint ? st.text : st.textSelected, Align::Left);
                 right = bx - st.padX * 0.6f;
             }
             const float labelX = x + st.padX + (sel ? 0.0025f : 0.0f) +
@@ -1842,8 +1892,8 @@ public:
         }
 
         // footer: a hairline, then what the selected item does
-        box(x, fy, w, st.footerHeight, Color{0, 0, 0, 0}, Color{0, 0, 0, 70}, rect::Vertical | rect::Bottom, r);
-        box(x + st.padX, fy, w - 2 * st.padX, 0.0012f, Color{255, 255, 255, 0}, Color{255, 255, 255, 50}, rect::Horizontal);
+        box(x, fy, w, st.footerHeight, alpha(st.footerShade, 0), st.footerShade, rect::Vertical | rect::Bottom, r);
+        box(x + st.padX, fy, w - 2 * st.padX, 0.0012f, alpha(st.footerLine, 0), st.footerLine, rect::Horizontal);
         std::string hint;
         if (onRail) {
             hint = Tr("Up / Down  choose      Enter  open");
@@ -1867,11 +1917,11 @@ public:
 
         if (st.buttonBar) {  // the keys, like the game's own menus
             const float by = fy + st.footerHeight;
-            box(x, by, w, st.barHeight, Color{0, 0, 0, 60}, Color{0, 0, 0, 90}, rect::Vertical | rect::Bottom, r);
-            const std::string keys = Tr("A / Enter  Select") + "      " + Tr("B / Backspace  Back") + "      " + Tr("\xE2\x97\x80 \xE2\x96\xB6  Change");
+            box(x, by, w, st.barHeight, st.barTop, st.barBottom, rect::Vertical | rect::Bottom, r);
+            const std::string keys = Tr("A / Enter  Select") + "      " + Tr("B / Backspace  Back") + "      " + Tr("\xE2\x86\x90 \xE2\x86\x92  Change");
             const float ks = st.hintScale * 0.92f;
             text(FitText(keys, w - 2 * st.padX, ks, st.boldFont, st), x + w * 0.5f, mid(by, st.barHeight, ks), ks, st.boldFont,
-                 Color{255, 255, 255, 200}, Align::Center);
+                 st.barText, Align::Center);
         }
         // the glass edge over everything
         box(x, st.y, w, H, st.edgeTop, st.edgeBottom, rect::Outline, r);
@@ -2048,7 +2098,8 @@ inline std::uint16_t SonyButtons(const std::uint8_t* r, std::size_t n, bool dual
 
 class PadInput {
 public:
-    static constexpr std::uint32_t kDelayMs = 350, kRepeatMs = 90;
+    static constexpr std::uint32_t kDelayMs = 260, kRepeatMs = 65;  // 2026-12-10: quicker; at a low frame rate the
+                                                                     // repeats a frame missed are caught up (up to 3)
     // One poll: the buttons held now. Appends what they mean to `out`.
     void Update(std::uint16_t buttons, std::uint32_t nowMs, bool menuOpen, std::vector<Action>& out) {
         const std::uint16_t pressed = static_cast<std::uint16_t>(buttons & ~prev_);
@@ -2082,8 +2133,13 @@ public:
                 next_ = nowMs + kDelayMs;
             }
         } else if (dirs && nowMs >= next_) {
-            out.push_back(Dir(dirs));
-            next_ = nowMs + kRepeatMs;
+            int n = 0;
+            while (nowMs >= next_ && n < 3) {
+                out.push_back(Dir(dirs));
+                next_ += kRepeatMs;
+                ++n;
+            }
+            if (nowMs >= next_) next_ = nowMs + kRepeatMs;
         }
     }
     bool AnyHeld() const { return prev_ != 0; }

@@ -44,6 +44,20 @@ if(CHIEV_ADDONS_DIR AND EXISTS "${CHIEV_ADDONS_DIR}/modmee/modmee.asi")
   message(STATUS "Chiev VI setup: Modmee Character Editor packed from ${CHIEV_ADDONS_DIR}")
 endif()
 set(natives ${PROJECT_SOURCE_DIR}/nativedb/db/1794606036/native_table_full.json)
+# Optional: the menu's pictures (previews of vehicles, weapons and outfits taken in game, the Pride theme's cat), packed
+# from CHIEV_IMAGES_DIR into one resource and unpacked to <game>\shvi\images. Not in the repository (they are large).
+set(CHIEV_IMAGES_DIR "" CACHE PATH "Folder with the pictures for <game>\\shvi\\images (empty: without them)")
+set(images_rc "")
+if(CHIEV_IMAGES_DIR AND EXISTS "${CHIEV_IMAGES_DIR}")
+  file(GLOB_RECURSE images_files "${CHIEV_IMAGES_DIR}/*")
+  add_custom_command(OUTPUT ${setup_bin}/images.pack
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/pack_images.py "${CHIEV_IMAGES_DIR}" ${setup_bin}/images.pack
+                     DEPENDS ${images_files} ${CMAKE_CURRENT_SOURCE_DIR}/pack_images.py
+                     COMMENT "Chiev VI setup: pictures")
+  set(images_rc "IDR_IMAGES RCDATA \"${setup_bin}/images.pack\"\n")
+  set(images_pack ${setup_bin}/images.pack)
+  message(STATUS "Chiev VI setup: pictures packed from ${CHIEV_IMAGES_DIR}")
+endif()
 # One file per configuration (Visual Studio builds Debug and Release from one tree); rc.exe is file-tracked by
 # MSBuild, so a change in a packed file rebuilds the resources.
 file(GENERATE OUTPUT ${setup_bin}/payload_$<CONFIG>.rc CONTENT
@@ -57,7 +71,7 @@ IDR_LANG_ES RCDATA \"${setup_bin}/lang/es.txt\"
 IDR_LANG_FR RCDATA \"${setup_bin}/lang/fr.txt\"
 IDR_LANG_PT RCDATA \"${setup_bin}/lang/pt.txt\"
 IDR_LANG_ZH RCDATA \"${setup_bin}/lang/zh.txt\"
-${modmee_rc}VS_VERSION_INFO VERSIONINFO
+${modmee_rc}${images_rc}VS_VERSION_INFO VERSIONINFO
 FILEVERSION CHIEV_VERSION_RC
 PRODUCTVERSION CHIEV_VERSION_RC
 FILEOS VOS_NT_WINDOWS32
@@ -67,13 +81,13 @@ BEGIN
   BEGIN
     BLOCK \"040904b0\"
     BEGIN
-      VALUE \"CompanyName\", \"Chiev VI (open source, github.com/zmalux/chiev-vi)\"
-      VALUE \"FileDescription\", \"Chiev VI installer\"
+      VALUE \"CompanyName\", \"zMaluX VI (open source, github.com/zmalux/chiev-vi)\"
+      VALUE \"FileDescription\", \"zMaluX VI installer\"
       VALUE \"FileVersion\", \"${CHIEV_VERSION}\"
-      VALUE \"ProductName\", \"Chiev VI\"
+      VALUE \"ProductName\", \"zMaluX VI\"
       VALUE \"ProductVersion\", \"${CHIEV_VERSION}\"
       VALUE \"LegalCopyright\", \"GPL-3.0-or-later\"
-      VALUE \"OriginalFilename\", \"Chiev-VI-Setup.exe\"
+      VALUE \"OriginalFilename\", \"zMaluX-VI-Setup.exe\"
     END
   END
   BLOCK \"VarFileInfo\"
@@ -83,8 +97,8 @@ BEGIN
 END
 ")
 
-add_executable(chiev_vi_setup WIN32 setup.cpp ${setup_bin}/payload_$<CONFIG>.rc setup.manifest ${lang_out})
-set_target_properties(chiev_vi_setup PROPERTIES OUTPUT_NAME Chiev-VI-Setup)
+add_executable(chiev_vi_setup WIN32 setup.cpp ${setup_bin}/payload_$<CONFIG>.rc setup.manifest ${lang_out} ${images_pack})
+set_target_properties(chiev_vi_setup PROPERTIES OUTPUT_NAME zMaluX-VI-Setup)
 target_include_directories(chiev_vi_setup PRIVATE ${setup_bin})
 target_compile_definitions(chiev_vi_setup PRIVATE UNICODE _UNICODE)
 if(has_modmee)

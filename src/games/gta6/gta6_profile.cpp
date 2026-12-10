@@ -516,9 +516,11 @@ bool ExperimentalVehicleEnabled() {
     const char* value = std::getenv("SHVI_EXPERIMENTAL_VEHICLE");
     return value && std::strcmp(value, "1") == 0;
 }
+// On unless the launcher sets SHVI_EXPERIMENTAL_ITEM=0: weapons are given through it, and players had to add the
+// variable to their launcher before any weapon came (2026-12-10).
 bool ExperimentalItemEnabled() {
     const char* value = std::getenv("SHVI_EXPERIMENTAL_ITEM");
-    return value && std::strcmp(value, "1") == 0;
+    return !value || std::strcmp(value, "0") != 0;
 }
 bool ExperimentalModelEnabled() {
     const char* value = std::getenv("SHVI_EXPERIMENTAL_MODEL");

@@ -1,3 +1,6 @@
+#include <atomic>
+#include <thread>
+#include <chrono>
 // Trainer logic against a fake host: which natives each feature calls, with which cells, and that
 // nothing is called when the native table does not bind what a feature needs.
 #include "../samples/trainer/trainer.hpp"
@@ -1036,11 +1039,12 @@ void TestWeaponGiveThroughWrapper() {
                 [](std::uint64_t pin) { CHECK(pin == 9); ++unpins; return SHVI_OK; });
     fx.t.Refresh();
     CHECK(fx.t.Find("weapon.pick")->options.size() >= 30 && fx.t.Find("weapon.pick")->options[0] == "Duke 1922");
-    // without the opt-in nothing is called
+    // turned off in the launcher (SHVI_EXPERIMENTAL_ITEM=0): nothing is called
+    ItemExperimentEnv("0");
     CHECK(fx.t.Activate("weapon.give"));
     fx.Frame(); fx.Frame();
     CHECK(calls == 0);
-    ItemExperimentEnv("1");
+    ItemExperimentEnv("");  // on by default
     fx.api.script_object_pin = [](std::uint64_t, std::uint64_t*) { return SHVI_OK; };  // the core has ABI 1.7
     fx.api.script_object_unpin = [](std::uint64_t) { return SHVI_OK; };
     g_results[H("HAS_PED_GOT_WEAPON")] = {0};
@@ -1360,8 +1364,47 @@ void TestBecomeSomeone() {
     _putenv_s("SHVI_EXPERIMENTAL_BECOME", "");
 }
 
+
+// SHVI_BENCH=1: how long the trainer's per-frame and per-refresh work takes (not a check; printed only).
+void BenchMenu() {
+    if (!std::getenv("SHVI_BENCH")) return;
+    using clk = std::chrono::steady_clock;
+    auto us = [](clk::duration d) { return std::chrono::duration_cast<std::chrono::microseconds>(d).count(); };
+    Fixture fx;
+    const int n = 200;
+    auto t0 = clk::now();
+    for (int i = 0; i < n; ++i) fx.t.Refresh();
+    auto t1 = clk::now();
+    for (int i = 0; i < n; ++i) { int u = 0; for (auto& f : fx.t.Features()) u += fx.t.Usable(f) ? 1 : 0; (void)u; }
+    auto t2 = clk::now();
+    for (int i = 0; i < n; ++i) fx.Frame();
+    auto t3 = clk::now();
+    shvi::ui::Menu menu("CHIEF VI");
+    fx.t.BuildMenu(menu);
+    auto t4 = clk::now();
+    for (int i = 0; i < 20; ++i) { shvi::ui::Menu m("CHIEF VI"); fx.t.BuildMenu(m); }
+    auto t5 = clk::now();
+    menu.SetOpen(true);
+    shvi::ui::Style st = shvi::ui::ViceGlassStyle("CHIEF VI");
+    for (int i = 0; i < n; ++i) (void)menu.Layout(st);
+    auto t6 = clk::now();
+    for (int i = 0; i < n; ++i) (void)fx.t.Overlay();
+    auto t7 = clk::now();
+    std::size_t items = 0, pages = 0;
+    std::function<void(const shvi::ui::Page&)> walk = [&](const shvi::ui::Page& pg) {
+        ++pages;
+        for (const auto& it : pg.Items()) { ++items; if (it.page) walk(*it.page); }
+    };
+    walk(menu.Root());
+    std::printf("bench: %zu pages, %zu items, Item nothrow move %d, sizeof(Item) %zu\n", pages, items,
+                (int)std::is_nothrow_move_constructible_v<shvi::ui::Item>, sizeof(shvi::ui::Item));
+    std::printf("bench: Refresh %lld us, Usable loop %lld us, Tick %lld us, BuildMenu %lld us, Layout %lld us, Overlay %lld us\n",
+                us(t1 - t0) / n, us(t2 - t1) / n, us(t3 - t2) / n, us(t5 - t4) / 20, us(t6 - t5) / n, us(t7 - t6) / n);
+}
+
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);  // a crash still shows the tests that ran
+    BenchMenu();
     std::printf("> TestMetaTable\n"); TestMetaTable();
     std::printf("> TestEveryNeedIsANamedNative\n"); TestEveryNeedIsANamedNative();
     std::printf("> TestNothingBoundMeansNothingCalled\n"); TestNothingBoundMeansNothingCalled();

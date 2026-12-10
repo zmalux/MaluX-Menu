@@ -1,8 +1,8 @@
 // ScriptHook VI trainer plugin. One source, every platform:
 //   PC: trainer.asi -> <game>\shvi\plugins\     PS5: trainer.so -> /data/shvi/plugins/
 //
-// F4 opens/closes. Numpad only: 8/2 move, 4/6 change a value, 5 selects, 0 goes back (the arrows, Enter and
-// Backspace stay the game's). While the menu is open its keys are hidden from the game (Settings > Keyboard). On a controller: RB + D-pad left opens, D-pad moves, A selects, B goes back. With no-clip on, W/S (or numpad 9/3) move along the camera.
+// F4 opens/closes. Numpad 8/2 or the arrows move, 4/6 or left/right change a value, 5 or Enter selects, 0 or
+// Backspace goes back. While the menu is open its keys are hidden from the game (Settings > Keyboard). On a controller: RB + D-pad left opens, D-pad moves, A selects, B goes back. With no-clip on, W/S (or numpad 9/3) move along the camera.
 //
 // All game logic is in trainer.hpp. This file is the host glue: input, the frame loop and drawing
 // through whatever the host binds behind shvi/vi_ui.hpp (the overlay draw list on the Xbox build).
@@ -24,9 +24,12 @@ unsigned char __stdcall HidD_GetAttributes(void* device, ShviHidAttributes* attr
 unsigned long __stdcall CM_Get_Device_Interface_List_SizeW(unsigned long* len, GUID* guid, wchar_t* devinst, unsigned long flags);
 unsigned long __stdcall CM_Get_Device_Interface_ListW(GUID* guid, wchar_t* devinst, wchar_t* buffer, unsigned long len, unsigned long flags);
 }
+#include "host_input.hpp"
+#include "photo.hpp"
 #endif
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -40,23 +43,24 @@ std::uint32_t NowMs() {
     return static_cast<std::uint32_t>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
-// The numpad only: arrows, Enter and Backspace were the game's too, and typing letters into a search
-// moved the player (2026-12-04 play test).
-shvi::ui::KeyMap NumpadOnly() {
+// The numpad, and the arrows, Enter, Backspace and Page Up / Down. The arrows, Enter and Backspace were left to the
+// game once (they walked the player while the menu was open, 2026-12-04 play test); they are now hidden from the
+// game while the menu is open (keyhide below, and the layer's GameInput readings, host_input.hpp).
+shvi::ui::KeyMap MenuKeys() {
     namespace vk = shvi::ui::vk;
     shvi::ui::KeyMap m;
-    m.up = {vk::Numpad8};
-    m.down = {vk::Numpad2};
-    m.left = {vk::Numpad4};
-    m.right = {vk::Numpad6};
-    m.select = {vk::Numpad5};
-    m.back = {vk::Numpad0};
-    m.tabPrev = {vk::Numpad7};  // the tabs (when the style has them): 7 left, 9 right; 1 the main menu
-    m.tabNext = {vk::Numpad9};
+    m.up = {vk::Numpad8, vk::Up};
+    m.down = {vk::Numpad2, vk::Down};
+    m.left = {vk::Numpad4, vk::Left};
+    m.right = {vk::Numpad6, vk::Right};
+    m.select = {vk::Numpad5, vk::Return};
+    m.back = {vk::Numpad0, vk::Back};
+    m.tabPrev = {vk::Numpad7, vk::PageUp};  // the tabs (when the style has them): 7 left, 9 right; 1 the main menu
+    m.tabNext = {vk::Numpad9, vk::PageDown};
     m.rail = {vk::Numpad1};
     return m;
 }
-shvi::ui::InputQueue g_input{NumpadOnly()};
+shvi::ui::InputQueue g_input{MenuKeys()};
 
 #if defined(_WIN32)
 // Keeping the menu's keys from the game. Under Darner the game reads the keyboard through Darner, which asks
@@ -65,7 +69,7 @@ shvi::ui::InputQueue g_input{NumpadOnly()};
 // menu holds. The menu itself reads keys from window messages, which this does not touch.
 namespace keyhide {
 std::atomic<std::uint32_t> g_extraKey{0};  // trainer_settings.txt menu_key, hidden like F4
-std::atomic<int> g_mode{0};  // 0 nothing hidden, 1 F4 only (menu closed), 2 F4 and the numpad, 3 the whole keyboard
+std::atomic<int> g_mode{0};  // 0 nothing hidden, 1 F4 only (menu closed), 2 F4 and the menu's keys, 3 the whole keyboard
 using Fn = SHORT(WINAPI*)(int);
 Fn g_real = nullptr;
 bool Hidden(int vk, int mode) {
@@ -74,12 +78,17 @@ bool Hidden(int vk, int mode) {
     if (vk && static_cast<std::uint32_t>(vk) == g_extraKey.load(std::memory_order_relaxed)) return true;
     if (mode == 1) return false;
     if (vk >= VK_NUMPAD0 && vk <= VK_DIVIDE) return true;
+    if (vk == VK_UP || vk == VK_DOWN || vk == VK_LEFT || vk == VK_RIGHT || vk == VK_RETURN || vk == VK_BACK || vk == VK_PRIOR ||
+        vk == VK_NEXT)
+        return true;
     if (mode == 2) return false;
     // the whole keyboard: not the mouse buttons, not the function keys (Darner's own F1, F3, F7 to F9 menus)
     const bool mouse = vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2;
     const bool function = vk >= VK_F1 && vk <= VK_F24;
     return !mouse && !function;
 }
+// For the layer's GameInput keyboard readings (host_input.hpp): the same keys.
+bool HiddenNow(int vk) { return Hidden(vk, g_mode.load(std::memory_order_relaxed)); }
 SHORT WINAPI Hooked(int vk) {
     if (Hidden(vk, g_mode.load(std::memory_order_relaxed))) return 0;
     return g_real(vk);
@@ -231,7 +240,24 @@ struct XPad {
     bool tried = false;
     int index = -1;
     std::uint32_t lastScan = 0;
+    // The layer's joined gamepad (host_input.hpp), the one the game itself reads: an Xbox pad, a DualSense or a
+    // DualShock 4 alike, with no DS4Windows or Steam Input. Its keyboard stand-ins (Enter = A, the arrows = D-pad,
+    // Backspace = B, Q / E = LB / RB, X, Y) are left out while the key is down: the menu reads the keys itself.
+    bool host = false;
+    hostinput::GiPad hostPad{};
+    std::uint16_t HostButtons() {
+        if (!hostinput::ReadPad(hostPad)) return 0;
+        static constexpr struct { int vk; std::uint32_t bit; } kStandIns[] = {
+            {VK_RETURN, hostinput::gi::A}, {VK_BACK, hostinput::gi::B},    {'X', hostinput::gi::X},
+            {'Y', hostinput::gi::Y},       {VK_UP, hostinput::gi::Up},     {VK_DOWN, hostinput::gi::Down},
+            {VK_LEFT, hostinput::gi::Left}, {VK_RIGHT, hostinput::gi::Right}, {'Q', hostinput::gi::LB},
+            {'E', hostinput::gi::RB}};
+        for (const auto& k : kStandIns)
+            if ((hostPad.buttons & k.bit) && (GetAsyncKeyState(k.vk) & 0x8000)) hostPad.buttons &= ~k.bit;
+        return hostinput::XButtons(hostPad, false);
+    }
     std::uint16_t Buttons(std::uint32_t now) {
+        if (host) return HostButtons();
         if (!tried) {
             tried = true;
             for (const char* dll : {"xinput1_4.dll", "xinput9_1_0.dll"})
@@ -243,6 +269,11 @@ struct XPad {
     SonyPad sony;
     // Left stick and triggers of the Xbox pad in use, for no-clip. False with no pad.
     bool Sticks(float& lx, float& ly, float& lt, float& rt) {
+        if (host) {
+            auto dz = [](float f) { return std::fabs(f) < 0.18f ? 0.0f : f; };
+            lx = dz(hostPad.lx); ly = dz(hostPad.ly); lt = hostPad.lt; rt = hostPad.rt;
+            return true;
+        }
         State s{};
         if (!get || index < 0 || get(static_cast<unsigned long>(index), &s) != 0) return false;
         auto dz = [](std::int16_t v) { const float f = v / 32767.0f; return std::fabs(f) < 0.18f ? 0.0f : f; };
@@ -388,6 +419,7 @@ struct CommandFile {
             queue.erase(queue.begin());
             if (id == "wait") { resumeAt = now + static_cast<std::uint32_t>(std::atoi(arg.c_str())); return; }
             if (id == "call") { CallNative(t, arg); continue; }
+            if (id.rfind("photos.", 0) == 0) { t.PhotoCommand(id.substr(7)); continue; }
             RunStep(t, id, arg, "cmd");
         }
     }
@@ -401,12 +433,17 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
     const int cur = menu.Cursor();
     if (cur < 0 || cur >= static_cast<int>(items.size())) return;
     const ui::Item& it = items[static_cast<std::size_t>(cur)];
-    if (it.image.empty() || !backend.HasImage(it.image)) return;
+    const std::string image = it.imageFn ? it.imageFn() : it.image;
+    if (image.empty() || !backend.HasImage(image)) return;
+    // a choice (an outfit list) is named by its value, under the row's label
+    const bool choice = it.kind == ui::Item::Choice && it.ival && *it.ival >= 0 && *it.ival < static_cast<int>(it.options.size());
+    const std::string name = choice ? it.options[static_cast<std::size_t>(*it.ival)] : it.label;
+    const std::string detail = choice ? it.label : it.detail;
     const float k = size > 0.0f ? size : 1.0f;
     const float w = 0.19f * k, gap = 0.010f * k, pad = 0.006f * k;
     const float picH = (w - 2 * pad) * st.aspect * (9.0f / 16.0f);
     const float nameScale = 0.30f * k, makeScale = 0.22f * k;
-    const float textH = (nameScale + (it.detail.empty() ? 0.0f : makeScale)) * st.textHeight;
+    const float textH = (nameScale + (detail.empty() ? 0.0f : makeScale)) * st.textHeight;
     const float h = pad + picH + pad + textH + pad * 1.5f;
     const float x = std::max(0.005f, st.x - gap - w), y = st.y;
     const float r = (st.rounding > 0 ? st.rounding : 0.008f) * k;
@@ -433,7 +470,7 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
 
     ui::DrawCmd pic;
     pic.kind = ui::DrawCmd::Image;
-    pic.text = it.image;
+    pic.text = image;
     pic.x = x + pad, pic.y = y + pad, pic.w = w - 2 * pad, pic.h = picH;
     pic.color = {255, 255, 255, 255};
     pic.radius = r * 0.6f;
@@ -444,15 +481,103 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
     ui::DrawCmd t;
     t.kind = ui::DrawCmd::Text;
     t.x = x + pad * 1.5f;
-    if (!it.detail.empty()) {
-        t.text = ui::FitText(it.detail, w - 3 * pad, makeScale, st.font, st);
+    if (!detail.empty()) {
+        t.text = ui::FitText(ui::Tr(detail), w - 3 * pad, makeScale, st.font, st);
         t.y = ty, t.scale = makeScale, t.font = st.font, t.color = st.textDim;
         backend.Draw(t);
         ty += makeScale * st.textHeight;
     }
-    t.text = ui::FitText(it.label, w - 3 * pad, nameScale, ui::font::Bold, st);
+    t.text = ui::FitText(choice ? name : ui::Tr(name), w - 3 * pad, nameScale, ui::font::Bold, st);
     t.y = ty, t.scale = nameScale, t.font = ui::font::Bold, t.color = st.text;
     backend.Draw(t);
+}
+
+// Settings > Theme > Pride: the cat over the menu's top left. Pictures in shvi\images\icons\ (shipped with the
+// installer, or the player's own):
+//   cat_00.png, cat_01.png ...: the frames of a dancing cat, shown one after the other (90 ms each), standing on the menu;
+//   else cat_open.png (+ cat_blink.png, cat_happy.png): one picture peeking over the edge, breathing, swaying and blinking.
+// Without either there is no cat. front = false draws the cat (before the menu, which hides its cut-off edge); true the
+// hearts rising beside it.
+int CatFrames(shvi::vi::EngineBackend& backend) {
+    static int n = -1;
+    if (n < 0) {
+        n = 0;
+        char rel[32];
+        for (int i = 0; i < 100; ++i) {
+            std::snprintf(rel, sizeof(rel), "icons/cat_%02d", i);
+            if (!backend.HasImage(rel)) break;
+            n = i + 1;
+        }
+    }
+    return n;
+}
+// The cat's height on screen at that menu size, 0 without a cat.
+float CatHeight(shvi::vi::EngineBackend& backend, float size) {
+    const float k = size > 0.0f ? size : 1.0f;
+    if (CatFrames(backend)) return 0.22f * k;
+    return backend.HasImage("icons/cat_open") ? 0.205f * k * 0.86f : 0.0f;
+}
+void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float size, std::uint32_t now, bool front) {
+    using namespace shvi;
+    const int frames = CatFrames(backend);
+    if (!frames && !backend.HasImage("icons/cat_open")) return;
+    const float k = size > 0.0f ? size : 1.0f;
+    const float t = static_cast<float>(now % 1000000u) * 0.001f;  // seconds
+    float x, y, w, h, heartX, heartY;
+    ui::DrawCmd d;
+    d.kind = ui::DrawCmd::Image;
+    d.color = {255, 255, 255, 255};
+    d.fit = 0;
+    if (frames) {
+        h = 0.22f * k, w = h / st.aspect;  // square frames, standing on the menu's top left
+        x = st.x + st.width * 0.02f;
+        y = st.y - h * 0.86f;              // the feet behind the menu
+        char rel[32];
+        std::snprintf(rel, sizeof(rel), "icons/cat_%02u", static_cast<unsigned>((now / 90u) % static_cast<unsigned>(frames)));
+        d.text = rel;
+        heartX = x + w * 0.80f, heartY = st.y - h * 0.55f;
+    } else {
+        const float h0 = 0.205f * k, w0 = h0 * (298.0f / 308.0f) / st.aspect;
+        const float breathe = std::sin(t * 2.4f);
+        h = h0 * (1.0f + 0.025f * breathe), w = w0 * (1.0f - 0.015f * breathe);
+        const float cycle = std::fmod(t, 11.0f);  // every 11 s it ducks behind the menu and peeks up again
+        float duck = 0.0f;
+        if (cycle > 9.6f) {
+            duck = std::sin((cycle - 9.6f) / 1.4f * 3.14159f);
+            duck *= duck;
+        }
+        const float baseX = st.x + st.width * 0.06f, bottom = st.y + h0 * 0.14f;
+        x = baseX + std::sin(t * 0.9f) * 0.0035f * k - (w - w0) * 0.5f;
+        y = bottom - h + duck * h0 * 0.55f + std::sin(t * 1.7f) * 0.0018f * k;
+        const std::uint32_t blink = now % 4300u, mood = now % 13000u;
+        d.text = "icons/cat_open";
+        if (mood > 11200u && mood < 12600u && backend.HasImage("icons/cat_happy")) d.text = "icons/cat_happy";
+        else if ((blink < 140u || (blink > 300u && blink < 420u && (now / 4300u) % 3u == 0u)) && backend.HasImage("icons/cat_blink"))
+            d.text = "icons/cat_blink";
+        heartX = baseX + w0 * 0.95f, heartY = bottom - h0 * 0.80f;
+        if (duck > 0.05f) heartX = -1.0f;
+    }
+    if (!front) {
+        d.x = x, d.y = y, d.w = w, d.h = h;
+        backend.Draw(d);
+        return;
+    }
+    // a heart every 2.4 s, rising 0.06 of the screen over 1.6 s and fading, pink and blue in turn
+    const std::uint32_t period = 2400u, life = 1600u, phase = now % period;
+    if (phase < life && heartX >= 0.0f) {
+        const float f = static_cast<float>(phase) / static_cast<float>(life);
+        ui::DrawCmd heart;
+        heart.kind = ui::DrawCmd::Text;
+        heart.text = "\xE2\x99\xA5";
+        heart.font = ui::font::Bold;
+        heart.scale = (0.30f + 0.10f * f) * k;
+        const bool pink = (now / period) % 2u == 0u;
+        heart.color = pink ? ui::Color{245, 138, 176, 255} : ui::Color{110, 196, 248, 255};
+        heart.color.a = static_cast<std::uint8_t>(255.0f * (1.0f - f));
+        heart.x = heartX + 0.006f * std::sin(f * 6.0f);
+        heart.y = heartY - 0.06f * k * f;
+        backend.Draw(heart);
+    }
 }
 
 void ScriptMain(void*) {
@@ -462,7 +587,7 @@ void ScriptMain(void*) {
     // menu in purple, =classic the first look of the trainer.
     const char* lookEnv = std::getenv("SHVI_TRAINER_LOOK");
     const std::string look = lookEnv ? lookEnv : "";
-    ui::Style style = ui::ViceGlassStyle("CHIEF VI");
+    ui::Style style = ui::ViceGlassStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5");
     style.maxVisible = 14;
     if (look == "vi") style = ui::ViStyle();
     if (look == "zrox") style = ui::BannerStyle("FRO TRAINER", {157, 92, 255, 255}, {96, 40, 176, 255});
@@ -471,7 +596,9 @@ void ScriptMain(void*) {
         style.maxVisible = 16;
     }
     const ui::Style listStyle = style;                       // the list menu: the main one
-    const ui::Style sidebarStyle = ui::SidebarStyle("CHIEV VI");  // Settings > Experimental UI
+    const ui::Style prideStyle = look.empty() ? ui::PrideStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5") : style;  // Settings > Theme > Pride
+    int drawnTheme = 0;
+    const ui::Style sidebarStyle = ui::SidebarStyle("zMaluX VI");  // Settings > Experimental UI
     ui::Style drawn = style;  // `style` at the menu size of the settings
     float drawnSize = 1.0f;
     bool drawnSidebar = false;
@@ -512,6 +639,13 @@ void ScriptMain(void*) {
 #endif
         t.SetLangDir(shviDir + "lang\\");
         t.SetImageDir(shviDir + "images\\");
+#if defined(_WIN32)
+        if (photo::Start(api(), [](const char* s) { api()->log(s); }))
+            t.SetPhotoTaker([](const std::string& path, float x, float y, float w, float h) { return photo::Take(path, x, y, w, h); },
+                            [] { return photo::Poll(); }, [] { photo::Cancel(); });
+        else
+            api()->log("trainer: photo: no present callbacks in this core; preview pictures off");
+#endif
         t.SetLanguage(t.Language());
     }
 
@@ -527,11 +661,18 @@ void ScriptMain(void*) {
         api()->log(b);
     }
 
-    auto menu = std::make_unique<ui::Menu>("CHIEF VI");
+    auto menu = std::make_unique<ui::Menu>("zMaluX VI");
     std::uint32_t lastRefresh = 0;
     bool built = false, lastExperimental = t.settings.allowExperimental;
     int lastCars = t.CarsVersion();
     int lastUsable = -1, keyLog = 0;
+    // The availability check (every native of every feature, ~0.2-0.6 ms) runs every 2 s while the game is still
+    // binding natives and reading its vehicle list, then every 10 s once nothing has changed for 5 checks.
+    int stableChecks = 0;
+    // Frame cost of the menu, for shvi.log: the work of one loop (not the wait), every 60 s, 30 lines a session.
+    std::uint64_t workUs = 0, workMaxUs = 0, workFrames = 0;
+    std::uint32_t workSince = 0;
+    int workLogs = 0;
 
     api()->log("trainer: started, F4 opens the menu");
 #if defined(_WIN32)
@@ -540,21 +681,39 @@ void ScriptMain(void*) {
         std::snprintf(b, sizeof(b), "trainer: keyboard: %d import(s) of GetAsyncKeyState answer for the menu's keys", keyhide::Install());
         api()->log(b);
     }
+    int hostState = 0;
 #endif
     for (;;) {
+#if defined(_WIN32)
+        if (hostState != 2 && hostState != -1) {  // the layer's GameInput: the game's pad and keys (host_input.hpp)
+            hostState = hostinput::Setup();
+            if (hostState == 2) {
+                xpad.host = true;
+                hostinput::g_keyHidden.store(&keyhide::HiddenNow);
+                api()->log("trainer: controller: read from the layer's GameInput (Xbox, DualSense, DualShock 4); the game gets "
+                           "no pad input while the menu has it");
+            } else if (hostState == -1) {
+                api()->log("trainer: controller: no layer GameInput found, reading XInput and Sony HID");
+            }
+        } else if (hostState == 2) {
+            hostinput::SetupKeys();
+        }
+#endif
         // The host binds its native table once the game is ready; look again every two seconds and
         // rebuild the menu when what is usable changed.
         std::uint32_t now = NowMs();
-        if (!built || now - lastRefresh > 2000 || lastExperimental != t.settings.allowExperimental || lastCars != t.CarsVersion()) {
+        const auto frameStart = std::chrono::steady_clock::now();
+        if (!built || now - lastRefresh > (stableChecks >= 5 ? 10000u : 2000u) || lastExperimental != t.settings.allowExperimental || lastCars != t.CarsVersion()) {
             lastRefresh = now;
             t.Refresh();
             int usable = 0;
             for (auto& f : t.Features()) usable += t.Usable(f) ? 1 : 0;
+            stableChecks = built && usable == lastUsable && lastCars == t.CarsVersion() && t.CarsVersion() > 0 ? stableChecks + 1 : 0;
             if (!built || usable != lastUsable || lastExperimental != t.settings.allowExperimental || lastCars != t.CarsVersion()) {
                 lastCars = t.CarsVersion();
                 bool wasOpen = built && menu->IsOpen();
                 std::vector<int> path = built ? menu->Path() : std::vector<int>{};
-                menu = std::make_unique<ui::Menu>("CHIEF VI");
+                menu = std::make_unique<ui::Menu>("zMaluX VI");
                 t.BuildMenu(*menu);
                 menu->RestorePath(path);
                 menu->SetOpen(wasOpen);
@@ -587,6 +746,14 @@ void ScriptMain(void*) {
         }
         t.SetAspect(style.aspect);
         t.Tick();
+        {
+            static bool openBefore = false;  // the criminal profile rows show the game's levels each time the menu opens
+            if (menu->IsOpen() && !openBefore) t.SyncProfiles();
+            openBefore = menu->IsOpen();
+        }
+        backend.Mute(t.PhotoShowing());  // Settings > Take preview pictures: the camera is on the subject, the menu off the screen
+        for (const std::string& rel : t.TakeNewPictures()) backend.Forget(rel);
+        if (t.PhotoBatchRunning() && menu->IsOpen()) t.StopPhotoBatch(true);
         if (t.TakeMenuClose()) menu->SetOpen(false);
         for (const auto& d : t.Overlay()) backend.Draw(d);  // Visuals (Kerosene's ESP, radar, info), under the menu
         menu->SetDock(style.dock && style.rail && style.glass);  // the icon rail replaces the root list (off)
@@ -654,16 +821,31 @@ void ScriptMain(void*) {
         if (menu->IsOpen()) vi::DisableMenuControls();
         // while the menu is driven by keys typed into a search, or by the controller, those buttons stay off the player
         const bool padDriving = menu->IsOpen() && lastPad && NowMs() - lastPad < 3000;
+#if defined(_WIN32)
+        // The game's pad (with the layer's keyboard stand-ins: WASD the left stick, Enter A...) while the menu is open:
+        // at rest, or with "Keep driving" only its buttons off; in no-clip only the camera stick is left.
+        hostinput::g_padGate.store(menu->IsOpen() ? (t.settings.pad == 1 ? 1 : (t.settings.keyboard == 0 && !padDriving) ? 0 : 2)
+                                   : t.NoclipOn() ? 3
+                                                  : 0,
+                                   std::memory_order_relaxed);
+#endif
         if (typing || t.NoclipOn() || (padDriving && t.settings.pad == 0)) vi::DisableTypingControls();  // no-clip: WASD must not walk or drive
         else if (padDriving) vi::DisablePadControls();  // Settings > Controller: Keep driving
 
+        if (t.settings.sidebarUi != drawnSidebar || t.settings.theme != drawnTheme) {  // Settings > Experimental UI, Theme
+            drawnSidebar = t.settings.sidebarUi;
+            drawnTheme = t.settings.theme;
+            style = drawnSidebar ? sidebarStyle : drawnTheme == 1 ? prideStyle : listStyle;
+            drawnSize = -1.0f;
+        }
+        const bool pride = drawnTheme == 1 && look.empty();  // Pride: no pink-orange anywhere, dark text on the light pills
         if (const std::string hello = t.StartupText(); !hello.empty()) {  // "Chiev VI is running: press F4", above the status pill
             ui::DrawCmd bg, d;
             d.kind = ui::DrawCmd::Text;
             d.text = hello;
             d.scale = 0.30f;
             d.font = ui::font::Bold;
-            d.color = {255, 255, 255, 255};
+            d.color = pride ? style.text : ui::Color{255, 255, 255, 255};
             const float padX = 0.008f, h = 0.032f;
             bg.kind = ui::DrawCmd::Rect;
             bg.x = 0.008f;
@@ -671,6 +853,12 @@ void ScriptMain(void*) {
             bg.w = ui::TextWidth(d.text, d.scale, d.font, style) + 2 * padX;
             bg.h = h;
             bg.color = {196, 80, 128, 235};
+            if (pride) {
+                bg.color = style.pillLeft;
+                bg.color2 = style.pillRight;
+                bg.gradient = true;
+                bg.vertical = false;
+            }
             bg.radius = h * 0.5f;
             d.x = bg.x + padX;
             d.y = bg.y + (h - d.scale * style.textHeight) * 0.5f;
@@ -683,7 +871,7 @@ void ScriptMain(void*) {
             d.text = t.Status();
             d.scale = 0.25f;
             d.font = ui::font::Bold;
-            d.color = {235, 235, 240, 255};
+            d.color = pride ? style.text : ui::Color{235, 235, 240, 255};
             const float padX = 0.006f, h = 0.026f;
             bg.kind = ui::DrawCmd::Rect;
             bg.x = 0.008f;
@@ -721,7 +909,7 @@ void ScriptMain(void*) {
             d.text = t.Speedo();
             d.scale = 0.45f;
             d.font = ui::font::Bold;
-            d.color = {245, 245, 250, 255};
+            d.color = pride ? style.text : ui::Color{245, 245, 250, 255};
             const float padX = 0.010f, h = 0.045f;
             bg.kind = ui::DrawCmd::Rect;
             bg.w = ui::TextWidth(d.text, d.scale, d.font, style) + 2 * padX;
@@ -746,16 +934,25 @@ void ScriptMain(void*) {
             backend.Draw(edge);
             backend.Draw(d);
         }
-        if (t.settings.sidebarUi != drawnSidebar) {  // Settings > Experimental UI
-            drawnSidebar = t.settings.sidebarUi;
-            style = drawnSidebar ? sidebarStyle : listStyle;
-            drawnSize = -1.0f;
-        }
         if (t.settings.menuSize != drawnSize) {  // Settings > Menu size
             drawnSize = t.settings.menuSize;
-            drawn = ui::Scaled(style, drawnSize);
+            ui::Style base = style;
+            // Pride: room above the menu for the cat (it was cut by the screen's top, 2026-12-10), and only the rows
+            // that still fit under it
+            const bool catRoom = drawnTheme == 1 && !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
+            if (catRoom) base.y = std::max(base.y, CatHeight(backend, drawnSize) * 0.86f + 0.012f);
+            drawn = ui::Scaled(base, drawnSize);
+            if (catRoom) {
+                const float fixed = drawn.headerHeight + drawn.accentHeight + drawn.subHeight + drawn.footerHeight + drawn.barHeight * drawnSize +
+                                    drawn.itemHeight;
+                const int fit = static_cast<int>((0.975f - drawn.y - fixed) / drawn.itemHeight);
+                drawn.maxVisible = std::clamp(fit, 4, drawn.maxVisible);
+            }
         }
+        const bool cat = menu->IsOpen() && drawnTheme == 1 && !drawnSidebar && look.empty();
+        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
         ui::Submit(backend, menu->Layout(drawn));
+        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
         {  // Experimental UI: the mouse (the host frees the pointer and draws it while the menu asks for it)
             const bool wantMouse = drawnSidebar && menu->IsOpen();
             static bool hadMouse = false;
@@ -766,6 +963,24 @@ void ScriptMain(void*) {
             }
         }
         if (menu->IsOpen() && !drawnSidebar) DrawPreview(backend, *menu, drawn, drawnSize);
+        {
+            const auto us = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - frameStart).count());
+            workUs += us;
+            workMaxUs = us > workMaxUs ? us : workMaxUs;
+            ++workFrames;
+            if (!workSince) workSince = now;
+            if (now - workSince > 60000 && workLogs < 30) {
+                char b[160];
+                std::snprintf(b, sizeof(b), "trainer: menu work per frame %llu us on average, %llu us at most (%llu frames, menu %s)",
+                              static_cast<unsigned long long>(workUs / workFrames), static_cast<unsigned long long>(workMaxUs),
+                              static_cast<unsigned long long>(workFrames), menu->IsOpen() ? "open" : "closed");
+                api()->log(b);
+                ++workLogs;
+                workUs = workMaxUs = workFrames = 0;
+                workSince = now;
+            }
+        }
         wait(0);
     }
 }
@@ -773,6 +988,10 @@ void ScriptMain(void*) {
 }  // namespace
 
 extern "C" SHVI_PLUGIN_EXPORT void shvi_plugin_unload() {
+#if defined(_WIN32)
+    hostinput::Restore();  // the layer's reading methods point into this module
+    photo::Stop(shvi::api());  // the present callback is in this module too
+#endif
     if (SonyPad* p = SonyPad::g_sony) p->Stop();
 }
 

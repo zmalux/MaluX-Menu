@@ -46,7 +46,7 @@
 namespace {
 
 constexpr wchar_t kExeName[] = L"game_scarlett_master.exe";
-constexpr wchar_t kTitle[] = L"Chiev VI " CHIEV_VERSION_W L" installer";
+constexpr wchar_t kTitle[] = L"zMaluX VI " CHIEV_VERSION_W L" installer";
 constexpr wchar_t kLarpFile[] = L"chiev-larp.txt";  // in <game>\shvi: the larp.exe picked, for Check and Uninstall
 
 // ------------------------------------------------------------------ text helpers
@@ -402,10 +402,56 @@ bool Resource(int id, const void** data, std::size_t* size) {
     return *data != nullptr && *size > 0;
 }
 
+// The menu's pictures, when this installer has them (IDR_IMAGES, pack_images.py): written under `dir`. The number written,
+// 0 without pictures, -1 when the pack is damaged.
+int UnpackImages(const std::wstring& dir) {
+    const void* data = nullptr;
+    std::size_t size = 0;
+    if (!Resource(IDR_IMAGES, &data, &size)) return 0;
+    const auto* p = static_cast<const unsigned char*>(data);
+    const unsigned char* end = p + size;
+    auto u16 = [&](std::uint32_t* v) { if (end - p < 2) return false; *v = p[0] | (p[1] << 8); p += 2; return true; };
+    auto u32 = [&](std::uint32_t* v) {
+        if (end - p < 4) return false;
+        *v = p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<std::uint32_t>(p[3]) << 24);
+        p += 4;
+        return true;
+    };
+    if (size < 12 || std::memcmp(p, "CHIVIMG1", 8) != 0) return -1;
+    p += 8;
+    std::uint32_t count = 0;
+    if (!u32(&count)) return -1;
+    // the cat's frames are counted from cat_00 up: an older install's extra frames would join the dance
+    for (int i = 0; i < 100; ++i) {
+        wchar_t rel[32];
+        swprintf_s(rel, L"icons\\cat_%02d.png", i);
+        DeleteFileW(Join(dir, rel).c_str());
+    }
+    int put = 0;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        std::uint32_t nameLen = 0, len = 0;
+        if (!u16(&nameLen) || static_cast<std::size_t>(end - p) < nameLen) return -1;
+        std::string name(reinterpret_cast<const char*>(p), nameLen);
+        p += nameLen;
+        if (!u32(&len) || static_cast<std::size_t>(end - p) < len) return -1;
+        const unsigned char* bytes = p;
+        p += len;
+        if (name.empty() || name.find("..") != std::string::npos || name.find(':') != std::string::npos || name[0] == '/' ||
+            name[0] == '\\')
+            continue;
+        const int n = MultiByteToWideChar(CP_UTF8, 0, name.c_str(), static_cast<int>(name.size()), nullptr, 0);
+        std::wstring rel(static_cast<std::size_t>(n), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, name.c_str(), static_cast<int>(name.size()), rel.data(), n);
+        for (wchar_t& c : rel) if (c == L'/') c = L'\\';
+        if (WriteAll(Join(dir, rel), bytes, len) == 0) ++put;
+    }
+    return put;
+}
+
 // ------------------------------------------------------------------ updates (only when the user asks)
 constexpr wchar_t kLatestUrl[] = L"https://api.github.com/repos/zmalux/chiev-vi/releases/latest";
 constexpr char kDownloadPrefix[] = "https://github.com/zmalux/chiev-vi/releases/download/";
-constexpr char kSetupAsset[] = "Chiev-VI-Setup.exe";
+constexpr char kSetupAsset[] = "zMaluX-VI-Setup.exe";
 
 // An HTTPS GET (redirects followed: GitHub sends downloads on to its file host). The HTTP status, 0 when it failed.
 int HttpsGet(const std::wstring& url, std::string& body, std::size_t limit, std::wstring* err) {
@@ -417,9 +463,9 @@ int HttpsGet(const std::wstring& url, std::string& body, std::size_t limit, std:
     uc.lpszUrlPath = path;
     uc.dwUrlPathLength = static_cast<DWORD>(std::size(path));
     if (!WinHttpCrackUrl(url.c_str(), 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) { *err = L"not an https address"; return 0; }
-    HINTERNET s = WinHttpOpen(L"Chiev-VI-Setup/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    HINTERNET s = WinHttpOpen(L"zMaluX-VI-Setup/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                               WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!s) s = WinHttpOpen(L"Chiev-VI-Setup/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!s) s = WinHttpOpen(L"zMaluX-VI-Setup/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     HINTERNET c = s ? WinHttpConnect(s, host, uc.nPort, 0) : nullptr;
     HINTERNET r = c ? WinHttpOpenRequest(c, L"GET", path, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
     int status = 0;
@@ -573,8 +619,8 @@ Release LatestRelease() {
     }
     const std::string notesHash = NotesHash(JsonString(json, "body", 0), kSetupAsset);
     if (!notesHash.empty()) rel.sha256 = notesHash;
-    if (rel.url.empty()) rel.error = L"the latest release has no Chiev-VI-Setup.exe";
-    else if (rel.sha256.empty()) rel.error = L"the latest release gives no SHA-256 for Chiev-VI-Setup.exe, so it can't be checked";
+    if (rel.url.empty()) rel.error = L"the latest release has no zMaluX-VI-Setup.exe";
+    else if (rel.sha256.empty()) rel.error = L"the latest release gives no SHA-256 for zMaluX-VI-Setup.exe, so it can't be checked";
     return rel;
 }
 // Downloads the release's Setup.exe and checks it against the published SHA-256.
@@ -616,7 +662,7 @@ std::wstring PlaceSetup(const std::string& bytes, const std::string& version, st
     }
     wchar_t tmp[MAX_PATH + 1] = {};
     GetTempPathW(MAX_PATH, tmp);
-    const std::wstring alt = Join(tmp, L"Chiev-VI-Setup-v" + Widen(version) + L".exe");
+    const std::wstring alt = Join(tmp, L"zMaluX-VI-Setup-v" + Widen(version) + L".exe");
     DeleteFileW(alt.c_str());
     if (const DWORD e = WriteInPlace(alt, bytes.data(), bytes.size(), CREATE_NEW)) { *err = L"could not save it: " + ErrorText(e); return {}; }
     return alt;
@@ -713,12 +759,12 @@ struct Installer {
 
     // Windows, its Direct3D 12 files and the game's version. True when nothing is missing.
     bool Requirements(const std::wstring& game) {
-        Say(Kind::Head, L"What Chiev VI needs:");
+        Say(Kind::Head, L"What zMaluX VI needs:");
         bool ok = true;
         DWORD major = 0;
         const DWORD build = WindowsBuild(&major);
         if (major >= 10) Say(Kind::Ok, L"Windows " + std::wstring(build >= 22000 ? L"11" : L"10") + L", 64-bit (build " + std::to_wstring(build) + L")");
-        else { Say(Kind::Error, L"Chiev VI needs Windows 10 or 11 (64-bit)."); ok = false; }
+        else { Say(Kind::Error, L"zMaluX VI needs Windows 10 or 11 (64-bit)."); ok = false; }
         wchar_t sys[MAX_PATH] = {};
         GetSystemDirectoryW(sys, MAX_PATH);
         std::wstring missing;
@@ -726,12 +772,12 @@ struct Installer {
             if (!IsFile(Join(sys, f))) missing += (missing.empty() ? L"" : L", ") + std::wstring(f);
         if (missing.empty()) Say(Kind::Ok, L"DirectX 12 files (d3d12, dxgi, d3dcompiler_47)");
         else { Say(Kind::Error, L"Windows files missing: " + missing + L". Run Windows Update, then try again."); ok = false; }
-        Say(Kind::Ok, L"no Visual C++ runtime needed (it is built into Chiev VI)");
+        Say(Kind::Ok, L"no Visual C++ runtime needed (it is built into zMaluX VI)");
         std::uint32_t stamp = 0;
         switch (CheckGame(game, &stamp)) {
-        case GameKind::Ok: Say(Kind::Ok, std::wstring(L"game version: ") + kGameBuild + L" (the one Chiev VI is made for)"); break;
+        case GameKind::Ok: Say(Kind::Ok, std::wstring(L"game version: ") + kGameBuild + L" (the one zMaluX VI is made for)"); break;
         case GameKind::Other:
-            Say(Kind::Error, std::wstring(L"your game is a different version (") + Hex8(stamp) + L"). Chiev VI only works with " + kGameBuild +
+            Say(Kind::Error, std::wstring(L"your game is a different version (") + Hex8(stamp) + L"). zMaluX VI only works with " + kGameBuild +
                                  L" (" + Hex8(kGameStamp) + L").");
             ok = false;
             break;
@@ -757,7 +803,7 @@ struct Installer {
         const LarpKind lk = CheckLarp(larp);
         if (lk == LarpKind::Missing) { Say(Kind::Error, L"no larp.exe / vodka.exe picked"); okAll = false; }
         else if (lk == LarpKind::NoLoader) {
-            Say(Kind::Error, L"this exe has no mods loader: Chiev VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo (" + larp + L")");
+            Say(Kind::Error, L"this exe has no mods loader: zMaluX VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo (" + larp + L")");
             okAll = false;
         } else {
             const std::wstring host = HostName(HostOf(larp));
@@ -796,11 +842,11 @@ struct Installer {
                         if (line.find(w) != std::string::npos) why = line;
                     pos = end + 1;
                 }
-                if (!ready.empty()) Say(Kind::Ok, L"last start: Chiev VI was ready");
+                if (!ready.empty()) Say(Kind::Ok, L"last start: zMaluX VI was ready");
                 else if (!why.empty()) Say(Kind::Error, L"last start: " + CleanDir(Widen(why)));
                 else Say(Kind::Note, L"last start: no result in shvi\\shvi.log yet");
             } else {
-                Say(Kind::Note, L"Chiev VI has not started yet (no shvi\\shvi.log). Start the game once, then press Check.");
+                Say(Kind::Note, L"zMaluX VI has not started yet (no shvi\\shvi.log). Start the game once, then press Check.");
             }
         }
         return okAll;
@@ -825,7 +871,7 @@ struct Installer {
             return false;
         }
         if (lk == LarpKind::NoLoader) {
-            Say(Kind::Error, L"This exe has no mods loader: Chiev VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo. Update it, then try again. (" +
+            Say(Kind::Error, L"This exe has no mods loader: zMaluX VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo. Update it, then try again. (" +
                                  larp + L")");
             return false;
         }
@@ -852,6 +898,8 @@ struct Installer {
             ++put;
         }
         if (put == static_cast<int>(std::size(kPayload))) Say(Kind::Ok, L"menu and languages -> " + dest);
+        if (const int pics = UnpackImages(Join(dest, L"images")); pics > 0)
+            Say(Kind::Ok, std::to_wstring(pics) + L" pictures (vehicles, weapons, outfits) -> " + Join(dest, L"images"));
         if (const DWORD e = WriteText(Join(dest, kLarpFile), larp)) Say(Kind::Note, L"could not note the larp picked: " + ErrorText(e));
         // 2. The core -> the layer's main mods folder, and over any older copy in its other mods folders (the first one
         //    found wins).
@@ -901,7 +949,7 @@ struct Installer {
     // Modmee Character Editor and VISE -> the folder of larp.exe. An xinput1_4.dll that is not VISE's is kept aside.
     void InstallModmee(const std::wstring& bin) {
         if (!kHasModmee) {
-            Say(Kind::Error, L"this installer was built without Modmee Character Editor: get the full Chiev-VI-Setup.exe");
+            Say(Kind::Error, L"this installer was built without Modmee Character Editor: get the full zMaluX-VI-Setup.exe");
             return;
         }
         const std::wstring proxy = Join(bin, L"xinput1_4.dll");
@@ -938,7 +986,7 @@ struct Installer {
         const std::wstring g = IsGameDir(gamePicked) ? gamePicked : KnownGame();
         std::wstring larp = ResolveLarp(larpPicked);
         if (larp.empty()) larp = KnownLarp(g);
-        Say(Kind::Head, L"Taking Chiev VI out ...");
+        Say(Kind::Head, L"Taking zMaluX VI out ...");
         for (const auto& m : ModsFolders(larp)) {
             for (const wchar_t* f : {L"shvi_core.dll", L"shvi-game-dir.txt"}) {
                 const std::wstring p = Join(m, f);
@@ -955,9 +1003,9 @@ struct Installer {
                 if (DeleteFileW(p.c_str())) Say(Kind::Ok, L"removed " + p);
                 else Say(Kind::Error, L"could not remove " + p + L": " + ErrorText(GetLastError()));
             }
-            Say(Kind::Info, L"Your Chiev VI settings and logs stay in " + g + L"\\shvi (delete that folder too if you want).");
+            Say(Kind::Info, L"Your zMaluX VI settings and logs stay in " + g + L"\\shvi (delete that folder too if you want).");
         }
-        if (!errors) Say(Kind::Ok, L"Chiev VI is off. The game runs as before.");
+        if (!errors) Say(Kind::Ok, L"zMaluX VI is off. The game runs as before.");
         return errors == 0;
     }
 };
@@ -1089,10 +1137,10 @@ void UpdateStatus() {
     std::uint32_t stamp = 0;
     const GameKind gk = CheckGame(d, &stamp);
     g_ui.gameOk = gk == GameKind::Ok;
-    if (g_ui.gameOk) SetWindowTextW(g_ui.status, (std::wstring(L"\x2714  Game found: ") + kGameBuild + L", the version Chiev VI is made for.").c_str());
+    if (g_ui.gameOk) SetWindowTextW(g_ui.status, (std::wstring(L"\x2714  Game found: ") + kGameBuild + L", the version zMaluX VI is made for.").c_str());
     else if (d.empty()) SetWindowTextW(g_ui.status, L"Pick your game folder with Browse (the folder that has game_scarlett_master.exe).");
     else if (gk == GameKind::Other)
-        SetWindowTextW(g_ui.status, (L"\x2716  This game is a different version (" + Hex8(stamp) + L"). Chiev VI only works with " + kGameBuild + L".").c_str());
+        SetWindowTextW(g_ui.status, (L"\x2716  This game is a different version (" + Hex8(stamp) + L"). zMaluX VI only works with " + kGameBuild + L".").c_str());
     else if (gk == GameKind::Unreadable) SetWindowTextW(g_ui.status, L"\x2716  Could not read game_scarlett_master.exe (is the file complete?).");
     else SetWindowTextW(g_ui.status, L"\x2716  No game_scarlett_master.exe in that folder. Use Browse to pick the right one.");
 
@@ -1102,7 +1150,7 @@ void UpdateStatus() {
     g_ui.larpOk = lk == LarpKind::Ok;
     if (lp.empty()) SetWindowTextW(g_ui.larpStatus, L"Pick larp.exe or vodka.exe, or its folder (larp's Larp folder, the VODKA folder, LarpNeo, or a source build).");
     else if (lk == LarpKind::Missing) SetWindowTextW(g_ui.larpStatus, L"\x2716  No larp.exe or vodka.exe there. Pick the exe itself, or the folder that has it.");
-    else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  Too old (no mods loader). Chiev VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo.");
+    else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  Too old (no mods loader). zMaluX VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo.");
     else SetWindowTextW(g_ui.larpStatus, (L"\x2714  " + std::wstring(HostName(HostOf(exe))) + L" found: " + exe).c_str());
     EnableWindow(GetDlgItem(g_ui.wnd, IDC_INSTALL), g_ui.gameOk && g_ui.larpOk);
     InvalidateRect(g_ui.status, nullptr, TRUE);
@@ -1155,7 +1203,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_ui.font = mk(9, FW_NORMAL);
         g_ui.bold = mk(9, FW_SEMIBOLD);
         g_ui.big = mk(16, FW_BOLD);
-        Make(L"STATIC", L"Chiev VI " CHIEV_VERSION_W, 0, 16, 12, 560, 34, -1, 0, g_ui.big);
+        Make(L"STATIC", L"zMaluX VI " CHIEV_VERSION_W, 0, 16, 12, 560, 34, -1, 0, g_ui.big);
         Make(L"STATIC",
              L"Free mod menu for GTA VI story mode, for larp 1.1.8+, VODKA or LarpCity Neo. Point this installer at your game and at your larp; "
              L"it puts the menu in the right places. It only goes online when you press Check for updates.",
@@ -1189,7 +1237,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         AppendLog(Kind::Info, L"After installing: close this, start larp / VODKA / LarpCity Neo as usual, load your story save, press F4.", nullptr);
         AppendLog(Kind::Info, L"Not working? Start the game once, open this installer again and press Check.", nullptr);
         if (g_ui.updated)
-            AppendLog(Kind::Ok, L"Updated to Chiev VI " CHIEV_VERSION_W L". Close the game if it runs, then press Install to put this version in it.", nullptr);
+            AppendLog(Kind::Ok, L"Updated to zMaluX VI " CHIEV_VERSION_W L". Close the game if it runs, then press Install to put this version in it.", nullptr);
         PostMessageW(wnd, WM_APP_SEARCH, 0, 0);
         return 0;
     }
@@ -1205,15 +1253,15 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             EnableWindow(GetDlgItem(wnd, IDC_UPDATE), TRUE);
             return 0;
         }
-        AppendLog(Kind::Note, L"Chiev VI " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").", nullptr);
-        const std::wstring ask = L"Chiev VI " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").\n\n"
+        AppendLog(Kind::Note, L"zMaluX VI " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").", nullptr);
+        const std::wstring ask = L"zMaluX VI " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").\n\n"
                                  L"Download it from GitHub and restart this installer with it?\n"
                                  L"The file is checked against the SHA-256 published with the release.";
         if (MessageBoxW(wnd, ask.c_str(), kTitle, MB_YESNO | MB_ICONQUESTION) != IDYES) {
             EnableWindow(GetDlgItem(wnd, IDC_UPDATE), TRUE);
             return 0;
         }
-        AppendLog(Kind::Info, L"Downloading Chiev-VI-Setup.exe " + Widen(rel->version) + L" ...", nullptr);
+        AppendLog(Kind::Info, L"Downloading zMaluX-VI-Setup.exe " + Widen(rel->version) + L" ...", nullptr);
         auto* f = new Fetch;
         f->rel = *rel;
         RunThread(FetchThread, f);
@@ -1300,13 +1348,13 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetCursor(old);
             if (ok)
                 MessageBoxW(wnd,
-                            L"Chiev VI is installed!\n\n1. Start larp / VODKA / LarpCity Neo the way you always do.\n2. Load your story save.\n"
+                            L"zMaluX VI is installed!\n\n1. Start larp / VODKA / LarpCity Neo the way you always do.\n2. Load your story save.\n"
                             L"3. Press F4 (controller: RB + D-pad left) for the menu.\n\nNot working? Start the game once, then open "
                             L"this installer again and press Check.",
                             kTitle, MB_OK | MB_ICONINFORMATION);
             else MessageBoxW(wnd, L"Something went wrong: read the lines marked \x2716 in the box below.", kTitle, MB_OK | MB_ICONWARNING);
         } else if (id == IDC_UNINSTALL) {
-            if (MessageBoxW(wnd, L"Take Chiev VI out? Your settings and logs are kept.", kTitle, MB_YESNO | MB_ICONQUESTION) == IDYES) {
+            if (MessageBoxW(wnd, L"Take zMaluX VI out? Your settings and logs are kept.", kTitle, MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 SetWindowTextW(g_ui.log, L"");
                 g_ui.ins.Uninstall(Text(g_ui.game), Text(g_ui.larp));
             }
@@ -1317,7 +1365,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_ui.ins.Check(g, Text(g_ui.larp));
         } else if (id == IDC_UPDATE) {
             EnableWindow(GetDlgItem(wnd, IDC_UPDATE), FALSE);
-            AppendLog(Kind::Head, L"Asking GitHub for the latest Chiev VI release ...", nullptr);
+            AppendLog(Kind::Head, L"Asking GitHub for the latest zMaluX VI release ...", nullptr);
             RunThread(CheckThread, wnd);
         } else if (id == IDC_CLOSE) {
             DestroyWindow(wnd);
