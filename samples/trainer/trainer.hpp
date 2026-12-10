@@ -986,7 +986,7 @@ public:
         static const std::pair<const char*, Category> kMoves[] = {
             {"player.clearwanted", Category::Police}, {"player.neverwanted", Category::Police}, {"player.setwanted", Category::Police},
             {"player.maxwanted", Category::Police}, {"player.wantedoff", Category::Police}, {"player.ignored", Category::Police},
-            {"player.policeignore", Category::Police}, {"player.ghost", Category::Police}, {"player.recordlock", Category::Police},
+            {"player.policeignore", Category::Police}, {"player.ghost", Category::Police}, {"player.profilelock", Category::Police},
             {"player.sixstars", Category::Police}, {"player.firstperson", Category::Misc}, {"player.firstpersonveh", Category::Misc}};
         for (const auto& [id, cat] : kMoves)
             if (Feature* f = Find(id)) f->cat = cat;
@@ -3219,30 +3219,9 @@ public:
             const std::string said = r == 1 ? "Bags taken off (any that were worn)." : "Bags: not available here.";
             Notify(held.empty() ? said : said + " " + held);
         }).guess = true;
-        // Menyoo's SetTemperamentLock: lock state 3 on the character's criminal record entry (+0x148, written by
-        // _0xB99BA0E3611EFFBB = 0x14450FBE0; read by _0x8E7E5529D775CC9F). "Apply criminal record" already clears a 3
-        // before it changes the level. Locked only from state 0 (1 and 2 are a change in progress: waited for; a 3
-        // already there is someone else's). Switched off, only a lock this row wrote is cleared (back to 0).
-        Toggle(C::Player, "player.recordlock", "Lock criminal record (keeps its level)", {"_0xB99BA0E3611EFFBB", "_0x8E7E5529D775CC9F",
-                                                                                         "VI_GET_PLAYER_CHARACTER_HASH", "GET_PLAYER_INDEX"},
-               Hold::Interval, [this](Ctx&, Feature& f) {
-                   if (!f.on) {
-                       if (recordLockKey_ && AP::_0x8E7E5529D775CC9F(recordLockKey_) == 3) AP::_0xB99BA0E3611EFFBB(recordLockKey_, 0);
-                       recordLockKey_ = 0;
-                       return;
-                   }
-                   const attributes::Character* who = Played("criminal record lock");
-                   if (!who) return;
-                   const auto key = static_cast<std::int32_t>(who->key);
-                   if (recordLockKey_ && recordLockKey_ != key) {  // the other character's, set by this row
-                       if (AP::_0x8E7E5529D775CC9F(recordLockKey_) == 3) AP::_0xB99BA0E3611EFFBB(recordLockKey_, 0);
-                       recordLockKey_ = 0;
-                   }
-                   if (AP::_0x8E7E5529D775CC9F(key) == 0) {
-                       AP::_0xB99BA0E3611EFFBB(key, 3);
-                       recordLockKey_ = key;
-                   }
-               }).guess = true;
+        // The old "Lock criminal record" (Menyoo's SetTemperamentLock) wrote state 3 on the record, which in this build is
+        // the Irredeemable level (Kerosene's research), not a lock: it did not keep the level (2026-12-10). Replaced by
+        // "Lock the criminal profiles" below, which puts the chosen levels back.
         // Player > Criminal profile (experimental, 2026-12-10): the pause menu's Criminal Profile, kept apart for Jason and
         // Lucia. The game calls it "temperament". From Kerosene's research (MIT, github.com/ACDevkit/Kerosene,
         // research/temperament, checked there in game 1.0.2.1): a score in -100 .. +10 per character key
@@ -3268,7 +3247,13 @@ public:
         Toggle(C::Player, "player.profilelock", "Lock the criminal profiles", {"_0x4FA3A918D3A62600", "_0xB99BA0E3611EFFBB",
                                                                                "_0x6FD083FFCF8D1155", "_0x8E7E5529D775CC9F"},
                Hold::Interval, [this](Ctx&, Feature& f) {
-                   if (settings.profileLock != f.on) { settings.profileLock = f.on; SaveSettings(); }
+                   if (settings.profileLock != f.on) {
+                       settings.profileLock = f.on;
+                       // switched on with no level chosen yet: the levels the game shows now are the ones kept
+                       if (f.on && settings.profileJason < 0) settings.profileJason = ProfileLevel(attributes::kJason);
+                       if (f.on && settings.profileLucia < 0) settings.profileLucia = ProfileLevel(attributes::kLucia);
+                       SaveSettings();
+                   }
                    if (!f.on) return;
                    for (const attributes::Character* who : {&attributes::kJason, &attributes::kLucia}) {
                        const int want = who == &attributes::kJason ? settings.profileJason : settings.profileLucia;
@@ -3668,7 +3653,7 @@ public:
                   "player.vitals", "player.keepvitals", "player.vitalindex", "player.vitalvalue", "player.nodamage",
                   "player.proofs", "player.onlyplayerdamage", "player.noragdoll", "player.suicide"}},
             {C::Police, "Wanted level", {"player.sixstars", "player.clearwanted", "player.neverwanted", "player.setwanted", "player.maxwanted",
-                  "player.wantedoff", "player.ignored", "player.policeignore", "player.ghost", "player.recordlock"}},
+                  "player.wantedoff", "player.ignored", "player.policeignore", "player.ghost", "player.profilelock"}},
             {C::Player, "Abilities", {"player.stamina", "player.breath", "player.ability", "player.abilitycharge",
                   "player.abilityfull", "player.abilityreset", "player.abilityoff", "player.accuracy"}},
             {C::Player, "Movement", {"player.runspeed", "player.moverate", "player.fastrun", "player.autowalk", "player.jump", "player.launch",
@@ -10823,7 +10808,6 @@ private:
     std::uint32_t playedLogged_ = 0;
     Ref gravityHeld_{};                // what the gravity gun holds
     int clockHeld_ = -1;               // Time > Freeze clock: the minute of the day it holds (-1 off)
-    std::int32_t recordLockKey_ = 0;   // the character whose criminal record "Lock criminal record" locked
     int gravityCooldown_ = 0;          // frames before it can grab again after a throw
     bool ammoLockSent_ = false, jamSent_ = false;
     std::uint32_t morphRefreshUntil_ = 0;
