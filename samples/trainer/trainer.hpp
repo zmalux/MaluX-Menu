@@ -5674,6 +5674,7 @@ public:
         std::string rel;
         std::uint32_t at = 0, since = 0;
         int cam = -1;
+        int tidy = 0;  // vehicles: times it was repaired and put back on its wheels before the picture
     };
     // A picture of `subject` from `delayMs` on; false when one is already being taken or pictures are off.
     bool QueuePhoto(ShotKind kind, const Ref& subject, const std::string& rel, std::uint32_t delayMs, bool again = false) {
@@ -5707,6 +5708,27 @@ public:
             if (why.empty() && (cam_.state() != fpcam::kOff || fp_.cam >= 0)) why = "another camera is on screen";
             if (why.empty() && A::IS_ENTITY_DEAD(c.ped)) why = "the player is dead";
             if (!why.empty()) { EndShot(why.c_str()); return; }
+            // 2026-12-10: vehicles came out crashed, smoking or on their roof. Repair, clean and set it on its
+            // wheels, at rest, then look again a little later; up to three tries while it is still tilted.
+            if (photoShot_.kind == ShotKind::Vehicle && photoShot_.tidy < 4) {
+                const Ref v = photoShot_.subject;
+                if (exists_("SET_VEHICLE_FIXED")) A::SET_VEHICLE_FIXED(v);
+                if (exists_("SET_VEHICLE_DIRT_LEVEL")) A::SET_VEHICLE_DIRT_LEVEL(v, 0.0f);
+                bool tilted = exists_("IS_ENTITY_UPSIDEDOWN") && A::IS_ENTITY_UPSIDEDOWN(v);
+                if (!tilted && exists_("GET_ENTITY_ROTATION")) {
+                    const Vec3 r = A::GET_ENTITY_ROTATION(v, 2);
+                    tilted = std::fabs(r.x) > 20.0f || std::fabs(r.y) > 20.0f;
+                }
+                if (photoShot_.tidy == 0 || (tilted && photoShot_.tidy < 3)) {
+                    if (exists_("SET_VEHICLE_ON_GROUND_PROPERLY")) A::SET_VEHICLE_ON_GROUND_PROPERLY(v, true, 0, false);
+                    if (exists_("SET_ENTITY_VELOCITY")) A::SET_ENTITY_VELOCITY(v, V(0.0f, 0.0f, 0.0f));
+                    ++photoShot_.tidy;
+                    photoShot_.at = now + 700;
+                    return;
+                }
+                if (tilted) { EndShot("the vehicle would not stand on its wheels"); return; }
+                photoShot_.tidy = 4;
+            }
             Ref aim = photoShot_.subject;
             float dist = 6.5f, side = 0.62f, up = 1.4f, fov = 42.0f;
             Vec3 lookAt{};
