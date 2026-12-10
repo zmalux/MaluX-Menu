@@ -501,8 +501,8 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
 // The mascot of the theme: Pride the cat (cat_NN), Bone the puppy girl (dog_NN, 2026-12-10).
 const char* g_mascot = "cat";
 int CatFrames(shvi::vi::EngineBackend& backend) {
-    static int counts[3] = {-1, -1, -1};
-    int& n = counts[g_mascot[0] == 'd' ? 1 : g_mascot[0] == 'y' ? 2 : 0];
+    static int counts[4] = {-1, -1, -1, -1};
+    int& n = counts[g_mascot[0] == 'd' ? 1 : g_mascot[0] == 'y' ? 2 : g_mascot[0] == 'h' ? 3 : 0];
     if (n < 0) {
         n = 0;
         char rel[32];
@@ -599,8 +599,9 @@ void DrawBannerLogo(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st,
 }
 // 2026-12-10: the mascot is a cut-out (no card, no edge) sitting behind the menu's top left, its lower part hidden
 // by the menu like a sticker peeking over it. The cat shows its head and paw; the Bone girl down to her lap.
-float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : g_mascot[0] == 'y' ? 0.20f : 0.15f) * k; }
-float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : 0.84f; }  // Yoru: head and fists
+float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : g_mascot[0] == 'y' ? 0.20f : g_mascot[0] == 'h' ? 0.19f : 0.15f) * k; }
+// Yoru: head and fists; the hooded figure of Watch Dogs: ears, hood and glowing face
+float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : g_mascot[0] == 'h' ? 0.52f : 0.84f; }
 // The cat's height on screen at that menu size, 0 without a cat.
 float CatHeight(shvi::vi::EngineBackend& backend, float size) {
     const float k = size > 0.0f ? size : 1.0f;
@@ -621,6 +622,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
     if (frames) {
         h = MascotH(k), w = h / st.aspect;
         x = st.x + st.width * 0.02f;
+        if (g_mascot[0] == 'h') x = st.x + st.width * 0.80f - w;  // Watch Dogs: off to the right, not like the others
         y = std::max(0.004f, st.y - h * MascotShown());
         char rel[32];
         // 2026-12-10: a frame still loading drew nothing, so the mascot flickered for the first seconds of a game. Every
@@ -639,7 +641,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
                 backend.Draw(dot);
             }
         // the girl: the 30 frames she moves in, no pause; Yoru: every 2nd frame of 23.65/s
-        const unsigned ms = g_mascot[0] == 'd' ? 110u : g_mascot[0] == 'y' ? 85u : 100u;
+        const unsigned ms = g_mascot[0] == 'd' ? 110u : g_mascot[0] == 'y' ? 85u : g_mascot[0] == 'h' ? 80u : 100u;
         const unsigned frame = now - warmSince < 2500u ? 0u : static_cast<unsigned>((now / ms) % static_cast<unsigned>(frames));
         std::snprintf(rel, sizeof(rel), "icons/%s_%02u", g_mascot, frame);
         d.text = rel;
@@ -694,6 +696,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         const bool pink = (now / period) % 2u == 0u;
         heart.color = pink ? ui::Color{245, 138, 176, 255} : ui::Color{110, 196, 248, 255};
         if (g_mascot[0] == 'y') heart.color = pink ? ui::Color{20, 20, 22, 255} : ui::Color{205, 30, 45, 255};  // Yoru: ink and red
+        if (g_mascot[0] == 'h') heart.color = pink ? ui::Color{255, 0, 160, 255} : ui::Color{0, 220, 255, 255};  // Watch Dogs neon
         heart.color.a = static_cast<std::uint8_t>(255.0f * (1.0f - f));
         heart.x = heartX + 0.006f * std::sin(f * 6.0f);
         heart.y = heartY - 0.06f * k * f;
@@ -972,8 +975,8 @@ void ScriptMain(void*) {
                     : drawnTheme == 2 ? boneStyle
                     : drawnTheme == 3 ? yoruStyle
                                       : watchStyle;
-            // Watch Dogs has no character on top (its logo is in the banner); the others have theirs
-            g_mascot = drawnTheme == 2 ? "dog" : drawnTheme == 3 ? "yoru" : "cat";
+            // Watch Dogs: the player's hooded figure (hood_NN, animated from her picture) off to the right
+            g_mascot = drawnTheme == 2 ? "dog" : drawnTheme == 3 ? "yoru" : drawnTheme == 0 ? "hood" : "cat";
             drawnSize = -1.0f;
         }
         const bool pride = look.empty();  // Pride and Bone: the theme's pills, dark text on the light pills
@@ -1078,7 +1081,7 @@ void ScriptMain(void*) {
             ui::Style base = style;
             // Pride: room above the menu for the cat (it was cut by the screen's top, 2026-12-10), and only the rows
             // that still fit under it
-            const bool catRoom = drawnTheme != 0 && !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
+            const bool catRoom = !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
             if (catRoom) base.y = std::max(base.y, CatHeight(backend, drawnSize) * 0.86f + 0.012f);
             drawn = ui::Scaled(base, drawnSize);
             if (catRoom) {
@@ -1091,9 +1094,9 @@ void ScriptMain(void*) {
         const bool cat = menu->IsOpen() && !drawnSidebar && look.empty();
         if (cat && drawnTheme == 2) DrawBones(backend, drawn, drawnSize, NowMs());
         if (cat && drawnTheme == 0) DrawGlitches(backend, drawn, drawnSize, NowMs());
-        if (cat && drawnTheme != 0) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
+        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
         ui::Submit(backend, menu->Layout(drawn));
-        if (cat && drawnTheme != 0) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
+        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
         if (cat && drawnTheme == 0) DrawBannerLogo(backend, drawn, NowMs());
         {  // Experimental UI: the mouse (the host frees the pointer and draws it while the menu asks for it)
             const bool wantMouse = drawnSidebar && menu->IsOpen();
