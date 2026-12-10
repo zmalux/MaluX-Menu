@@ -65,6 +65,7 @@ file(GENERATE OUTPUT ${setup_bin}/payload_$<CONFIG>.rc CONTENT
 #include <winres.h>
 IDR_SHVI_CORE RCDATA \"$<TARGET_FILE:shvi_core>\"
 IDR_TRAINER RCDATA \"$<TARGET_FILE:trainer>\"
+IDR_CRASH RCDATA \"$<TARGET_FILE:shvi_crash>\"
 IDR_NATIVES RCDATA \"${natives}\"
 IDR_LANG_AR RCDATA \"${setup_bin}/lang/ar.txt\"
 IDR_LANG_ES RCDATA \"${setup_bin}/lang/es.txt\"
@@ -105,4 +106,4 @@ if(has_modmee)
   target_compile_definitions(chiev_vi_setup PRIVATE CHIEV_HAS_MODMEE=1)
 endif()
 target_link_libraries(chiev_vi_setup PRIVATE comctl32 shell32 ole32 advapi32 winhttp bcrypt)
-add_dependencies(chiev_vi_setup shvi_core trainer)
+add_dependencies(chiev_vi_setup shvi_core shvi_crash trainer)

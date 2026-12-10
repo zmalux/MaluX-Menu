@@ -354,6 +354,7 @@ struct PayloadFile {
 constexpr PayloadFile kPayload[] = {
     {IDR_SHVI_CORE, L"shvi_core.dll"},
     {IDR_TRAINER, L"plugins\\trainer.asi"},
+    {IDR_CRASH, L"shvi_crash.exe"},  // the core starts it for crash reports (shvi\\crashes)
     {IDR_NATIVES, L"natives\\1794606036.json"},
 #ifdef IDR_LANG_AR
     {IDR_LANG_AR, L"lang\\ar.txt"},
@@ -999,6 +1000,7 @@ struct Installer {
         }
         if (IsGameDir(g)) {
             for (const std::wstring f : {std::wstring(L"shvi\\plugins\\trainer.asi"), std::wstring(L"shvi\\shvi_core.dll"),
+                                         std::wstring(L"shvi\\shvi_crash.exe"),
                                          std::wstring(L"shvi\\") + kLarpFile}) {
                 const std::wstring p = Join(g, f);
                 if (!IsFile(p)) continue;

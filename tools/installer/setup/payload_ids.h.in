@@ -12,5 +12,7 @@
 #define IDR_LANG_ZH 208
 // The menu's pictures (only when CHIEV_IMAGES_DIR had them at build time): pack_images.py's format
 #define IDR_IMAGES 209
+// The crash report helper the core starts (shvi\shvi_crash.exe)
+#define IDR_CRASH 210
 // Modmee Character Editor and VISE, the loader it runs on (only when CHIEV_ADDONS_DIR had them at build time)
 #define IDR_MM_FIRST 220
