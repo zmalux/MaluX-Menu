@@ -5779,6 +5779,7 @@ public:
     enum class BatchKind { None, Outfits, Vehicles, Weapons };
     struct PhotoBatch {
         BatchKind kind = BatchKind::None;
+        int boats = 0;  // vehicles: 0 every one, 1 all but boats (taken on land), 2 boats only (taken at the water)
         char who = 0;              // outfits: 'M' Jason, 'F' Lucia
         std::size_t next = 0;
         int taken = 0, total = 0, tried = 0;
@@ -5799,15 +5800,22 @@ public:
         photoToolsCmd_ = true;
         if (what == "stop") { StopPhotoBatch(true); return; }
         if (menu_) menu_->SetOpen(false);
-        StartPhotoBatch(ctx_, what == "outfits" ? BatchKind::Outfits : what == "vehicles" ? BatchKind::Vehicles : BatchKind::Weapons);
+        const bool veh = what == "vehicles" || what == "land" || what == "boats";
+        StartPhotoBatch(ctx_, what == "outfits" ? BatchKind::Outfits : veh ? BatchKind::Vehicles : BatchKind::Weapons,
+                        what == "land" ? 1 : what == "boats" ? 2 : 0);
     }
     bool PhotoBatchRunning() const { return batch_.kind != BatchKind::None; }
-    void StartPhotoBatch(Ctx& c, BatchKind kind) {
+    static bool IsBoat(int type) { return type == 9 || type == 10; }
+    bool BatchWants(const Car& car) const {
+        return batch_.boats == 0 || (batch_.boats == 2) == IsBoat(car.type);
+    }
+    void StartPhotoBatch(Ctx& c, BatchKind kind, int boats = 0) {
         if (!photoTake_) { Notify("Pictures can't be taken here (no access to the screen)."); return; }
         if (PhotoBatchRunning()) return;
         ScanPhotos();  // pictures deleted or moved since the game started are taken again
         PhotoBatch b;
         b.kind = kind;
+        b.boats = kind == BatchKind::Vehicles ? boats : 0;
         if (kind == BatchKind::Outfits) {
             const std::uint32_t me = MyCharacter();
             b.who = me == 0xD058819Fu ? 'F' : me == 0x072B3FF4u ? 'M' : 0;
@@ -5817,7 +5825,8 @@ public:
             if (c.inVehicle) { Notify("Get out of the vehicle first, somewhere open."); return; }
             PollCatalog();
             if (cars_.empty()) { Notify("The vehicle list isn't loaded yet: open Vehicles once, then try again."); return; }
-            for (const Car& car : cars_) b.total += HavePhoto(VehiclePhoto(car.key)) ? 0 : 1;
+            for (const Car& car : cars_)
+                b.total += (HavePhoto(VehiclePhoto(car.key)) || (boats && (boats == 2) != IsBoat(car.type))) ? 0 : 1;
         } else {
             if (weapons_.empty()) LoadWeaponCatalog();
             if (!CanGiveWeapons()) { Notify("Giving weapons needs ScriptHook VI 2.1.3 on game build 1.0.2.1"); return; }
@@ -5880,7 +5889,9 @@ public:
         if (batch_.kind == BatchKind::Vehicles) {
             if (ks_.stage || seat_.active || (spawnedOnce_ && now - lastSpawn_ < kSpawnGapMs + 200)) return;
             if (c.inVehicle) return;  // the player got in one: wait
-            while (batch_.next < cars_.size() && HavePhoto(VehiclePhoto(cars_[batch_.next].key))) ++batch_.next;
+            while (batch_.next < cars_.size() &&
+                   (HavePhoto(VehiclePhoto(cars_[batch_.next].key)) || !BatchWants(cars_[batch_.next])))
+                ++batch_.next;
             if (batch_.next >= cars_.size()) {
                 for (const Ref& v : spawned_) deleteQueue_.push_back(v);  // the last one goes too
                 spawned_.clear();
