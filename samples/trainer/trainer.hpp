@@ -800,7 +800,11 @@ struct Settings {
                                      // the cat on top) (trainer_settings.txt theme)
     bool sidebarUi = false;          // Settings > Experimental UI: the sidebar window instead of the list menu (sidebar_ui)
     bool showExperimental = false;   // menu: experimental rows and the Beta test page shown (trainer_settings.txt: show_experimental)
-    int spawnLimit = 10;             // Vehicles, with keepPrevious: the most spawned vehicles kept (Kerosene's Spawn Limit)
+    int spawnLimit = 10;
+    // Player > Criminal profile (2026-12-10): the levels chosen (-1 none) and the lock that keeps them (on at start
+    // when it was on: trainer_settings.txt profile_lock / profile_jason / profile_lucia)
+    bool profileLock = false;
+    int profileJason = -1, profileLucia = -1;             // Vehicles, with keepPrevious: the most spawned vehicles kept (Kerosene's Spawn Limit)
     bool cleanMode = false;          // Kerosene's Clean Recording Mode: no notices or status while the menu is closed;
                                      // always starts off, so a fresh game never hides the menu's messages
     bool spawnOnRoad = true;         // Vehicles: a new vehicle is set on its wheels a moment after it appears (the
@@ -1510,7 +1514,7 @@ public:
         }
     }
     static constexpr const char* kProfileNames[5] = {"Professional", "Hardened", "Violent", "Psycho", "Irredeemable"};
-    void SetProfile(const attributes::Character& who, int level) {
+    void SetProfile(const attributes::Character& who, int level, bool quiet = false) {
         if (level < 0 || level > 4) return;
         static const float kScore[5] = {10.0f, -25.0f, -55.0f, -85.0f, -100.0f};
         const auto key = static_cast<std::int32_t>(who.key);
@@ -1522,6 +1526,7 @@ public:
             AP::_0x4FA3A918D3A62600(who.key, kScore[level]);
         }
         const int now = ProfileLevel(who);
+        if (quiet) return;
         char b[160];
         if (now == level)
             std::snprintf(b, sizeof(b), "%s's criminal profile: %s", who.name, shvi::ui::Tr(kProfileNames[level]).c_str());
@@ -3251,9 +3256,25 @@ public:
                                     jason ? "Jason's criminal profile" : "Lucia's criminal profile",
                                     {"_0x4FA3A918D3A62600", "_0xB99BA0E3611EFFBB", "_0x6FD083FFCF8D1155", "_0x8E7E5529D775CC9F"},
                                     {"Professional", "Hardened", "Violent", "Psycho", "Irredeemable"},
-                                    [this, who](Ctx&, Feature& f) { SetProfile(*who, f.i); });
+                                    [this, who, jason](Ctx&, Feature& f) {
+                                        SetProfile(*who, f.i);
+                                        (jason ? settings.profileJason : settings.profileLucia) = f.i;
+                                        SaveSettings();
+                                    });
             f.alwaysShown = true;
         }
+        // The game moves the score again as you play (and the save keeps its own): locked, the chosen levels are put
+        // back every few seconds, quietly, and the lock is on again at the next start.
+        Toggle(C::Player, "player.profilelock", "Lock the criminal profiles", {"_0x4FA3A918D3A62600", "_0xB99BA0E3611EFFBB",
+                                                                               "_0x6FD083FFCF8D1155", "_0x8E7E5529D775CC9F"},
+               Hold::Interval, [this](Ctx&, Feature& f) {
+                   if (settings.profileLock != f.on) { settings.profileLock = f.on; SaveSettings(); }
+                   if (!f.on) return;
+                   for (const attributes::Character* who : {&attributes::kJason, &attributes::kLucia}) {
+                       const int want = who == &attributes::kJason ? settings.profileJason : settings.profileLucia;
+                       if (want >= 0 && ProfileLevel(*who) != want) SetProfile(*who, want, true);
+                   }
+               }).alwaysShown = true;
         Action(C::Player, "player.profileread", "Show the criminal profiles", {"_0x6FD083FFCF8D1155", "_0x8E7E5529D775CC9F", "_0xDBC5FD94E329B1B7"},
                [this](Ctx&, Feature&) { ReadProfiles(true); }).alwaysShown = true;
         ChoiceList(C::Weapons, "weapon.fungun", "Fun gun", {"IS_PED_SHOOTING", "GET_ENTITY_PLAYER_IS_FREE_AIMING_AT", "GET_PLAYER_INDEX",
@@ -4095,8 +4116,8 @@ public:
         }
         set.Float("Menu size", &settings.menuSize, kMenuSizeMin, kMenuSizeMax, 0.1f, 1, [this] { SaveSettings(); })
             .Hint("0.6 to 1.6 times the normal size. Kept for the next sessions.")
-            .Choice("Theme", &settings.theme, {"Default", "Pride", "Bone"}, [this] { SaveSettings(); ++carsVersion_; })
-            .Hint("Pride: white and purple, with the cat on top. Bone: cream, chocolate and orange, with floating bones.")
+            .Choice("Theme", &settings.theme, {"Default", "Pride", "MiMi"}, [this] { SaveSettings(); ++carsVersion_; })
+            .Hint("Pride: white and purple, with the cat on top. MiMi: cream, chocolate and orange, with MiMi and floating bones.")
             .Choice("Keyboard while the menu is open", &settings.keyboard,
                     {"The game gets every key", "Menu keys stay in the menu", "Whole keyboard stays in the menu"}, [this] { SaveSettings(); })
             .Hint("Menu keys: the numpad, the arrows, Enter and Backspace work the menu, not the game, while it is open.")
@@ -5566,6 +5587,9 @@ public:
             else if (std::sscanf(line, "remember_mods %d", &v) == 1) settings.rememberMods = v != 0;
             else if (std::sscanf(line, "status_line %d", &v) == 1) settings.showStatus = v != 0;
             else if (std::sscanf(line, "spawn_limit %d", &v) == 1 && v >= 2 && v <= 50) settings.spawnLimit = v;
+            else if (std::sscanf(line, "profile_lock %d", &v) == 1) settings.profileLock = v != 0;
+            else if (std::sscanf(line, "profile_jason %d", &v) == 1 && v >= -1 && v <= 4) settings.profileJason = v;
+            else if (std::sscanf(line, "profile_lucia %d", &v) == 1 && v >= -1 && v <= 4) settings.profileLucia = v;
             else if (std::sscanf(line, "show_experimental %d", &v) == 1) settings.showExperimental = v != 0;
             else if (std::sscanf(line, "sidebar_ui %d", &v) == 1) settings.sidebarUi = v != 0;
             else if (std::sscanf(line, "theme %d", &v) == 1 && v >= 0 && v <= 2) settings.theme = v;
@@ -5675,6 +5699,7 @@ public:
         std::uint32_t at = 0, since = 0;
         int cam = -1;
         int tidy = 0;  // vehicles: times it was repaired and put back on its wheels before the picture
+        bool hidPlayer = false;  // the player was made invisible for it (shown again when it ends)
     };
     // A picture of `subject` from `delayMs` on; false when one is already being taken or pictures are off.
     bool QueuePhoto(ShotKind kind, const Ref& subject, const std::string& rel, std::uint32_t delayMs, bool again = false) {
@@ -5694,6 +5719,7 @@ public:
             cam_.destroy(photoShot_.cam);
         }
         if (photoShot_.phase == 3 && photoCancel_) photoCancel_();
+        if (photoShot_.hidPlayer && Valid(ctx_.ped) && exists_("SET_ENTITY_VISIBLE")) A::SET_ENTITY_VISIBLE(ctx_.ped, true);
         if (why) Log(std::string("trainer: photo of ") + photoShot_.rel + ": " + why);
         photoShot_ = Shot{};
     }
@@ -5718,6 +5744,17 @@ public:
                 if (!tilted && exists_("GET_ENTITY_ROTATION")) {
                     const Vec3 r = A::GET_ENTITY_ROTATION(v, 2);
                     tilted = std::fabs(r.x) > 20.0f || std::fabs(r.y) > 20.0f;
+                }
+                if (photoShot_.tidy == 0 && PhotoBatchRunning() && batch_.haveSpot) {
+                    // 2026-12-10: the same clear spot for every one, the previous ones gone and the player hidden,
+                    // so no other car, bush or Lucia is in the picture
+                    A::SET_ENTITY_COORDS(v, batch_.spot, false, false, false, false, -1.0f);
+                    if (exists_("SET_ENTITY_HEADING")) A::SET_ENTITY_HEADING(v, batch_.heading);
+                    for (const Ref& old : spawned_)
+                        if (!Same(old, v)) deleteQueue_.push_back(old);
+                    spawned_.erase(std::remove_if(spawned_.begin(), spawned_.end(), [&](const Ref& r) { return !Same(r, v); }),
+                                   spawned_.end());
+                    if (exists_("SET_ENTITY_VISIBLE")) { A::SET_ENTITY_VISIBLE(c.ped, false); photoShot_.hidPlayer = true; }
                 }
                 if (photoShot_.tidy == 0 || (tilted && photoShot_.tidy < 3)) {
                     if (exists_("SET_VEHICLE_ON_GROUND_PROPERLY")) A::SET_VEHICLE_ON_GROUND_PROPERLY(v, true, 0, false);
@@ -5808,6 +5845,9 @@ public:
         std::uint32_t nextAt = 0, deadline = 0;
         std::string waiting;       // the picture the last step should bring
         bool getIn = false, keepPrevious = false, photos = true;  // settings put back at the end
+        Vec3 spot{};               // vehicles: where every one is set, 10 m ahead of where the player stood
+        float heading = 0.0f;      // and turned to face that place
+        bool haveSpot = false;
     };
     PhotoBatch batch_;
     bool PhotoTools() const {
@@ -5838,6 +5878,14 @@ public:
         PhotoBatch b;
         b.kind = kind;
         b.boats = kind == BatchKind::Vehicles ? boats : 0;
+        if (kind == BatchKind::Vehicles && Valid(c.ped)) {
+            const Vec3 p = A::GET_ENTITY_COORDS(c.ped, true);
+            const Vec3 f = A::GET_ENTITY_FORWARD_VECTOR(c.ped);
+            const float ahead = boats == 2 ? 16.0f : 10.0f;  // boats are longer, and the jetty's edge is behind
+            b.spot = V(p.x + f.x * ahead, p.y + f.y * ahead, p.z + 0.6f);
+            b.heading = std::fmod(A::GET_ENTITY_HEADING(c.ped) + 180.0f, 360.0f);
+            b.haveSpot = true;
+        }
         if (kind == BatchKind::Outfits) {
             const std::uint32_t me = MyCharacter();
             b.who = me == 0xD058819Fu ? 'F' : me == 0x072B3FF4u ? 'M' : 0;
@@ -5989,6 +6037,11 @@ public:
         if (!pedSince_) pedSince_ = ctx_.nowMs ? ctx_.nowMs : 1;
         if (ctx_.nowMs - pedSince_ < kRestoreDelayMs) return;
         restored_ = true;
+        if (settings.profileLock)
+            if (Feature* lock = Find("player.profilelock"); lock && !lock->on && Usable(*lock)) {
+                lock->on = true;
+                if (!ActivateNow(*lock)) lock->on = false;
+            }
         if (!settings.rememberMods) return;
         int n = 0;
         for (const auto& id : savedMods_) {
@@ -6011,6 +6064,8 @@ public:
         std::fprintf(f, "remember_mods %d\ninput_v 2\n", settings.rememberMods ? 1 : 0);
         std::fprintf(f, "status_line %d\n", settings.showStatus ? 1 : 0);
         std::fprintf(f, "spawn_limit %d\n", settings.spawnLimit);
+        std::fprintf(f, "profile_lock %d\nprofile_jason %d\nprofile_lucia %d\n", settings.profileLock ? 1 : 0,
+                     settings.profileJason, settings.profileLucia);
         std::fprintf(f, "show_experimental %d\n", settings.showExperimental ? 1 : 0);
         std::fprintf(f, "sidebar_ui %d\n", settings.sidebarUi ? 1 : 0);
         std::fprintf(f, "theme %d\n", settings.theme);
@@ -9781,7 +9836,8 @@ private:
                 if (canRead) A::GET_CURRENT_PED_WEAPON(ctx_.ped, shvi_p2u(&held), 0, false);
                 if (canRead && held != g.hash && now - g.phaseSince <= kInHandTimeoutMs) return;
                 const bool inHand = canRead && held == g.hash;
-                if (inHand && !WeaponImage(g.hash).size()) QueuePhoto(ShotKind::Weapon, ctx_.ped, WeaponPhoto(g.hash), 900);
+                // 2026-12-10: at 900 ms the draw animation had not brought it to the hand yet (empty-handed pictures)
+                if (inHand && !WeaponImage(g.hash).size()) QueuePhoto(ShotKind::Weapon, ctx_.ped, WeaponPhoto(g.hash), 2400);
                 // The game's own refill tops up the weapon in hand with its own ammo type, clip included.
                 const bool refill = inHand && CanRefill();
                 if (refill) A::_REFILL_AMMO_IN_CURRENT_PED_WEAPON(ctx_.ped);

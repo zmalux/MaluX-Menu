@@ -1255,8 +1255,9 @@ Wave %d: %d attackers.|Vague %d : %d assaillants.|Oleada %d: %d atacantes.|Onda 
 Weapon|Arme|Arma|Arma|武器|السلاح
 Wind direction|Direction du vent|Dirección del viento|Direção do vento|风向|اتجاه الرياح
 Wind speed|Vitesse du vent|Velocidad del viento|Velocidade do vento|风速|سرعة الرياح
-Bone|Os|Hueso|Osso|骨头|عظمة
 Pride|Pride|Pride|Pride|Pride|Pride
 Loading: becoming %s|Chargement : transformation en %s|Cargando: convirtiéndote en %s|Carregando: virando %s|加载中：变成 %s|جارٍ التحميل: التحول إلى %s
-Pride: white and purple, with the cat on top. Bone: cream, chocolate and orange, with floating bones.|Pride : blanc et violet, avec le chat au-dessus. Os : crème, chocolat et orange, avec des os qui flottent.|Pride: blanco y morado, con el gato encima. Hueso: crema, chocolate y naranja, con huesos flotando.|Pride: branco e roxo, com o gato em cima. Osso: creme, chocolate e laranja, com ossos flutuando.|Pride：白色和紫色，上方有猫咪。骨头：奶油色、巧克力色和橙色，有漂浮的骨头。|Pride: أبيض وبنفسجي، مع القطة في الأعلى. عظمة: كريمي وشوكولاتة وبرتقالي، مع عظام طافية.
+Pride: white and purple, with the cat on top. MiMi: cream, chocolate and orange, with MiMi and floating bones.|Pride : blanc et violet, avec le chat au-dessus. MiMi : crème, chocolat et orange, avec MiMi et des os qui flottent.|Pride: blanco y morado, con el gato encima. MiMi: crema, chocolate y naranja, con MiMi y huesos flotando.|Pride: branco e roxo, com o gato em cima. MiMi: creme, chocolate e laranja, com a MiMi e ossos flutuando.|Pride：白色和紫色，上方有猫咪。MiMi：奶油色、巧克力色和橙色，有 MiMi 和漂浮的骨头。|Pride: أبيض وبنفسجي، مع القطة في الأعلى. MiMi: كريمي وشوكولاتة وبرتقالي، مع MiMi وعظام طافية.
 MAIN MENU|MENU PRINCIPAL|MENÚ PRINCIPAL|MENU PRINCIPAL|主菜单|القائمة الرئيسية
+MiMi|MiMi|MiMi|MiMi|MiMi|MiMi
+Lock the criminal profiles|Verrouiller les profils criminels|Bloquear los perfiles criminales|Travar os perfis criminais|锁定犯罪档案|قفل الملفات الإجرامية

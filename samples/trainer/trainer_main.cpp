@@ -537,10 +537,14 @@ void DrawBones(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, floa
         backend.Draw(d);
     }
 }
+// 2026-12-10: the mascot is a cut-out (no card, no edge) sitting behind the menu's top left, its lower part hidden
+// by the menu like a sticker peeking over it. The cat shows its head and paw; the Bone girl down to her lap.
+float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : 0.15f) * k; }
+float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : 0.84f; }
 // The cat's height on screen at that menu size, 0 without a cat.
 float CatHeight(shvi::vi::EngineBackend& backend, float size) {
     const float k = size > 0.0f ? size : 1.0f;
-    if (CatFrames(backend)) return 0.17f * k * 0.62f / 0.86f;  // the card's part above the menu (see DrawCat)
+    if (CatFrames(backend)) return MascotH(k) * MascotShown() / 0.86f;  // the part above the menu (see DrawCat)
     return backend.HasImage("icons/cat_open") ? 0.205f * k * 0.86f : 0.0f;
 }
 void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float size, std::uint32_t now, bool front) {
@@ -555,16 +559,14 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
     d.color = {255, 255, 255, 255};
     d.fit = 0;
     if (frames) {
-        // 2026-12-10: the video in a rounded card with a pink-to-blue edge (baked into the frames), pinned on the
-        // menu's top left corner like a sticker: the arm runs off the card's edge as in the video.
-        h = 0.17f * k, w = h / st.aspect;
-        x = std::max(0.004f, st.x - w * 0.30f);
-        y = std::max(0.004f, st.y - h * 0.62f);
+        h = MascotH(k), w = h / st.aspect;
+        x = st.x + st.width * 0.02f;
+        y = std::max(0.004f, st.y - h * MascotShown());
         char rel[32];
-        const unsigned ms = g_mascot[0] == 'd' ? 100u : 90u;  // the GIF's own frame time
+        const unsigned ms = g_mascot[0] == 'd' ? 125u : 100u;  // the videos' frame times (the girl's every 3rd of 24/s)
         std::snprintf(rel, sizeof(rel), "icons/%s_%02u", g_mascot, static_cast<unsigned>((now / ms) % static_cast<unsigned>(frames)));
         d.text = rel;
-        heartX = x + w * 0.86f, heartY = y + h * 0.10f;
+        heartX = x + w * 0.84f, heartY = y + h * 0.12f;
     } else {
         const float h0 = 0.205f * k, w0 = h0 * (298.0f / 308.0f) / st.aspect;
         const float breathe = std::sin(t * 2.4f);
@@ -586,7 +588,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         heartX = baseX + w0 * 0.95f, heartY = bottom - h0 * 0.80f;
         if (duck > 0.05f) heartX = -1.0f;
     }
-    if (frames ? front : !front) {  // the card goes over the menu; the peeking cat behind it
+    if (!front) {  // behind the menu: it hides the mascot's lower part
         d.x = x, d.y = y, d.w = w, d.h = h;
         backend.Draw(d);
     }
