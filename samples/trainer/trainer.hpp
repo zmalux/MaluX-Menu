@@ -9560,11 +9560,21 @@ public:
             e.groupName = group;
             e.name = GameWeaponName(e.hash);
         }
+        // owned first, then the ones the game shows, so the copy kept below is the best of a name
         std::stable_sort(weapons_.begin(), weapons_.end(), [](const WeaponEntry& a, const WeaponEntry& b) {
             if (a.order != b.order) return a.order < b.order;
             const auto ka = SearchKey(a.name), kb = SearchKey(b.name);
-            return ka != kb ? ka < kb : a.hash < b.hash;
+            if (ka != kb) return ka < kb;
+            if (a.owned != b.owned) return a.owned;
+            if (a.hidden != b.hidden) return !a.hidden;
+            return a.hash < b.hash;
         });
+        // 2026-12-10: the catalog has several items of one name (variants of a weapon): one row per name
+        weapons_.erase(std::unique(weapons_.begin(), weapons_.end(),
+                                   [](const WeaponEntry& a, const WeaponEntry& b) {
+                                       return a.order == b.order && SearchKey(a.name) == SearchKey(b.name);
+                                   }),
+                       weapons_.end());
     }
 
     void LogWeaponCatalog() {
@@ -9645,7 +9655,7 @@ public:
 
 private:
     struct WeaponGrant {
-        enum class Phase { Give, Draw, InHand };
+        enum class Phase { Give, Holster, Draw, InHand };
         std::uint32_t hash = 0;
         std::string name;
         Ref player{};
@@ -9653,6 +9663,7 @@ private:
         std::uint32_t since = 0, phaseSince = 0;
         std::int32_t ammo = kDefaultAmmo;
         bool owned = false, started = false;
+        int redraws = 0;  // times it went back to empty hands and drew again (the hand stayed empty)
     };
 
     // The game's name for a weapon (VI_WEAPON_NAME), else the trainer's own list, else its hash.
@@ -9787,7 +9798,7 @@ private:
                 }
                 if (r == kGiveQueued || r == kGiveOwned) {
                     g.owned = r == kGiveOwned;
-                    g.phase = WeaponGrant::Phase::Draw;
+                    g.phase = WeaponGrant::Phase::Holster;
                     g.phaseSince = now;
                     std::snprintf(b, sizeof(b), "trainer: %s (0x%08X) %s", g.name.c_str(), g.hash,
                                   g.owned ? "is already carried: drawing it instead of adding a second copy" : "added to the inventory");
@@ -9813,7 +9824,19 @@ private:
                 }
                 return;
             }
+            case WeaponGrant::Phase::Holster: {
+                // 2026-12-10: drawn straight from another weapon, the game dropped the one in hand and the new one
+                // never reached it (empty hand until the player picked hands, then the weapon). The same here: empty
+                // hands first, then the weapon a moment later.
+                if (now - g.phaseSince < 150) return;
+                const int r = shvi::invoke<std::int32_t>(shvi::sdk::EngineHash("VI_DRAW_WEAPON"), kHandsItem, anyThread);
+                if (r == kGiveRetry && now - g.phaseSince < 1500) return;
+                g.phase = WeaponGrant::Phase::Draw;
+                g.phaseSince = now + 450;  // the holster animation
+                return;
+            }
             case WeaponGrant::Phase::Draw: {
+                if (static_cast<std::int32_t>(now - g.phaseSince) < 0) return;
                 const int r = shvi::invoke<std::int32_t>(shvi::sdk::EngineHash("VI_DRAW_WEAPON"), g.hash, anyThread);
                 if (r == kGiveRetry) return;
                 if (r == kGiveNotInInventory) {  // Z-ROX: the item lands on a later frame
@@ -9836,6 +9859,13 @@ private:
                 if (canRead) A::GET_CURRENT_PED_WEAPON(ctx_.ped, shvi_p2u(&held), 0, false);
                 if (canRead && held != g.hash && now - g.phaseSince <= kInHandTimeoutMs) return;
                 const bool inHand = canRead && held == g.hash;
+                if (canRead && !inHand && g.redraws < 1) {  // the hand stayed empty: hands, then the weapon again
+                    ++g.redraws;
+                    g.phase = WeaponGrant::Phase::Holster;
+                    g.phaseSince = now;
+                    Log("trainer: " + g.name + " did not reach the hand: drawing it again from empty hands");
+                    return;
+                }
                 // 2026-12-10: at 900 ms the draw animation had not brought it to the hand yet (empty-handed pictures)
                 if (inHand && !WeaponImage(g.hash).size()) QueuePhoto(ShotKind::Weapon, ctx_.ped, WeaponPhoto(g.hash), 2400);
                 // The game's own refill tops up the weapon in hand with its own ammo type, clip included.
