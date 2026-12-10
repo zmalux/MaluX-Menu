@@ -498,23 +498,49 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
 //   else cat_open.png (+ cat_blink.png, cat_happy.png): one picture peeking over the edge, breathing, swaying and blinking.
 // Without either there is no cat. front = false draws the cat (before the menu, which hides its cut-off edge); true the
 // hearts rising beside it.
+// The mascot of the theme: Pride the cat (cat_NN), Bone the puppy girl (dog_NN, 2026-12-10).
+const char* g_mascot = "cat";
 int CatFrames(shvi::vi::EngineBackend& backend) {
-    static int n = -1;
+    static int counts[2] = {-1, -1};
+    const bool dog = g_mascot[0] == 'd';
+    int& n = counts[dog ? 1 : 0];
     if (n < 0) {
         n = 0;
         char rel[32];
         for (int i = 0; i < 100; ++i) {
-            std::snprintf(rel, sizeof(rel), "icons/cat_%02d", i);
+            std::snprintf(rel, sizeof(rel), "icons/%s_%02d", g_mascot, i);
             if (!backend.HasImage(rel)) break;
             n = i + 1;
         }
     }
     return n;
 }
+// Bone theme: bones floating up around the menu, swaying and fading (icons/bone.png). Behind the menu.
+void DrawBones(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float size, std::uint32_t now) {
+    if (!backend.HasImage("icons/bone")) return;
+    const float k = size > 0.0f ? size : 1.0f;
+    const float top = std::max(0.0f, st.y - 0.10f * k), bottom = std::min(1.0f, st.y + 0.80f * k);
+    static constexpr float kLane[8] = {-0.075f, -0.040f, 0.10f, 0.42f, 0.78f, 1.02f, 1.05f, 0.60f};  // of the width
+    static constexpr std::uint32_t kPeriod[8] = {9100, 11300, 12700, 10400, 13900, 9700, 12100, 14800};
+    for (int i = 0; i < 8; ++i) {
+        const float f = static_cast<float>((now + static_cast<std::uint32_t>(i) * 2711u) % kPeriod[i]) / static_cast<float>(kPeriod[i]);
+        const float w = (0.030f + 0.010f * static_cast<float>(i % 3)) * k, h = w * st.aspect * (80.0f / 176.0f);
+        shvi::ui::DrawCmd d;
+        d.kind = shvi::ui::DrawCmd::Image;
+        d.text = "icons/bone";
+        d.fit = 0;
+        d.w = w, d.h = h;
+        d.x = st.x + st.width * kLane[i] + 0.010f * k * std::sin(f * 6.2832f * 1.5f + static_cast<float>(i));
+        d.y = bottom - (bottom - top) * f;
+        const float fade = std::min(1.0f, std::min(f, 1.0f - f) * 6.0f);
+        d.color = {255, 255, 255, static_cast<std::uint8_t>(200.0f * fade)};
+        backend.Draw(d);
+    }
+}
 // The cat's height on screen at that menu size, 0 without a cat.
 float CatHeight(shvi::vi::EngineBackend& backend, float size) {
     const float k = size > 0.0f ? size : 1.0f;
-    if (CatFrames(backend)) return 0.22f * k;
+    if (CatFrames(backend)) return 0.17f * k * 0.62f / 0.86f;  // the card's part above the menu (see DrawCat)
     return backend.HasImage("icons/cat_open") ? 0.205f * k * 0.86f : 0.0f;
 }
 void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float size, std::uint32_t now, bool front) {
@@ -529,13 +555,16 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
     d.color = {255, 255, 255, 255};
     d.fit = 0;
     if (frames) {
-        h = 0.22f * k, w = h / st.aspect;  // square frames, standing on the menu's top left
-        x = st.x + st.width * 0.02f;
-        y = st.y - h * 0.86f;              // the feet behind the menu
+        // 2026-12-10: the video in a rounded card with a pink-to-blue edge (baked into the frames), pinned on the
+        // menu's top left corner like a sticker: the arm runs off the card's edge as in the video.
+        h = 0.17f * k, w = h / st.aspect;
+        x = std::max(0.004f, st.x - w * 0.30f);
+        y = std::max(0.004f, st.y - h * 0.62f);
         char rel[32];
-        std::snprintf(rel, sizeof(rel), "icons/cat_%02u", static_cast<unsigned>((now / 90u) % static_cast<unsigned>(frames)));
+        const unsigned ms = g_mascot[0] == 'd' ? 100u : 90u;  // the GIF's own frame time
+        std::snprintf(rel, sizeof(rel), "icons/%s_%02u", g_mascot, static_cast<unsigned>((now / ms) % static_cast<unsigned>(frames)));
         d.text = rel;
-        heartX = x + w * 0.80f, heartY = st.y - h * 0.55f;
+        heartX = x + w * 0.86f, heartY = y + h * 0.10f;
     } else {
         const float h0 = 0.205f * k, w0 = h0 * (298.0f / 308.0f) / st.aspect;
         const float breathe = std::sin(t * 2.4f);
@@ -557,11 +586,11 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         heartX = baseX + w0 * 0.95f, heartY = bottom - h0 * 0.80f;
         if (duck > 0.05f) heartX = -1.0f;
     }
-    if (!front) {
+    if (frames ? front : !front) {  // the card goes over the menu; the peeking cat behind it
         d.x = x, d.y = y, d.w = w, d.h = h;
         backend.Draw(d);
-        return;
     }
+    if (!front) return;
     // a heart every 2.4 s, rising 0.06 of the screen over 1.6 s and fading, pink and blue in turn
     const std::uint32_t period = 2400u, life = 1600u, phase = now % period;
     if (phase < life && heartX >= 0.0f) {
@@ -569,6 +598,18 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         ui::DrawCmd heart;
         heart.kind = ui::DrawCmd::Text;
         heart.text = "\xE2\x99\xA5";
+        if (g_mascot[0] == 'd') {  // Bone: a little bone rises instead of a heart
+            const float bw = 0.026f * k;
+            heart.kind = ui::DrawCmd::Image;
+            heart.text = "icons/bone";
+            heart.fit = 0;
+            heart.w = bw, heart.h = bw * st.aspect * (80.0f / 176.0f);
+            heart.color = {255, 255, 255, static_cast<std::uint8_t>(255.0f * (1.0f - f))};
+            heart.x = heartX + 0.006f * std::sin(f * 6.0f);
+            heart.y = heartY - 0.06f * k * f;
+            backend.Draw(heart);
+            return;
+        }
         heart.font = ui::font::Bold;
         heart.scale = (0.30f + 0.10f * f) * k;
         const bool pink = (now / period) % 2u == 0u;
@@ -597,6 +638,7 @@ void ScriptMain(void*) {
     }
     const ui::Style listStyle = style;                       // the list menu: the main one
     const ui::Style prideStyle = look.empty() ? ui::PrideStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5") : style;  // Settings > Theme > Pride
+    const ui::Style boneStyle = look.empty() ? ui::BoneStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5") : style;    // Settings > Theme > Bone
     int drawnTheme = 0;
     const ui::Style sidebarStyle = ui::SidebarStyle("zMaluX VI");  // Settings > Experimental UI
     ui::Style drawn = style;  // `style` at the menu size of the settings
@@ -713,8 +755,15 @@ void ScriptMain(void*) {
                 lastCars = t.CarsVersion();
                 bool wasOpen = built && menu->IsOpen();
                 std::vector<int> path = built ? menu->Path() : std::vector<int>{};
+                const auto buildStart = std::chrono::steady_clock::now();
                 menu = std::make_unique<ui::Menu>("zMaluX VI");
                 t.BuildMenu(*menu);
+                {
+                    char b[96];
+                    std::snprintf(b, sizeof(b), "trainer: menu built in %lld ms",
+                                  static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - buildStart).count()));
+                    api()->log(b);
+                }
                 menu->RestorePath(path);
                 menu->SetOpen(wasOpen);
                 if (usable != lastUsable) t.LogAvailability();
@@ -835,10 +884,11 @@ void ScriptMain(void*) {
         if (t.settings.sidebarUi != drawnSidebar || t.settings.theme != drawnTheme) {  // Settings > Experimental UI, Theme
             drawnSidebar = t.settings.sidebarUi;
             drawnTheme = t.settings.theme;
-            style = drawnSidebar ? sidebarStyle : drawnTheme == 1 ? prideStyle : listStyle;
+            style = drawnSidebar ? sidebarStyle : drawnTheme == 1 ? prideStyle : drawnTheme == 2 ? boneStyle : listStyle;
+            g_mascot = drawnTheme == 2 ? "dog" : "cat";
             drawnSize = -1.0f;
         }
-        const bool pride = drawnTheme == 1 && look.empty();  // Pride: no pink-orange anywhere, dark text on the light pills
+        const bool pride = drawnTheme >= 1 && look.empty();  // Pride and Bone: the theme's pills, dark text on the light pills
         if (const std::string hello = t.StartupText(); !hello.empty()) {  // "Chiev VI is running: press F4", above the status pill
             ui::DrawCmd bg, d;
             d.kind = ui::DrawCmd::Text;
@@ -939,7 +989,7 @@ void ScriptMain(void*) {
             ui::Style base = style;
             // Pride: room above the menu for the cat (it was cut by the screen's top, 2026-12-10), and only the rows
             // that still fit under it
-            const bool catRoom = drawnTheme == 1 && !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
+            const bool catRoom = drawnTheme >= 1 && !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
             if (catRoom) base.y = std::max(base.y, CatHeight(backend, drawnSize) * 0.86f + 0.012f);
             drawn = ui::Scaled(base, drawnSize);
             if (catRoom) {
@@ -949,7 +999,8 @@ void ScriptMain(void*) {
                 drawn.maxVisible = std::clamp(fit, 4, drawn.maxVisible);
             }
         }
-        const bool cat = menu->IsOpen() && drawnTheme == 1 && !drawnSidebar && look.empty();
+        const bool cat = menu->IsOpen() && drawnTheme >= 1 && !drawnSidebar && look.empty();
+        if (cat && drawnTheme == 2) DrawBones(backend, drawn, drawnSize, NowMs());
         if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
         ui::Submit(backend, menu->Layout(drawn));
         if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu

@@ -426,6 +426,8 @@ int UnpackImages(const std::wstring& dir) {
         wchar_t rel[32];
         swprintf_s(rel, L"icons\\cat_%02d.png", i);
         DeleteFileW(Join(dir, rel).c_str());
+        swprintf_s(rel, L"icons\\dog_%02d.png", i);  // the Bone theme's card, the same way
+        DeleteFileW(Join(dir, rel).c_str());
     }
     int put = 0;
     for (std::uint32_t i = 0; i < count; ++i) {

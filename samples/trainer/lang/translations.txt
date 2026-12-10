@@ -1168,3 +1168,94 @@ BLOCKED|BLOQUÉ|BLOQUEADO|BLOQUEADO|已阻止|محظور
 N/A|N/D|N/D|N/D|不可用|غير متاح
 owned|possédée|tienes|você tem|已拥有|مملوك
 hidden|cachée|oculta|oculta|隐藏|مخفي
+%d bodyguard(s) sent.|%d garde(s) du corps envoyé(s).|%d guardaespaldas enviado(s).|%d guarda-costas enviado(s).|已派出 %d 名保镖。|تم إرسال %d حارس(حراس).
+%d pedestrian(s) undressed.|%d passant(s) déshabillé(s).|%d peatón(es) desvestido(s).|%d pedestre(s) sem roupa.|已脱掉 %d 名行人的衣服。|تم خلع ملابس %d من المارة.
+%s: given with %d rounds and equipped|%s : donnée avec %d munitions et équipée|%s: entregada con %d balas y equipada|%s: dada com %d balas e equipada|%s：已给予 %d 发弹药并装备|%s: أُعطي مع %d طلقة وجُهّز
+%s: not available (%d).|%s : indisponible (%d).|%s: no disponible (%d).|%s: indisponível (%d).|%s：不可用 (%d)。|%s: غير متاح (%d).
+%s: sent to the game (it acts only during a mission).|%s : envoyé au jeu (n'agit que pendant une mission).|%s: enviado al juego (solo actúa durante una misión).|%s: enviado ao jogo (só funciona durante uma missão).|%s：已发送给游戏（仅在任务中生效）。|%s: أُرسل إلى اللعبة (يعمل أثناء المهمة فقط).
+%s: the game refused it.|%s : le jeu l'a refusé.|%s: el juego lo rechazó.|%s: o jogo recusou.|%s：游戏拒绝了。|%s: رفضته اللعبة.
+%s: this car has no parts to fit.|%s : cette voiture n'a pas de pièces à monter.|%s: este coche no tiene piezas para montar.|%s: este carro não tem peças para colocar.|%s：这辆车没有可安装的部件。|%s: هذه السيارة ليس لها قطع للتركيب.
+%s: top part fitted.|%s : meilleure pièce montée.|%s: pieza superior montada.|%s: melhor peça colocada.|%s：已安装最高级部件。|%s: رُكّبت أفضل قطعة.
+A 180 m fall: no parachute is given. Turn on Invincible first.|Une chute de 180 m : pas de parachute. Activez Invincible d'abord.|Una caída de 180 m: no se da paracaídas. Activa Invencible primero.|Uma queda de 180 m: não vem paraquedas. Ligue Invencível antes.|180 米坠落：不提供降落伞。请先开启无敌。|سقوط 180 م: لا يُعطى مظلة. شغّل عدم القابلية للموت أولاً.
+Activate special ability|Activer la capacité spéciale|Activar habilidad especial|Ativar habilidade especial|激活特殊能力|تفعيل القدرة الخاصة
+Add nearby vehicle models to the list|Ajouter les modèles de véhicules proches à la liste|Añadir a la lista los modelos de vehículos cercanos|Adicionar à lista os modelos de veículos próximos|将附近车辆型号加入列表|إضافة طرازات المركبات القريبة إلى القائمة
+Alarm|Alarme|Alarma|Alarme|警报|الإنذار
+Become someone (any person or animal)|Devenir quelqu'un (personne ou animal)|Convertirse en alguien (persona o animal)|Virar outra pessoa (pessoa ou animal)|变成某人（任何人或动物）|تحوّل إلى شخص (أي شخص أو حيوان)
+Body apply method (test)|Méthode d'application du corps (test)|Método de aplicar el cuerpo (prueba)|Método de aplicar o corpo (teste)|身体应用方式（测试）|طريقة تطبيق الجسم (اختبار)
+Bodyguard weapons|Armes des gardes du corps|Armas de los guardaespaldas|Armas dos guarda-costas|保镖武器|أسلحة الحراس
+Bring the spawned character here|Amener ici le personnage créé|Traer aquí al personaje creado|Trazer aqui o personagem criado|把生成的角色带到这里|إحضار الشخصية المُنشأة إلى هنا
+Changes the car's parts; the next save keeps them. Back up your save first.|Change les pièces de la voiture ; la prochaine sauvegarde les garde. Sauvegardez d'abord.|Cambia las piezas del coche; el próximo guardado las conserva. Haz copia de tu partida antes.|Muda as peças do carro; o próximo save mantém. Faça backup do seu save antes.|更改车辆部件；下次存档会保留。请先备份存档。|يغيّر قطع السيارة؛ يحتفظ بها الحفظ التالي. انسخ حفظك احتياطياً أولاً.
+Delete nearby pedestrians|Supprimer les passants proches|Borrar peatones cercanos|Apagar pedestres próximos|删除附近行人|حذف المارة القريبين
+Delete nearby peds|Supprimer les passants proches|Borrar peatones cercanos|Apagar pedestres próximos|删除附近行人|حذف المارة القريبين
+Delete nearby vehicles|Supprimer les véhicules proches|Borrar vehículos cercanos|Apagar veículos próximos|删除附近车辆|حذف المركبات القريبة
+Despawn the spawned character|Faire disparaître le personnage créé|Eliminar al personaje creado|Remover o personagem criado|移除生成的角色|إزالة الشخصية المُنشأة
+Disable special ability|Désactiver la capacité spéciale|Desactivar habilidad especial|Desativar habilidade especial|禁用特殊能力|تعطيل القدرة الخاصة
+Distance ahead (m)|Distance devant (m)|Distancia hacia delante (m)|Distância à frente (m)|前方距离（米）|المسافة للأمام (م)
+Drop current weapon|Lâcher l'arme actuelle|Soltar el arma actual|Largar a arma atual|丢下当前武器|إسقاط السلاح الحالي
+Equip weapon|Équiper l'arme|Equipar arma|Equipar arma|装备武器|تجهيز السلاح
+First person in vehicles too|Vue à la première personne en véhicule aussi|Primera persona también en vehículos|Primeira pessoa também nos veículos|车内也使用第一人称|منظور الشخص الأول في المركبات أيضاً
+First person view|Vue à la première personne|Vista en primera persona|Visão em primeira pessoa|第一人称视角|منظور الشخص الأول
+First-person view|Vue à la première personne|Vista en primera persona|Visão em primeira pessoa|第一人称视角|منظور الشخص الأول
+First-person eye height (m)|Hauteur des yeux en vue subjective (m)|Altura de los ojos en primera persona (m)|Altura dos olhos em primeira pessoa (m)|第一人称眼睛高度（米）|ارتفاع العين في منظور الشخص الأول (م)
+First-person field of view|Champ de vision en vue subjective|Campo de visión en primera persona|Campo de visão em primeira pessoa|第一人称视野|مجال الرؤية في منظور الشخص الأول
+Fly (jetpack)|Voler (jetpack)|Volar (jetpack)|Voar (jetpack)|飞行（喷气背包）|الطيران (حقيبة نفاثة)
+Ghost mode|Mode fantôme|Modo fantasma|Modo fantasma|幽灵模式|وضع الشبح
+Give my saved loadout|Donner mon équipement enregistré|Dar mi equipamiento guardado|Dar meu equipamento salvo|给予我保存的装备|إعطاء عتادي المحفوظ
+Give that weapon|Donner cette arme|Dar esa arma|Dar essa arma|给予该武器|إعطاء ذلك السلاح
+Give the largest weapon collection|Donner la plus grande collection d'armes|Dar la mayor colección de armas|Dar a maior coleção de armas|给予最大的武器合集|إعطاء أكبر مجموعة أسلحة
+Give weapon collection|Donner une collection d'armes|Dar colección de armas|Dar coleção de armas|给予武器合集|إعطاء مجموعة أسلحة
+Going to %s.|Direction %s.|Yendo a %s.|Indo para %s.|正在前往 %s。|الذهاب إلى %s.
+Gravity level|Niveau de gravité|Nivel de gravedad|Nível de gravidade|重力等级|مستوى الجاذبية
+Gym levels of %s: nothing changed.|Niveaux de salle de %s : rien n'a changé.|Niveles de gimnasio de %s: nada cambió.|Níveis de academia de %s: nada mudou.|%s 的健身等级：没有变化。|مستويات النادي لـ%s: لم يتغير شيء.
+Gym levels: the game does not take stat writes now; try again later.|Niveaux de salle : le jeu n'accepte pas d'écriture de stats maintenant ; réessayez plus tard.|Niveles de gimnasio: el juego no acepta cambios de estadísticas ahora; inténtalo más tarde.|Níveis de academia: o jogo não aceita mudar estatísticas agora; tente mais tarde.|健身等级：游戏现在不接受写入数据；请稍后再试。|مستويات النادي: اللعبة لا تقبل تعديل الإحصاءات الآن؛ حاول لاحقاً.
+Keep this weather (stop the cycle)|Garder cette météo (arrêter le cycle)|Mantener este clima (parar el ciclo)|Manter este clima (parar o ciclo)|保持当前天气（停止循环）|إبقاء هذا الطقس (إيقاف الدورة)
+Launch the nearest person|Lancer la personne la plus proche|Lanzar a la persona más cercana|Lançar a pessoa mais próxima|弹飞最近的人|قذف أقرب شخص
+Loading: becoming someone else|Chargement : transformation en quelqu'un d'autre|Cargando: convirtiéndote en otra persona|Carregando: virando outra pessoa|加载中：变成其他人|جارٍ التحميل: التحول إلى شخص آخر
+Loading: going back to your story character|Chargement : retour à votre personnage|Cargando: volviendo a tu personaje de la historia|Carregando: voltando para o seu personagem da história|加载中：返回故事角色|جارٍ التحميل: العودة إلى شخصية القصة
+Log which story characters are available|Noter quels personnages de l'histoire sont disponibles|Registrar qué personajes de la historia están disponibles|Registrar quais personagens da história estão disponíveis|记录可用的故事角色|تسجيل شخصيات القصة المتاحة
+Log the spawned character|Noter le personnage créé|Registrar el personaje creado|Registrar o personagem criado|记录生成的角色|تسجيل الشخصية المُنشأة
+Mark as owned, not stolen|Marquer comme possédée, non volée|Marcar como propio, no robado|Marcar como seu, não roubado|标记为已拥有，非偷来的|تمييزها كمملوكة وليست مسروقة
+Max upgrade: %d part(s) fitted.|Amélioration max : %d pièce(s) montée(s).|Mejora máxima: %d pieza(s) montada(s).|Melhoria máxima: %d peça(s) colocada(s).|满级改装：已安装 %d 个部件。|ترقية قصوى: رُكّبت %d قطعة.
+Nearest person attacks you|La personne la plus proche vous attaque|La persona más cercana te ataca|A pessoa mais próxima ataca você|最近的人攻击你|أقرب شخص يهاجمك
+Nearest person puts their hands up|La personne la plus proche lève les mains|La persona más cercana levanta las manos|A pessoa mais próxima levanta as mãos|最近的人举起双手|أقرب شخص يرفع يديه
+Next factory version of this car|Version d'usine suivante de cette voiture|Siguiente versión de fábrica de este coche|Próxima versão de fábrica deste carro|此车的下一个出厂版本|الإصدار المصنعي التالي لهذه السيارة
+Protect nearby peds (anti-crash)|Protéger les passants proches (anti-crash)|Proteger peatones cercanos (anti-cierre)|Proteger pedestres próximos (anti-crash)|保护附近行人（防崩溃）|حماية المارة القريبين (ضد الانهيار)
+Put cash on nearby pedestrians|Mettre de l'argent sur les passants proches|Poner dinero a los peatones cercanos|Colocar dinheiro nos pedestres próximos|给附近行人放现金|وضع نقود على المارة القريبين
+Put clothes back|Remettre les vêtements|Volver a vestirse|Vestir as roupas de novo|穿回衣服|إعادة الملابس
+Putting on %s...|Habillage : %s...|Poniéndose %s...|Vestindo %s...|正在穿上 %s...|ارتداء %s...
+Rain level|Niveau de pluie|Nivel de lluvia|Nível de chuva|雨量|مستوى المطر
+Riot (nearby people fight each other)|Émeute (les gens proches se battent)|Disturbio (la gente cercana se pelea)|Briga geral (pessoas próximas se atacam)|暴乱（附近的人互相打斗）|شغب (يتقاتل الناس القريبون)
+Save my loadout|Enregistrer mon équipement|Guardar mi equipamiento|Salvar meu equipamento|保存我的装备|حفظ عتادي
+Six-star wanted level|Six étoiles de recherche|Nivel de búsqueda de seis estrellas|Nível de procurado seis estrelas|六星通缉|مستوى مطاردة من ست نجوم
+Snow|Neige|Nieve|Neve|雪|الثلج
+Spawn limit|Limite d'apparitions|Límite de apariciones|Limite de criação|生成上限|حد الإنشاء
+Spawn object: listed model|Créer un objet : modèle de la liste|Crear objeto: modelo de la lista|Criar objeto: modelo da lista|生成物体：列表中的型号|إنشاء جسم: الطراز المدرج
+Spawn object: same model as nearest|Créer un objet : même modèle que le plus proche|Crear objeto: mismo modelo que el más cercano|Criar objeto: mesmo modelo do mais próximo|生成物体：与最近的相同型号|إنشاء جسم: نفس طراز الأقرب
+Spawn that story character here|Faire apparaître ici ce personnage de l'histoire|Crear aquí ese personaje de la historia|Criar aqui esse personagem da história|在此生成该故事角色|إنشاء شخصية القصة هذه هنا
+Spawn vehicle: listed model|Créer un véhicule : modèle de la liste|Crear vehículo: modelo de la lista|Criar veículo: modelo da lista|生成载具：列表中的型号|إنشاء مركبة: الطراز المدرج
+Spawn vehicle: same model as mine or nearest|Créer un véhicule : même modèle que le mien ou le plus proche|Crear vehículo: mismo modelo que el mío o el más cercano|Criar veículo: mesmo modelo do meu ou do mais próximo|生成载具：与我的或最近的相同型号|إنشاء مركبة: نفس طراز مركبتي أو الأقرب
+Spawning %d ped(s)...|Création de %d passant(s)...|Creando %d peatón(es)...|Criando %d pedestre(s)...|正在生成 %d 个行人...|إنشاء %d من المارة...
+Stay undressed|Rester déshabillé|Quedarse sin ropa|Ficar sem roupa|保持脱衣|البقاء دون ملابس
+Stop current action (can crash in scripted scenes)|Arrêter l'action en cours (peut planter en scène scriptée)|Detener la acción actual (puede cerrar el juego en escenas)|Parar a ação atual (pode travar em cenas da história)|停止当前动作（在脚本场景中可能崩溃）|إيقاف الحركة الحالية (قد يتعطل في المشاهد)
+Story character|Personnage de l'histoire|Personaje de la historia|Personagem da história|故事角色|شخصية القصة
+Super strength (fast sprint, high jump)|Super force (sprint rapide, grand saut)|Superfuerza (sprint rápido, salto alto)|Superforça (corrida rápida, pulo alto)|超级力量（快速冲刺、高跳）|قوة خارقة (ركض سريع، قفز عالٍ)
+Switched off, the cars it touched go back to rate 1.0 (assumed normal).|Désactivé, les voitures touchées reviennent au taux 1.0 (supposé normal).|Al apagarlo, los coches afectados vuelven a 1.0 (se supone normal).|Desligado, os carros afetados voltam ao valor 1.0 (considerado normal).|关闭后，受影响的车辆恢复为 1.0（视为正常）。|عند الإيقاف تعود السيارات المتأثرة إلى 1.0 (يُفترض أنه الطبيعي).
+Switching it off restores only the weapon then in hand.|Le désactiver ne restaure que l'arme alors en main.|Al apagarlo solo se restaura el arma que tengas en la mano.|Desligar restaura só a arma que estiver na mão.|关闭时只恢复当时手中的武器。|إيقافه يعيد فقط السلاح الذي في اليد حينها.
+Take control of the second character (Jason / Lucia)|Prendre le contrôle du second personnage (Jason / Lucia)|Controlar al segundo personaje (Jason / Lucia)|Controlar o segundo personagem (Jason / Lucia)|控制第二个角色（Jason / Lucia）|التحكم بالشخصية الثانية (Jason / Lucia)
+That amount is out of range|Ce montant est hors limites|Esa cantidad está fuera de rango|Esse valor está fora do limite|该金额超出范围|هذا المبلغ خارج النطاق
+The game has no such item|Le jeu n'a pas cet objet|El juego no tiene ese objeto|O jogo não tem esse item|游戏中没有该物品|اللعبة لا تحتوي هذا العنصر
+The player has no inventory right now|Le joueur n'a pas d'inventaire pour l'instant|El jugador no tiene inventario ahora|O jogador está sem inventário agora|玩家目前没有物品栏|اللاعب ليس لديه مخزون الآن
+Undress where you stand|Se déshabiller sur place|Desvestirse donde estás|Tirar a roupa onde está|原地脱衣|خلع الملابس في مكانك
+Undress: not available here (%d).|Déshabiller : indisponible ici (%d).|Desvestir: no disponible aquí (%d).|Tirar a roupa: indisponível aqui (%d).|脱衣：此处不可用 (%d)。|خلع الملابس: غير متاح هنا (%d).
+Body: not available here (%d).|Corps : indisponible ici (%d).|Cuerpo: no disponible aquí (%d).|Corpo: indisponível aqui (%d).|身体：此处不可用 (%d)。|الجسم: غير متاح هنا (%d).
+Outfits: not available here (%d).|Tenues : indisponibles ici (%d).|Atuendos: no disponibles aquí (%d).|Roupas: indisponíveis aqui (%d).|服装：此处不可用 (%d)。|الأزياء: غير متاحة هنا (%d).
+Sea level: not available here (%d).|Niveau de la mer : indisponible ici (%d).|Nivel del mar: no disponible aquí (%d).|Nível do mar: indisponível aqui (%d).|海平面：此处不可用 (%d)。|مستوى البحر: غير متاح هنا (%d).
+Map fog: not available yet (%d); trying again.|Brouillard de carte : pas encore disponible (%d) ; nouvel essai.|Niebla del mapa: aún no disponible (%d); reintentando.|Névoa do mapa: ainda indisponível (%d); tentando de novo.|地图迷雾：暂不可用 (%d)；正在重试。|ضباب الخريطة: غير متاح بعد (%d)؛ إعادة المحاولة.
+Map fog %s.|Brouillard de carte %s.|Niebla del mapa %s.|Névoa do mapa %s.|地图迷雾%s。|ضباب الخريطة %s.
+Wave %d: %d attackers.|Vague %d : %d assaillants.|Oleada %d: %d atacantes.|Onda %d: %d atacantes.|第 %d 波：%d 名攻击者。|الموجة %d: %d مهاجمين.
+Weapon|Arme|Arma|Arma|武器|السلاح
+Wind direction|Direction du vent|Dirección del viento|Direção do vento|风向|اتجاه الرياح
+Wind speed|Vitesse du vent|Velocidad del viento|Velocidade do vento|风速|سرعة الرياح
+Bone|Os|Hueso|Osso|骨头|عظمة
+Pride|Pride|Pride|Pride|Pride|Pride
+Loading: becoming %s|Chargement : transformation en %s|Cargando: convirtiéndote en %s|Carregando: virando %s|加载中：变成 %s|جارٍ التحميل: التحول إلى %s

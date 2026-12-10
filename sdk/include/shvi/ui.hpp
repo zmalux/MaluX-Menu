@@ -393,6 +393,39 @@ inline Style PrideStyle(std::string name, std::string tag = "MOD MENU") {
     s.barText = {96, 84, 130, 255};
     return s;
 }
+// Settings > Theme > Bone (2026-12-10): the puppy girl's colours: a warm cream panel, chocolate-brown hair to orange
+// in the banner, dark brown text; the trainer adds her card and floating bones.
+inline Style BoneStyle(std::string name, std::string tag = "MOD MENU") {
+    Style s = PrideStyle(std::move(name), std::move(tag));
+    s.glassTop = {255, 248, 238, 242};
+    s.glassBottom = {246, 232, 214, 246};
+    s.edgeTop = {255, 255, 255, 235};
+    s.edgeBottom = {196, 150, 110, 130};
+    s.shadow = {60, 30, 10, 80};
+    s.sunset1 = {92, 56, 38, 255};    // chocolate (her hoodie)
+    s.sunset2 = {150, 92, 58, 255};   // her hair
+    s.sunset3 = {232, 140, 62, 255};  // orange
+    s.pillLeft = {140, 84, 52, 240};
+    s.pillRight = {226, 136, 64, 240};
+    s.glow = {200, 120, 60, 55};
+    s.ocean = {150, 92, 58, 255};
+    s.ocean2 = {232, 140, 62, 255};
+    s.accent = s.sunset3;
+    s.highlight = s.pillLeft;
+    s.text = {58, 36, 24, 255};
+    s.textDim = {146, 118, 98, 255};
+    s.subText = {104, 74, 56, 255};
+    s.hint = {118, 88, 66, 255};
+    s.titleShadow = {80, 40, 15, 90};
+    s.switchOn = s.sunset3;
+    s.switchOff = {110, 70, 40, 40};
+    s.footerShade = {190, 150, 120, 40};
+    s.footerLine = {160, 120, 90, 70};
+    s.barTop = {250, 238, 222, 210};
+    s.barBottom = {240, 224, 204, 235};
+    s.barText = {120, 84, 60, 255};
+    return s;
+}
 // Settings > Experimental UI (2026-12-09): a dark window in the middle of the screen, the main pages listed in a sidebar
 // under group headings, the open page's options in cards (one per section) in two columns, a search box on top.
 inline Style SidebarStyle(std::string name) {

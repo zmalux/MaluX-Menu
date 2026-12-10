@@ -3784,11 +3784,17 @@ public:
 
     // The badge a menu row shows for a feature that is not plain usable, and its colour.
     // Tag colours; Pride (light panel) has no orange and a visible "owned" tag (2026-12-10).
-    shvi::ui::Color TagExp() const { return settings.theme == 1 ? shvi::ui::Color{164, 118, 236, 235} : shvi::ui::Color{217, 119, 6, 235}; }
-    shvi::ui::Color TagLocked() const { return settings.theme == 1 ? shvi::ui::Color{118, 150, 220, 235} : shvi::ui::Color{120, 85, 20, 235}; }
+    shvi::ui::Color TagExp() const {
+        return settings.theme == 1 ? shvi::ui::Color{164, 118, 236, 235} : settings.theme == 2 ? shvi::ui::Color{226, 136, 64, 235} : shvi::ui::Color{217, 119, 6, 235};
+    }
+    shvi::ui::Color TagLocked() const {
+        return settings.theme == 1 ? shvi::ui::Color{118, 150, 220, 235} : settings.theme == 2 ? shvi::ui::Color{140, 84, 52, 235} : shvi::ui::Color{120, 85, 20, 235};
+    }
     shvi::ui::Color TagBlocked() const { return shvi::ui::Color{200, 40, 50, 235}; }
     shvi::ui::Color TagNa() const { return shvi::ui::Color{70, 70, 80, 235}; }
-    shvi::ui::Color TagCount() const { return settings.theme == 1 ? shvi::ui::Color{150, 110, 200, 70} : shvi::ui::Color{255, 255, 255, 34}; }
+    shvi::ui::Color TagCount() const {
+        return settings.theme == 1 ? shvi::ui::Color{150, 110, 200, 70} : settings.theme == 2 ? shvi::ui::Color{150, 92, 58, 70} : shvi::ui::Color{255, 255, 255, 34};
+    }
     std::string Tag(const Feature& f) const {
         if (f.blocked && !settings.runBlocked) return "BLOCKED";
         if (!f.available) return "N/A";
@@ -4089,7 +4095,7 @@ public:
         }
         set.Float("Menu size", &settings.menuSize, kMenuSizeMin, kMenuSizeMax, 0.1f, 1, [this] { SaveSettings(); })
             .Hint("0.6 to 1.6 times the normal size. Kept for the next sessions.")
-            .Choice("Theme", &settings.theme, {"Default", "Pride"}, [this] { SaveSettings(); ++carsVersion_; })
+            .Choice("Theme", &settings.theme, {"Default", "Pride", "Bone"}, [this] { SaveSettings(); ++carsVersion_; })
             .Hint("Pride: a white and purple menu, with the cat on top.")
             .Choice("Keyboard while the menu is open", &settings.keyboard,
                     {"The game gets every key", "Menu keys stay in the menu", "Whole keyboard stays in the menu"}, [this] { SaveSettings(); })
@@ -5562,7 +5568,7 @@ public:
             else if (std::sscanf(line, "spawn_limit %d", &v) == 1 && v >= 2 && v <= 50) settings.spawnLimit = v;
             else if (std::sscanf(line, "show_experimental %d", &v) == 1) settings.showExperimental = v != 0;
             else if (std::sscanf(line, "sidebar_ui %d", &v) == 1) settings.sidebarUi = v != 0;
-            else if (std::sscanf(line, "theme %d", &v) == 1 && v >= 0 && v <= 1) settings.theme = v;
+            else if (std::sscanf(line, "theme %d", &v) == 1 && v >= 0 && v <= 2) settings.theme = v;
             else if (std::sscanf(line, "photos %d", &v) == 1) settings.photos = v != 0;
             else if (char key[16] = {}; std::sscanf(line, "menu_key %15s", key) == 1) settings.menuKey = MenuKeyCode(key);
             else {
@@ -5709,7 +5715,9 @@ public:
             } else if (photoShot_.kind == ShotKind::Weapon) {
                 aim = A::GET_WEAPON_OBJECT_FROM_PED(c.ped);
                 if (!Valid(aim) || !A::DOES_ENTITY_EXIST(aim)) { EndShot("no weapon in the hands"); return; }
-                dist = 0.85f, side = -1.0f, up = 0.05f, fov = 38.0f;
+                // 2026-12-10: from her right side, where the weapon hangs in the right hand (from the front left the
+                // body hid it), a little above and close
+                dist = 1.05f, side = 2.2f, up = 0.12f, fov = 40.0f;
             } else {
                 // a vehicle: back far enough for its size (GET_MODEL_DIMENSIONS when the build has it)
                 alignas(16) float lo[8] = {}, hi[8] = {};  // room to spare whatever the vector's size
@@ -5797,6 +5805,7 @@ public:
     void StartPhotoBatch(Ctx& c, BatchKind kind) {
         if (!photoTake_) { Notify("Pictures can't be taken here (no access to the screen)."); return; }
         if (PhotoBatchRunning()) return;
+        ScanPhotos();  // pictures deleted or moved since the game started are taken again
         PhotoBatch b;
         b.kind = kind;
         if (kind == BatchKind::Outfits) {
@@ -8863,8 +8872,17 @@ private:
                        static const int hm[][2] = {{6, 0}, {9, 0}, {12, 0}, {16, 0}, {19, 30}, {0, 0}};
                        A::SET_CLOCK_TIME(hm[f.i][0], hm[f.i][1], 0, false);
                    });
-        Toggle(C::Time, "time.pause", "Freeze clock", {"PAUSE_CLOCK"}, Hold::Interval,
-               [](Ctx&, Feature& f) { A::PAUSE_CLOCK(f.on, false); });
+        // 2026-12-10: PAUSE_CLOCK faulted every call in game 1.0.2.1 under VODKA (an access violation in the title, about
+        // once a second while on). The clock is held instead: the time it showed when switched on is set back each interval.
+        Toggle(C::Time, "time.pause", "Freeze clock", {"SET_CLOCK_TIME", "GET_CLOCK_HOURS", "GET_CLOCK_MINUTES"}, Hold::Interval,
+               [this](Ctx&, Feature& f) {
+                   if (!f.on) { clockHeld_ = -1; return; }
+                   const int now = A::GET_CLOCK_HOURS() * 60 + A::GET_CLOCK_MINUTES();
+                   if (clockHeld_ < 0) clockHeld_ = now;
+                   else if (const int ahead = (now - clockHeld_ + 1440) % 1440; ahead >= 1 && ahead <= 3)
+                       A::SET_CLOCK_TIME(clockHeld_ / 60, clockHeld_ % 60, 0, false);  // the clock ran on: back
+                   else if (ahead) clockHeld_ = now;  // the time was set (Hour, Minute, a preset): hold that instead
+               });
         // Above 1 the game combines time scales with a maximum only in its "max mode" (Menyoo's SetTimeScale; the core's
         // VI_TIME_SCALE_MAX_MODE): written while a speed above 1 is in use, cleared otherwise. Without the core, 1 at most.
         Float(C::Time, "time.scale", "Game speed", {"SET_TIME_SCALE"}, 1.0f, 0.05f, 2.0f, 0.05f, [this](Ctx&, Feature& f) {
@@ -10685,6 +10703,7 @@ private:
     std::uint32_t funTeleportAt_ = 0;
     std::uint32_t playedLogged_ = 0;
     Ref gravityHeld_{};                // what the gravity gun holds
+    int clockHeld_ = -1;               // Time > Freeze clock: the minute of the day it holds (-1 off)
     std::int32_t recordLockKey_ = 0;   // the character whose criminal record "Lock criminal record" locked
     int gravityCooldown_ = 0;          // frames before it can grab again after a throw
     bool ammoLockSent_ = false, jamSent_ = false;
