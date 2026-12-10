@@ -255,12 +255,14 @@ std::wstring ResolveLarp(const std::wstring& picked) {
         if (!EndsWith(p, L".exe")) return {};
         const std::wstring leaf = Lower(Leaf(p));
         if (leaf == L"vodka-launcher.exe" && IsFile(Join(Parent(p), L"vodka.exe"))) return Join(Parent(p), L"vodka.exe");
+        // RecodeX (2026-12-10): VODKA renamed, RecodeX-Launcher.exe starting RecodeX.exe
+        if (leaf == L"recodex-launcher.exe" && IsFile(Join(Parent(p), L"RecodeX.exe"))) return Join(Parent(p), L"RecodeX.exe");
         if (leaf == L"larpneo.exe" && IsFile(Join(Parent(p), L"bin\\larp.exe"))) return Join(Parent(p), L"bin\\larp.exe");
         return p;
     }
     for (const wchar_t* rel : {L"larp.exe", L"bin\\larp.exe", L"vodka.exe", L"bin\\vodka.exe", L"target\\release\\larp.exe",
                                L"target\\release\\vodka.exe", L"release\\larp.exe", L"Larp\\bin\\larp.exe", L"LarpNeo\\bin\\larp.exe",
-                               L"larp\\target\\release\\larp.exe", L"vodka-win64\\vodka.exe"})
+                               L"larp\\target\\release\\larp.exe", L"vodka-win64\\vodka.exe", L"RecodeX.exe"})
         if (IsFile(Join(p, rel))) return Join(p, rel);
     return {};
 }
@@ -268,7 +270,7 @@ std::wstring ResolveLarp(const std::wstring& picked) {
 // LarpCity Neo by its own folder names (larp-neo, LarpNeo) in the exe, else larp.
 HostKind HostOfBytes(const std::wstring& exe, const std::string& bytes) {
     const std::wstring leaf = Lower(Leaf(exe));
-    if (leaf.rfind(L"vodka", 0) == 0) return HostKind::Vodka;
+    if (leaf.rfind(L"vodka", 0) == 0 || leaf.rfind(L"recodex", 0) == 0) return HostKind::Vodka;
     if (HasText(bytes, "LARP_MODS_DIR") && HasText(bytes, "VODKA")) return HostKind::Vodka;
     if (HasText(bytes, "larp-neo") || HasText(bytes, "LarpCity Neo")) return HostKind::Neo;
     if (Lower(Leaf(Parent(Parent(exe)))) == L"larpneo") return HostKind::Neo;
@@ -749,7 +751,7 @@ struct Installer {
         bool running = false;
         for (BOOL ok = Process32FirstW(snap, &pe); ok && !running; ok = Process32NextW(snap, &pe)) {
             const std::wstring n = Lower(pe.szExeFile);
-            running = n == L"larp.exe" || n == L"vodka.exe" || n == L"game_scarlett_master.exe";
+            running = n == L"larp.exe" || n == L"vodka.exe" || n == L"recodex.exe" || n == L"game_scarlett_master.exe";
         }
         CloseHandle(snap);
         return running;

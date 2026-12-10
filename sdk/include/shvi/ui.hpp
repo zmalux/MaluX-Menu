@@ -353,6 +353,8 @@ inline Style ViceGlassStyle(std::string name, std::string tag = "MOD MENU") {
     // 2026-12-09 menu plan: rows a bit taller and text one step bigger (TV, ultrawide); the key bar under the menu
     s.itemHeight = 0.039f; s.itemScale = 0.34f; s.hintScale = 0.25f;
     s.buttonBar = true;
+    // 2026-12-10: a lower banner (the player marked it too tall), the name and one heart under it
+    s.headerHeight = 0.070f; s.tagScale = 0.26f;
     return s;
 }
 // Settings > Theme > Pride (2026-12-10): after the fatality.win look the player sent: the glass menu on a white, frosted

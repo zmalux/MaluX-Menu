@@ -563,8 +563,24 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         x = st.x + st.width * 0.02f;
         y = std::max(0.004f, st.y - h * MascotShown());
         char rel[32];
-        const unsigned ms = g_mascot[0] == 'd' ? 125u : 100u;  // the videos' frame times (the girl's every 3rd of 24/s)
-        std::snprintf(rel, sizeof(rel), "icons/%s_%02u", g_mascot, static_cast<unsigned>((now / ms) % static_cast<unsigned>(frames)));
+        // 2026-12-10: a frame still loading drew nothing, so the mascot flickered for the first seconds of a game. Every
+        // frame is asked for each tick as a dot no one sees (loaded, and kept loaded), and the first stays up until
+        // all had time to load.
+        static const char* warmFor = nullptr;
+        static std::uint32_t warmSince = 0;
+        if (warmFor != g_mascot) warmFor = g_mascot, warmSince = now;
+        if (!front)
+            for (int i = 0; i < frames; ++i) {
+                ui::DrawCmd dot = d;
+                std::snprintf(rel, sizeof(rel), "icons/%s_%02d", g_mascot, i);
+                dot.text = rel;
+                dot.x = x + w * 0.5f, dot.y = y + h * 0.5f, dot.w = 0.0005f, dot.h = 0.0005f;
+                dot.color = {255, 255, 255, 1};
+                backend.Draw(dot);
+            }
+        const unsigned ms = g_mascot[0] == 'd' ? 110u : 100u;  // the girl: the 30 frames she moves in, no pause
+        const unsigned frame = now - warmSince < 2500u ? 0u : static_cast<unsigned>((now / ms) % static_cast<unsigned>(frames));
+        std::snprintf(rel, sizeof(rel), "icons/%s_%02u", g_mascot, frame);
         d.text = rel;
         heartX = x + w * 0.84f, heartY = y + h * 0.12f;
     } else {
@@ -630,7 +646,7 @@ void ScriptMain(void*) {
     // menu in purple, =classic the first look of the trainer.
     const char* lookEnv = std::getenv("SHVI_TRAINER_LOOK");
     const std::string look = lookEnv ? lookEnv : "";
-    ui::Style style = ui::ViceGlassStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5");
+    ui::Style style = ui::ViceGlassStyle("MaluX", "\xE2\x99\xA5");
     style.maxVisible = 14;
     if (look == "vi") style = ui::ViStyle();
     if (look == "zrox") style = ui::BannerStyle("FRO TRAINER", {157, 92, 255, 255}, {96, 40, 176, 255});
@@ -639,10 +655,10 @@ void ScriptMain(void*) {
         style.maxVisible = 16;
     }
     const ui::Style listStyle = style;                       // the list menu: the main one
-    const ui::Style prideStyle = look.empty() ? ui::PrideStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5") : style;  // Settings > Theme > Pride
-    const ui::Style boneStyle = look.empty() ? ui::BoneStyle("zMaluX VI", "\xE2\x99\xA5  MOD MENU  \xE2\x99\xA5") : style;    // Settings > Theme > Bone
+    const ui::Style prideStyle = look.empty() ? ui::PrideStyle("MaluX", "\xE2\x99\xA5") : style;  // Settings > Theme > Pride
+    const ui::Style boneStyle = look.empty() ? ui::BoneStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Bone
     int drawnTheme = 0;
-    const ui::Style sidebarStyle = ui::SidebarStyle("zMaluX VI");  // Settings > Experimental UI
+    const ui::Style sidebarStyle = ui::SidebarStyle("MaluX");  // Settings > Experimental UI
     ui::Style drawn = style;  // `style` at the menu size of the settings
     float drawnSize = 1.0f;
     bool drawnSidebar = false;
@@ -705,7 +721,7 @@ void ScriptMain(void*) {
         api()->log(b);
     }
 
-    auto menu = std::make_unique<ui::Menu>("zMaluX VI");
+    auto menu = std::make_unique<ui::Menu>("MaluX");
     std::uint32_t lastRefresh = 0;
     bool built = false, lastExperimental = t.settings.allowExperimental;
     int lastCars = t.CarsVersion();
@@ -758,7 +774,7 @@ void ScriptMain(void*) {
                 bool wasOpen = built && menu->IsOpen();
                 std::vector<int> path = built ? menu->Path() : std::vector<int>{};
                 const auto buildStart = std::chrono::steady_clock::now();
-                menu = std::make_unique<ui::Menu>("zMaluX VI");
+                menu = std::make_unique<ui::Menu>("MaluX");
                 t.BuildMenu(*menu);
                 {
                     char b[96];

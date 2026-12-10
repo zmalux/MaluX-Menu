@@ -113,6 +113,34 @@ inline HMODULE TitleModule() {
     CloseHandle(snap);
     return found;
 }
+inline CreateFn BoundGameInputCreate(HMODULE title);
+// A hosted start (RecodeX, VODKA: victory_on_title_mapped) maps the title itself, so it is in no module list
+// (2026-12-10: "no layer GameInput found" and the pad reached the game with the menu open). Then: the image in
+// memory that is large like the title and imports gameinput.dll's GameInputCreate.
+inline HMODULE ScanForTitle() {
+    MEMORY_BASIC_INFORMATION mbi{};
+    std::uint8_t* p = nullptr;
+    while (VirtualQuery(p, &mbi, sizeof(mbi)) == sizeof(mbi)) {
+        auto* base = static_cast<std::uint8_t*>(mbi.BaseAddress);
+        if (mbi.State == MEM_COMMIT && mbi.BaseAddress == mbi.AllocationBase && !(mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) {
+            bool big = false;
+            __try {
+                auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+                if (dos->e_magic == IMAGE_DOS_SIGNATURE && dos->e_lfanew > 0 && dos->e_lfanew < 0x1000) {
+                    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+                    big = nt->Signature == IMAGE_NT_SIGNATURE && nt->OptionalHeader.SizeOfImage >= (32u << 20);
+                }
+            } __except (EXCEPTION_EXECUTE_HANDLER) {
+                big = false;
+            }
+            if (big && BoundGameInputCreate(reinterpret_cast<HMODULE>(base))) return reinterpret_cast<HMODULE>(base);
+        }
+        std::uint8_t* next = base + mbi.RegionSize;
+        if (next <= p) break;
+        p = next;
+    }
+    return nullptr;
+}
 // The address the title's import of gameinput.dll's GameInputCreate (ordinal 1) was bound to.
 inline CreateFn BoundGameInputCreate(HMODULE title) {
     auto* base = reinterpret_cast<std::uint8_t*>(title);
@@ -184,6 +212,7 @@ inline int Setup() {
     if (!g_input) {
         HMODULE title = TitleModule();
         CreateFn create = title ? BoundGameInputCreate(title) : nullptr;
+        if (!create && (title = ScanForTitle()) != nullptr) create = BoundGameInputCreate(title);
         if (!create) return g_state = -1;
         void* input = nullptr;
         if (create(&input) < 0 || !input) return g_state = -1;
