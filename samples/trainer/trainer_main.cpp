@@ -420,6 +420,12 @@ struct CommandFile {
             if (id == "wait") { resumeAt = now + static_cast<std::uint32_t>(std::atoi(arg.c_str())); return; }
             if (id == "call") { CallNative(t, arg); continue; }
             if (id.rfind("photos.", 0) == 0) { t.PhotoCommand(id.substr(7)); continue; }
+            if (id == "menu.open") { t.menuOpenCmd_ = arg == "off" ? 0 : 1; continue; }
+            if (id == "menu.theme") {
+                const int v = std::atoi(arg.c_str());
+                if (v >= 0 && v <= 3) t.settings.theme = v;
+                continue;
+            }
             RunStep(t, id, arg, "cmd");
         }
     }
@@ -899,6 +905,7 @@ void ScriptMain(void*) {
         for (const std::string& rel : t.TakeNewPictures()) backend.Forget(rel);
         if (t.PhotoBatchRunning() && menu->IsOpen()) t.StopPhotoBatch(true);
         if (t.TakeMenuClose()) menu->SetOpen(false);
+        if (const int o = t.TakeMenuOpenCmd(); o >= 0) menu->SetOpen(o == 1);
         for (const auto& d : t.Overlay()) backend.Draw(d);  // Visuals (Kerosene's ESP, radar, info), under the menu
         menu->SetDock(style.dock && style.rail && style.glass);  // the icon rail replaces the root list (off)
         menu->SetTabs(style.dock && style.glass);                // Num 7 / 9, LB / RB: the page's tabs

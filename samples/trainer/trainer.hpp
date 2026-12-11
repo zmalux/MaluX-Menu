@@ -5575,6 +5575,9 @@ private:
     }
 public:
     bool TakeMenuClose() { const bool c = menuClose_; menuClose_ = false; return c; }
+    // trainer_cmd.txt "menu.open on|off" and "menu.theme N" (2026-12-11: pictures of each theme for the README)
+    int menuOpenCmd_ = -1;
+    int TakeMenuOpenCmd() { const int c = menuOpenCmd_; menuOpenCmd_ = -1; return c; }
     void SetShviDir(std::string d) { shviDir_ = std::move(d); }
 private:
     std::string shviDir_;

@@ -1,59 +1,80 @@
-<p align="center"><img src="docs/chiev-vi-logo-dark.png" alt="Chiev VI mod menu" width="420"></p>
-
-<h1 align="center">Chiev VI</h1>
+<h1 align="center">MaluX Menu</h1>
 
 <p align="center">
-  <b>A free, open-source story-mode trainer (mod menu) for <a href="https://github.com/modpapi/scripthook-vi">ScriptHook VI</a>.</b><br>
-  For an Xbox Series title run on Windows by larp 1.1.8 or newer (tested up to 1.3.0), VODKA or LarpCity Neo. You supply your own legally obtained copy of the title.
-  Keyboard (numpad) and controller. Menu in English, French, Spanish, Portuguese, Chinese and Arabic.
+  <b>A free, open-source story-mode mod menu for GTA VI on PC</b>, run by <b>RecodeX / VODKA</b>, <b>LarpCity Neo</b> or <b>larp</b>.<br>
+  Four themes with animated mascots, a menu in Portuguese, English, French, Spanish, Chinese and Arabic, keyboard and controller.<br>
+  Based on <a href="https://github.com/Lechefdev/chiev-vi">Chiev VI</a> v0.7.0. You supply your own legally obtained copy of the game.
 </p>
 
 <p align="center">
-  <img alt="status" src="https://img.shields.io/badge/status-v0.6.0%20early%20access-orange">
+  <img alt="version" src="https://img.shields.io/badge/version-0.7.0-purple">
   <img alt="scope" src="https://img.shields.io/badge/scope-story%20mode%20only-green">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
-  <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen">
 </p>
 
 > [!IMPORTANT]
-> **Rule #1: nothing from any game is ever stored in this repository** ([docs/asset-policy.md](docs/asset-policy.md)):
-> no game files, code, assets, screenshots or footage. You supply your own legally obtained copy of the title,
-> and we don't say where to get one. Chiev VI is an independent fan project, not affiliated with or endorsed
-> by the title's publisher, any platform holder or any other company. Every trademark belongs to its owner.
+> **No game files here.** This repository holds no game files, code, assets or footage, only small pictures of the
+> menu itself. MaluX Menu is an independent fan project, not affiliated with or endorsed by the game's publisher.
 >
-> **Story mode only.** ScriptHook VI switches every plugin off in any online mode, and we will not help
-> with online use.
+> **Story mode only.** The menu switches itself off in any online mode, and there is no online feature.
 
-## Contents
+## Themes
 
-- [What it does](#what-it-does)
-- [What you need](#what-you-need)
-- [Install](#install)
-- [Controls](#controls)
-- [Build](#build)
-- [Known bugs](#known-bugs)
-- [Contributing](#contributing)
-- [Credits and license](#credits-and-license)
+Settings > Theme. Each theme has its own colours and an animated mascot above the menu.
 
-## What it does
+| Watch Dogs | Pride | MiMi | Yoru |
+| --- | --- | --- | --- |
+| <img src="docs/images/theme-watch-dogs.jpg" width="200"> | <img src="docs/images/theme-pride.jpg" width="200"> | <img src="docs/images/theme-mimi.jpg" width="200"> | <img src="docs/images/theme-yoru.jpg" width="200"> |
+| Neon on black, glitches, a hooded figure with a pulsing face, off to the side | Pink to blue, a dancing cat | Warm brown, a girl with bones floating around | White paper, black ink, red accent |
+
+## What's new in 0.7.0
+
+**New menu layout.** The main menu is now ordered by how often each page is used:
+**Favourites, Player, Appearance, Vehicles, Weapons, Teleport, Money, Police, Story and missions, People, Animations,
+World, Settings.** Long pages were split: **Body and gym** opens from the top of Player, **Tuning** from Vehicles,
+**Time and weather** and **Camera, HUD and screen** from World. **Beta test** moved into Settings.
+
+**New options** (from Chiev VI 0.7.0, Kerosene 0.10.1, WorldSmith, larp-trainer and Palmline):
+- **Money:** give cash, fill or keep the wallet full, **lock cash on hand**, **lock bank balance**.
+- **Police:** **lock wanted level**, **clear police attention** even at 0 stars.
+- **Story and missions:** skip, restart or quit mission stages, cutscenes, switch between Jason and Lucia,
+  spawn story characters, **relationship** (0 to 100, set or lock), criminal profile for Jason and Lucia.
+- **Player:** **unlimited Focus**, **refill Focus**, **unlimited stamina**, **set hunger** and **set fatigue**,
+  log a bench press or treadmill set.
+- **People:** play as the nearest NPC (with their clothes), become someone, bodyguards and squad orders.
+- **Vehicles:** spawned cars need **no key**, **unlock** the car you're in, **refuel**, **infinite fuel**,
+  **flying car** (experimental), **into the nearest train**.
+- **Weapons:** **teleport gun** (shoot somewhere and you're there; shoot a car and you get in). Each weapon row shows
+  the real gun it looks like.
+- **World:** reveal the whole map with the game's own fog map, presets **Drive**, **Chaos** and **Calm**.
+- **Pictures** of every outfit of Lucia and Jason (353) beside the outfit lists.
+
+**Installer:** now **MaluX-Menu.exe**. It finds RecodeX, VODKA (v0.5.4) and LarpCity Neo (Test 6) even when the zip
+was unpacked into a folder of its own, and **Uninstall** now also removes the pictures, languages and native table it
+installed (your settings and logs stay).
+
+**Privacy:** the menu has no network code and the shipped files contain no path or name from the PC they were built on.
+The installer only goes online when you press **Check for updates**.
+
+## Pages
 
 | Page | What's on it |
 | --- | --- |
-| **Spawn vehicle** | Every vehicle in the game: all vehicles, cars by class (super, sports, muscle, classics, SUVs, vans, emergency, military…), by type, with search and favourites. A spawned vehicle lands on its wheels and is yours: not stolen, no tracker. |
-| **Weapons** | Weapons sorted by type (pistols, SMGs, rifles, shotguns, snipers, heavy, launchers, thrown, melee…), given straight to your hands and loaded. Give every weapon, empty your weapon slots, refill or keep all ammo full, raise one ammo type. |
-| **Player** | Invincible, heal, keep vitals full, no ragdoll; special ability charge and keep charged; infinite stamina and breath; move rate, jump, freeze, no collision, invisible; cash and bank; emotes, handcuffs; super punch, launch; fun guns (gravity gun and more), bullet time. |
-| **Police** | Never wanted, clear, set or max wanted level, six stars, police ignore you, ghost mode, criminal record lock. |
-| **Appearance** | Read, save and wear outfits; collect outfits of the story characters; wardrobe (about 10,000 clothing items), tattoos, bags, undress. |
-| **Body and gym** | Skill ranks, gym levels and body shape. |
-| **Vehicle** | Repair, auto repair, indestructible, wash; engine power, top speed, boost, burnout, set on wheels; tyres; lights; doors and locks; tuning (max upgrade), siren, neon and lights, gravity, stunts, autopilot. |
-| **Teleport** | Map waypoint, places, saved positions, coordinates, steps, no-clip. |
-| **Time and weather** | Hour and minute, presets, freeze clock, game speed up to x2, follow the PC clock; all 166 weather types, keep the weather, rain, snow, lightning and wind. |
-| **World** | Traffic and pedestrian density; no random police, trains or boats; clear area (mission people spared); nearby people and vehicles; explosions; sea level; night and thermal vision. The Misc page has the game's own first-person view. |
-| **Settings** | Language, menu size, keyboard handling, status line. |
-| **Beta test** | New options not confirmed in the game yet: police and service versions of cars, undress where you stand, become any person (and go back), 1,424 animations (on you, the nearest person or everyone nearby), spawn people, control the nearest person (freeze, hands up, attack you, launch), riot, freeze traffic, ghost mode, speedometer, undo teleport, save and load your weapons. |
+| **Favourites** | Recently used options and your favourites, each with its own key that works without opening the menu. |
+| **Player** | Invincible, heal, vitals, special ability and Focus, stamina, hunger and fatigue, movement, invisibility, emotes, super powers. **Body and gym:** muscle and weight part by part, skill ranks, gym levels. |
+| **Appearance** | Outfits with pictures, wardrobe (about 10,000 items), tattoos, bags, size, undress, Modmee Character Editor. |
+| **Vehicles** | Spawn any vehicle (search, favourites, police and military); the one you're in: repair, driving, stunts, lights and doors, autopilot, speedometer, fuel and keys. **Tuning:** parts, paint and neon, extras, tyre smoke. |
+| **Weapons** | Weapons by type with their real names, ammo, gun modes (teleport gun, gravity gun and more). |
+| **Teleport** | Waypoint, places, saved positions, steps, no-clip, freecam, nearest train. |
+| **Money** | Wallet and bank: give, fill, keep full, lock. |
+| **Police** | Never wanted, set, clear or lock the wanted level, six stars, police ignore you, ghost mode. |
+| **Story and missions** | Mission stages, cutscenes, Jason and Lucia, story characters, relationship, criminal profile. |
+| **People** | Become someone, play as the nearest NPC, people around you, bodyguards and squad. |
+| **Animations** | 1,424 animations by group, with search, on you or the people near you. |
+| **World** | Traffic and people, nearby vehicles, map, water, physics, scenery. **Time and weather:** clock, game speed, every weather, sky. **Camera, HUD and screen:** first person, HUD, ESP and radar, screen and sound, presets, logging. |
+| **Settings** | Language, menu size, theme, keyboard and controller, experimental options, Beta test, Plugins. |
 
-Each page has a small icon in the main menu. Options not yet confirmed in the game are marked **EXP** and may do nothing. Every option shows its
-result at the bottom left of the screen.
+Options not yet confirmed in the game are marked **EXP** and stay hidden unless Settings > Show experimental options is on.
 
 ## What you need
 
@@ -61,7 +82,7 @@ result at the bottom left of the screen.
 - **Your own legally obtained copy of the title**, the Xbox Series build 1.0.2.1, run on PC by
   **[larp](https://github.com/larpcity/larp) 1.1.8 or newer** (tested on 1.1.8 to 1.3.0).
   The ready-made `larp.exe` works: no patch, no building.
-  **[VODKA](https://github.com/skuza-oss/vodka)** (`vodka.exe`, tested with v0.4.15) and
+  **[VODKA](https://github.com/skuza-oss/vodka)** or RecodeX (`vodka.exe` / `RecodeX.exe`, v0.5.x) and
   **[LarpCity Neo](https://github.com/larpcity/larpcity-neo)** (`LarpNeo\bin\larp.exe`) work too: they load mods
   from a `mods` folder the same way.
 - **A keyboard with a numpad, or a controller.**
@@ -75,14 +96,10 @@ Older larp or VIctory: see [Other layers](#other-layers-older-larp-victory).
 > game, run it, pick your game folder and your larp, VODKA or LarpNeo folder, press **Install**. Then start larp the way you always
 > do, load your story save and press **F4**.
 
-The installer has the Chiev VI files built in. It downloads nothing and sends nothing anywhere. It checks your
+The installer has the menu built in. It downloads nothing and sends nothing anywhere. It checks your
 Windows, DirectX and game version first, and its **Check** button tells you what is wrong if the menu doesn't open.
 Windows may show "Windows protected your PC" because the file isn't signed: click **More info**, then **Run anyway**
 (or build it yourself, below).
-
-**Rather use the zip?** Unzip `Chiev-VI-v0.6.0.zip` and double-click `Install-Chiev-VI.cmd`. It finds your game
-folder on its own and does the same thing. `Install-Chiev-VI.cmd check` says what is installed, and
-`Uninstall-Chiev-VI.cmd` takes it out again.
 
 **By hand**, if you prefer. `<game>` is the folder with `game_scarlett_master.exe` in it:
 
@@ -104,7 +121,7 @@ for larp to load the game, then starts the menu from `<game>\shvi`. Your game fi
 **Check it loaded:** `<game>\shvi\shvi.log` says `hosted start` and then `trainer: started, F4 opens the menu`.
 On larp, **F10** is larp's own menu and **F9** its FPS overlay: use the numpad for Chiev VI.
 
-**Uninstall:** run `MaluX-Menu.exe` and press **Uninstall** (or `Uninstall-Chiev-VI.cmd`). Your settings and
+**Uninstall:** run `MaluX-Menu.exe` and press **Uninstall** . Your settings and
 logs stay in `<game>\shvi`.
 
 ### Other layers (older larp, VIctory)
@@ -128,7 +145,7 @@ ways never start twice. Use one or the other.
 | **Right** on a vehicle | Add it to favourites, or remove it |
 | **Controller** | RB + D-pad left opens it; D-pad moves, A selects, B goes back |
 
-When the game has loaded, a line at the bottom left says **"Chiev VI is running"** for 12 seconds. If you never see
+When the game has loaded, a line at the bottom left says **"MaluX is running"** for 12 seconds. If you never see
 it, Chiev VI did not load: run the installer's **Check**.
 
 **Another key to open the menu:** add a line `menu_key Insert` to `<game>\shvi\trainer_settings.txt` (F4 keeps
@@ -154,23 +171,12 @@ languages.
 
 ## Known bugs
 
-- **Give every weapon** may give only some of them: the game holds a limited number of weapons. Use
-  **Empty my weapon slots** first.
-- **A big vehicle** (truck, plane) spawned while you are on foot can land on you. It now appears further
-  away, but stay clear.
-- **Reveal the whole map** is not confirmed to do anything yet.
-- **The Spawn page** (bodyguards, squads, zombie horde, survival waves) doesn't show up in the menu yet.
-- **Second character options** need that point of the story.
+- **Most 0.7.0 options are new** and not tested much in the game yet: tell what works and what doesn't.
+- **Relationship** writes game memory on the Xbox Series 1.0.2.1 build only; on other builds it says so and changes nothing.
+- **Give every weapon** may give only some of them: the game holds a limited number. Use **Empty my weapon slots** first.
+- **Become someone:** becoming a story character can freeze the game, and going back from an animal can close it. Save first.
+- **Cash and bank:** the amount on screen only updates after your next purchase.
 - **Title updates** can move what the menu relies on. Wait for an update here after a title update.
-- The menu banner still reads "CHIEF VI".
-- **Beta test** options are new and not confirmed yet: tell us what happens.
-- **Become someone:** story characters and animals are open for testing, but in our tests becoming a copy of a
-  story character froze the game, and going back from an animal closed it. Save first. Go back to your story
-  character before picking someone else. The person you were can't be deleted: it is hidden under the ground.
-- **Cash and bank:** the money is added, but the amount on screen only updates after your next purchase.
-- **Spawning a person** can take a few seconds: the game only allows it at certain moments.
-- **Vehicle spawner:** the new way (from Kerosene) is refused by the game for now, so the menu uses the old one
-  after a short try. Vehicles still spawn.
 
 Found another one? [Open an issue](../../issues/new). Say which option, what you expected and what happened,
 and attach `<game>\shvi\shvi.log` from that run. Never attach game files, saves, screenshots or recordings.
@@ -181,6 +187,9 @@ Pull requests are welcome: fixes, new options, translations. Read [CONTRIBUTING.
 [asset policy](docs/asset-policy.md) first. For translations, fix or add a line in `translations.txt`, and run the tests.
 
 ## Credits and license
+
+- [Chiev VI](https://github.com/Lechefdev/chiev-vi) by Lechefdev: the menu this one is built from.
+- WorldSmith Trainer VI (flying car, teleport gun, nearest train), [larp-trainer](https://github.com/Yoshi-233/larp-trainer) (hunger, fatigue, gym sets, police attention, stamina) and [Palmline](https://github.com/Raxu14/palmline) (presets), all GPL-3.0.
 
 - [ScriptHook VI](https://github.com/modpapi/scripthook-vi): the hook, the SDK and the trainer this menu is built on.
 - [FRO Trainer](https://github.com/fraustiz/fro-trainer): where ScriptHook VI's trainer started, and most of v0.4's new options.
@@ -195,6 +204,6 @@ Pull requests are welcome: fixes, new options, translations. Read [CONTRIBUTING.
 - gta6-mod-sdk, ViceX / Draco7z, gta6master and ViceHook: engine findings, credited in [NOTICE](NOTICE).
 - [larp](https://github.com/larpcity/larp) and VIctory: the layers that run the game on PC.
 
-Chiev VI is free software under the **GNU General Public License v3.0 or later**, like ScriptHook VI.
+MaluX Menu is a fork of [Chiev VI](https://github.com/Lechefdev/chiev-vi) by Lechefdev. It is free software under the **GNU General Public License v3.0 or later**, like Chiev VI and ScriptHook VI.
 See [LICENSE](LICENSE). What comes from which project: [NOTICE](NOTICE). Security issues: [SECURITY.md](SECURITY.md).
 

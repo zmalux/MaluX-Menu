@@ -1,6 +1,6 @@
 # MaluX-Menu.exe: the installer for people who have never installed a mod. The core, the menu, the native table
 # and the languages are built into it as resources; see setup.cpp.
-set(CHIEV_VERSION "0.7.0" CACHE STRING "Chiev VI version shown by the installer")
+set(CHIEV_VERSION "0.7.0")  # not a cache entry: an old build folder kept showing 0.6.9 (2026-12-11)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(setup_bin ${CMAKE_CURRENT_BINARY_DIR})
@@ -82,10 +82,10 @@ BEGIN
   BEGIN
     BLOCK \"040904b0\"
     BEGIN
-      VALUE \"CompanyName\", \"zMaluX VI (open source, github.com/zmalux/chiev-vi)\"
-      VALUE \"FileDescription\", \"zMaluX VI installer\"
+      VALUE \"CompanyName\", \"MaluX Menu (open source, github.com/zmalux/chiev-vi)\"
+      VALUE \"FileDescription\", \"MaluX Menu installer\"
       VALUE \"FileVersion\", \"${CHIEV_VERSION}\"
-      VALUE \"ProductName\", \"zMaluX VI\"
+      VALUE \"ProductName\", \"MaluX Menu\"
       VALUE \"ProductVersion\", \"${CHIEV_VERSION}\"
       VALUE \"LegalCopyright\", \"GPL-3.0-or-later\"
       VALUE \"OriginalFilename\", \"MaluX-Menu.exe\"

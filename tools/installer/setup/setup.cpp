@@ -46,7 +46,7 @@
 namespace {
 
 constexpr wchar_t kExeName[] = L"game_scarlett_master.exe";
-constexpr wchar_t kTitle[] = L"zMaluX VI " CHIEV_VERSION_W L" installer";
+constexpr wchar_t kTitle[] = L"MaluX Menu " CHIEV_VERSION_W L" installer";
 constexpr wchar_t kLarpFile[] = L"chiev-larp.txt";  // in <game>\shvi: the larp.exe picked, for Check and Uninstall
 
 // ------------------------------------------------------------------ text helpers
@@ -433,7 +433,8 @@ bool Resource(int id, const void** data, std::size_t* size) {
 
 // The menu's pictures, when this installer has them (IDR_IMAGES, pack_images.py): written under `dir`. The number written,
 // 0 without pictures, -1 when the pack is damaged.
-int UnpackImages(const std::wstring& dir) {
+// remove: delete the pack's pictures under `dir` instead (Uninstall); the number deleted.
+int UnpackImages(const std::wstring& dir, bool remove = false) {
     const void* data = nullptr;
     std::size_t size = 0;
     if (!Resource(IDR_IMAGES, &data, &size)) return 0;
@@ -451,7 +452,7 @@ int UnpackImages(const std::wstring& dir) {
     std::uint32_t count = 0;
     if (!u32(&count)) return -1;
     // the cat's frames are counted from cat_00 up: an older install's extra frames would join the dance
-    for (int i = 0; i < 100; ++i) {
+    for (int i = 0; i < 100 && !remove; ++i) {
         wchar_t rel[32];
         swprintf_s(rel, L"icons\\cat_%02d.png", i);
         DeleteFileW(Join(dir, rel).c_str());
@@ -474,7 +475,8 @@ int UnpackImages(const std::wstring& dir) {
         std::wstring rel(static_cast<std::size_t>(n), L'\0');
         MultiByteToWideChar(CP_UTF8, 0, name.c_str(), static_cast<int>(name.size()), rel.data(), n);
         for (wchar_t& c : rel) if (c == L'/') c = L'\\';
-        if (WriteAll(Join(dir, rel), bytes, len) == 0) ++put;
+        if (remove) put += DeleteFileW(Join(dir, rel).c_str()) ? 1 : 0;
+        else if (WriteAll(Join(dir, rel), bytes, len) == 0) ++put;
     }
     return put;
 }
@@ -790,12 +792,12 @@ struct Installer {
 
     // Windows, its Direct3D 12 files and the game's version. True when nothing is missing.
     bool Requirements(const std::wstring& game) {
-        Say(Kind::Head, L"What zMaluX VI needs:");
+        Say(Kind::Head, L"What MaluX Menu needs:");
         bool ok = true;
         DWORD major = 0;
         const DWORD build = WindowsBuild(&major);
         if (major >= 10) Say(Kind::Ok, L"Windows " + std::wstring(build >= 22000 ? L"11" : L"10") + L", 64-bit (build " + std::to_wstring(build) + L")");
-        else { Say(Kind::Error, L"zMaluX VI needs Windows 10 or 11 (64-bit)."); ok = false; }
+        else { Say(Kind::Error, L"MaluX Menu needs Windows 10 or 11 (64-bit)."); ok = false; }
         wchar_t sys[MAX_PATH] = {};
         GetSystemDirectoryW(sys, MAX_PATH);
         std::wstring missing;
@@ -803,12 +805,12 @@ struct Installer {
             if (!IsFile(Join(sys, f))) missing += (missing.empty() ? L"" : L", ") + std::wstring(f);
         if (missing.empty()) Say(Kind::Ok, L"DirectX 12 files (d3d12, dxgi, d3dcompiler_47)");
         else { Say(Kind::Error, L"Windows files missing: " + missing + L". Run Windows Update, then try again."); ok = false; }
-        Say(Kind::Ok, L"no Visual C++ runtime needed (it is built into zMaluX VI)");
+        Say(Kind::Ok, L"no Visual C++ runtime needed (it is built into MaluX Menu)");
         std::uint32_t stamp = 0;
         switch (CheckGame(game, &stamp)) {
-        case GameKind::Ok: Say(Kind::Ok, std::wstring(L"game version: ") + kGameBuild + L" (the one zMaluX VI is made for)"); break;
+        case GameKind::Ok: Say(Kind::Ok, std::wstring(L"game version: ") + kGameBuild + L" (the one MaluX Menu is made for)"); break;
         case GameKind::Other:
-            Say(Kind::Error, std::wstring(L"your game is a different version (") + Hex8(stamp) + L"). zMaluX VI only works with " + kGameBuild +
+            Say(Kind::Error, std::wstring(L"your game is a different version (") + Hex8(stamp) + L"). MaluX Menu only works with " + kGameBuild +
                                  L" (" + Hex8(kGameStamp) + L").");
             ok = false;
             break;
@@ -834,7 +836,7 @@ struct Installer {
         const LarpKind lk = CheckLarp(larp);
         if (lk == LarpKind::Missing) { Say(Kind::Error, L"no larp.exe / vodka.exe picked"); okAll = false; }
         else if (lk == LarpKind::NoLoader) {
-            Say(Kind::Error, L"this exe has no mods loader: zMaluX VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo (" + larp + L")");
+            Say(Kind::Error, L"this exe has no mods loader: MaluX Menu needs larp 1.1.8 or newer, VODKA or LarpCity Neo (" + larp + L")");
             okAll = false;
         } else {
             const std::wstring host = HostName(HostOf(larp));
@@ -873,11 +875,11 @@ struct Installer {
                         if (line.find(w) != std::string::npos) why = line;
                     pos = end + 1;
                 }
-                if (!ready.empty()) Say(Kind::Ok, L"last start: zMaluX VI was ready");
+                if (!ready.empty()) Say(Kind::Ok, L"last start: MaluX Menu was ready");
                 else if (!why.empty()) Say(Kind::Error, L"last start: " + CleanDir(Widen(why)));
                 else Say(Kind::Note, L"last start: no result in shvi\\shvi.log yet");
             } else {
-                Say(Kind::Note, L"zMaluX VI has not started yet (no shvi\\shvi.log). Start the game once, then press Check.");
+                Say(Kind::Note, L"MaluX Menu has not started yet (no shvi\\shvi.log). Start the game once, then press Check.");
             }
         }
         return okAll;
@@ -902,7 +904,7 @@ struct Installer {
             return false;
         }
         if (lk == LarpKind::NoLoader) {
-            Say(Kind::Error, L"This exe has no mods loader: zMaluX VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo. Update it, then try again. (" +
+            Say(Kind::Error, L"This exe has no mods loader: MaluX Menu needs larp 1.1.8 or newer, VODKA or LarpCity Neo. Update it, then try again. (" +
                                  larp + L")");
             return false;
         }
@@ -1017,7 +1019,7 @@ struct Installer {
         const std::wstring g = IsGameDir(gamePicked) ? gamePicked : KnownGame();
         std::wstring larp = ResolveLarp(larpPicked);
         if (larp.empty()) larp = KnownLarp(g);
-        Say(Kind::Head, L"Taking zMaluX VI out ...");
+        Say(Kind::Head, L"Taking MaluX Menu out ...");
         for (const auto& m : ModsFolders(larp)) {
             for (const wchar_t* f : {L"shvi_core.dll", L"shvi-game-dir.txt"}) {
                 const std::wstring p = Join(m, f);
@@ -1035,9 +1037,16 @@ struct Installer {
                 if (DeleteFileW(p.c_str())) Say(Kind::Ok, L"removed " + p);
                 else Say(Kind::Error, L"could not remove " + p + L": " + ErrorText(GetLastError()));
             }
-            Say(Kind::Info, L"Your zMaluX VI settings and logs stay in " + g + L"\\shvi (delete that folder too if you want).");
+            // 2026-12-11: also the languages, the native table and the pictures this installer put there (pictures made
+            // on this PC by the menu stay).
+            int gone = 0;
+            for (const PayloadFile& f : kPayload) gone += DeleteFileW(Join(Join(g, L"shvi"), f.rel).c_str()) ? 1 : 0;
+            const int pics = UnpackImages(Join(Join(g, L"shvi"), L"images"), true);
+            if (gone + (pics > 0 ? pics : 0) > 0)
+                Say(Kind::Ok, L"removed the menu's languages, native table and " + std::to_wstring(pics > 0 ? pics : 0) + L" pictures");
+            Say(Kind::Info, L"Your MaluX Menu settings and logs stay in " + g + L"\\shvi (delete that folder too if you want).");
         }
-        if (!errors) Say(Kind::Ok, L"zMaluX VI is off. The game runs as before.");
+        if (!errors) Say(Kind::Ok, L"MaluX Menu is off. The game runs as before.");
         return errors == 0;
     }
 };
@@ -1169,10 +1178,10 @@ void UpdateStatus() {
     std::uint32_t stamp = 0;
     const GameKind gk = CheckGame(d, &stamp);
     g_ui.gameOk = gk == GameKind::Ok;
-    if (g_ui.gameOk) SetWindowTextW(g_ui.status, (std::wstring(L"\x2714  Game found: ") + kGameBuild + L", the version zMaluX VI is made for.").c_str());
+    if (g_ui.gameOk) SetWindowTextW(g_ui.status, (std::wstring(L"\x2714  Game found: ") + kGameBuild + L", the version MaluX Menu is made for.").c_str());
     else if (d.empty()) SetWindowTextW(g_ui.status, L"Pick your game folder with Browse (the folder that has game_scarlett_master.exe).");
     else if (gk == GameKind::Other)
-        SetWindowTextW(g_ui.status, (L"\x2716  This game is a different version (" + Hex8(stamp) + L"). zMaluX VI only works with " + kGameBuild + L".").c_str());
+        SetWindowTextW(g_ui.status, (L"\x2716  This game is a different version (" + Hex8(stamp) + L"). MaluX Menu only works with " + kGameBuild + L".").c_str());
     else if (gk == GameKind::Unreadable) SetWindowTextW(g_ui.status, L"\x2716  Could not read game_scarlett_master.exe (is the file complete?).");
     else SetWindowTextW(g_ui.status, L"\x2716  No game_scarlett_master.exe in that folder. Use Browse to pick the right one.");
 
@@ -1182,7 +1191,7 @@ void UpdateStatus() {
     g_ui.larpOk = lk == LarpKind::Ok;
     if (lp.empty()) SetWindowTextW(g_ui.larpStatus, L"Pick larp.exe or vodka.exe, or its folder (larp's Larp folder, the VODKA folder, LarpNeo, or a source build).");
     else if (lk == LarpKind::Missing) SetWindowTextW(g_ui.larpStatus, L"\x2716  No larp.exe or vodka.exe there. Pick the exe itself, or the folder that has it.");
-    else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  Too old (no mods loader). zMaluX VI needs larp 1.1.8 or newer, VODKA or LarpCity Neo.");
+    else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  Too old (no mods loader). MaluX Menu needs larp 1.1.8 or newer, VODKA or LarpCity Neo.");
     else SetWindowTextW(g_ui.larpStatus, (L"\x2714  " + std::wstring(HostName(HostOf(exe))) + L" found: " + exe).c_str());
     EnableWindow(GetDlgItem(g_ui.wnd, IDC_INSTALL), g_ui.gameOk && g_ui.larpOk);
     InvalidateRect(g_ui.status, nullptr, TRUE);
@@ -1235,7 +1244,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_ui.font = mk(9, FW_NORMAL);
         g_ui.bold = mk(9, FW_SEMIBOLD);
         g_ui.big = mk(16, FW_BOLD);
-        Make(L"STATIC", L"zMaluX VI " CHIEV_VERSION_W, 0, 16, 12, 560, 34, -1, 0, g_ui.big);
+        Make(L"STATIC", L"MaluX Menu " CHIEV_VERSION_W, 0, 16, 12, 560, 34, -1, 0, g_ui.big);
         Make(L"STATIC",
              L"Free mod menu for GTA VI story mode, for larp 1.1.8+, VODKA or LarpCity Neo. Point this installer at your game and at your larp; "
              L"it puts the menu in the right places. It only goes online when you press Check for updates.",
@@ -1269,7 +1278,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         AppendLog(Kind::Info, L"After installing: close this, start larp / VODKA / LarpCity Neo as usual, load your story save, press F4.", nullptr);
         AppendLog(Kind::Info, L"Not working? Start the game once, open this installer again and press Check.", nullptr);
         if (g_ui.updated)
-            AppendLog(Kind::Ok, L"Updated to zMaluX VI " CHIEV_VERSION_W L". Close the game if it runs, then press Install to put this version in it.", nullptr);
+            AppendLog(Kind::Ok, L"Updated to MaluX Menu " CHIEV_VERSION_W L". Close the game if it runs, then press Install to put this version in it.", nullptr);
         PostMessageW(wnd, WM_APP_SEARCH, 0, 0);
         return 0;
     }
@@ -1285,8 +1294,8 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             EnableWindow(GetDlgItem(wnd, IDC_UPDATE), TRUE);
             return 0;
         }
-        AppendLog(Kind::Note, L"zMaluX VI " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").", nullptr);
-        const std::wstring ask = L"zMaluX VI " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").\n\n"
+        AppendLog(Kind::Note, L"MaluX Menu " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").", nullptr);
+        const std::wstring ask = L"MaluX Menu " + Widen(rel->version) + L" is out (you have " CHIEV_VERSION_W L").\n\n"
                                  L"Download it from GitHub and restart this installer with it?\n"
                                  L"The file is checked against the SHA-256 published with the release.";
         if (MessageBoxW(wnd, ask.c_str(), kTitle, MB_YESNO | MB_ICONQUESTION) != IDYES) {
@@ -1380,13 +1389,13 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetCursor(old);
             if (ok)
                 MessageBoxW(wnd,
-                            L"zMaluX VI is installed!\n\n1. Start larp / VODKA / LarpCity Neo the way you always do.\n2. Load your story save.\n"
+                            L"MaluX Menu is installed!\n\n1. Start larp / VODKA / LarpCity Neo the way you always do.\n2. Load your story save.\n"
                             L"3. Press F4 (controller: RB + D-pad left) for the menu.\n\nNot working? Start the game once, then open "
                             L"this installer again and press Check.",
                             kTitle, MB_OK | MB_ICONINFORMATION);
             else MessageBoxW(wnd, L"Something went wrong: read the lines marked \x2716 in the box below.", kTitle, MB_OK | MB_ICONWARNING);
         } else if (id == IDC_UNINSTALL) {
-            if (MessageBoxW(wnd, L"Take zMaluX VI out? Your settings and logs are kept.", kTitle, MB_YESNO | MB_ICONQUESTION) == IDYES) {
+            if (MessageBoxW(wnd, L"Take MaluX Menu out? Your settings and logs are kept.", kTitle, MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 SetWindowTextW(g_ui.log, L"");
                 g_ui.ins.Uninstall(Text(g_ui.game), Text(g_ui.larp));
             }
@@ -1397,7 +1406,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_ui.ins.Check(g, Text(g_ui.larp));
         } else if (id == IDC_UPDATE) {
             EnableWindow(GetDlgItem(wnd, IDC_UPDATE), FALSE);
-            AppendLog(Kind::Head, L"Asking GitHub for the latest zMaluX VI release ...", nullptr);
+            AppendLog(Kind::Head, L"Asking GitHub for the latest MaluX Menu release ...", nullptr);
             RunThread(CheckThread, wnd);
         } else if (id == IDC_CLOSE) {
             DestroyWindow(wnd);
