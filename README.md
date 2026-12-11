@@ -28,9 +28,10 @@
 
 Settings > Theme. Each theme has its own colours and an animated mascot above the menu.
 
+<p align="center"><img src="docs/images/themes.jpg" alt="The four themes: Watch Dogs, Pride, MiMi, Yoru"></p>
+
 | Watch Dogs | Pride | MiMi | Yoru |
 | --- | --- | --- | --- |
-| <img src="docs/images/theme-watch-dogs.jpg" width="200"> | <img src="docs/images/theme-pride.jpg" width="200"> | <img src="docs/images/theme-mimi.jpg" width="200"> | <img src="docs/images/theme-yoru.jpg" width="200"> |
 | Neon on black, glitches, a hooded figure with a pulsing face, off to the side | Pink to blue, a dancing cat | Warm brown, a girl with bones floating around | White paper, black ink, red accent |
 
 ## What MaluX Menu adds to Chiev VI
