@@ -481,10 +481,13 @@ void TestMenuBuilds() {
         CHECK(veh && veh->Items()[0].label == "Spawn vehicle");
         CHECK(veh && veh->Items()[0].page->Items().size() == 1 && veh->Items()[0].page->Items()[0].dim);
     }
-    // open the Player page (its first row is a section heading) and toggle its first item through the menu
+    // open the Player page (Body and gym on top since 2026-12-11, then a section heading) and toggle its first option
     menu.Handle(shvi::ui::Action::Down);
     menu.Handle(shvi::ui::Action::Select);
-    CHECK(menu.Current().Items()[0].kind == shvi::ui::Item::Section && menu.Cursor() == 1);
+    CHECK(menu.Current().Items()[0].label == "Body and gym" && menu.Current().Items()[1].kind == shvi::ui::Item::Section &&
+          menu.Cursor() == 0);
+    menu.Handle(shvi::ui::Action::Down);
+    CHECK(menu.Cursor() == 2);
     menu.Handle(shvi::ui::Action::Select);
     CHECK(fx.t.Find("player.god")->on && Count("SET_ENTITY_INVINCIBLE") == 1);
 }
@@ -1328,7 +1331,7 @@ void TestLookThroughModelWrapper() {
         fx.t.BuildMenu(menu);
         bool who = false;
         for (const auto& it : menu.Root().Items())
-            if (it.page && it.label != "Beta test" && it.label != "NPCs")  // these hold Kerosene's switch, not the model wrapper
+            if (it.page && it.label != "Beta test" && it.label != "People")  // these hold Kerosene's switch, not the model wrapper
                 for (const auto& sub : it.page->Items()) who = who || sub.label == "Become someone";
         CHECK(!who);
     }

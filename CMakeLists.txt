@@ -31,6 +31,9 @@ add_compile_options($<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi>)
 # Release: whole-program optimisation, unused code and data dropped, identical functions folded.
 add_compile_options($<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/GL> $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Gw> $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Gy>)
 add_link_options($<$<CONFIG:Release>:/LTCG>)
+# 2026-12-11: the DLLs and the installer name only the .pdb file, not the folder it was built in (no path of the
+# builder's PC inside what is shipped).
+add_link_options($<$<CONFIG:Release>:/PDBALTPATH:%_PDB%>)
 set(CMAKE_STATIC_LINKER_FLAGS_RELEASE "${CMAKE_STATIC_LINKER_FLAGS_RELEASE} /LTCG")
 set(SHVI_RELEASE_PDB_LINK "$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 

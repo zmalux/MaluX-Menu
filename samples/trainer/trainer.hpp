@@ -761,7 +761,7 @@ inline constexpr const char* kSpawnChecked = "2026-11-26: ped and object creatio
 
 enum class Category { Player, Police, Appearance, Gym, Animations, Weapons, Vehicle, Tuning, Spawn, Teleport, Time, Weather, World, Misc, Mission, Money, Npcs, Beta, Count };
 inline const char* CategoryName(Category c) {
-    static const char* n[] = {"PLAYER", "POLICE", "APPEARANCE", "BODY AND GYM", "ANIMATIONS", "WEAPONS", "VEHICLE", "TUNING", "SPAWN", "TELEPORT", "TIME", "WEATHER", "WORLD", "MISC", "MISSION", "MONEY", "NPCS", "BETA TEST"};
+    static const char* n[] = {"PLAYER", "POLICE", "APPEARANCE", "BODY AND GYM", "ANIMATIONS", "WEAPONS", "VEHICLE", "TUNING", "SPAWN", "TELEPORT", "TIME AND WEATHER", "WEATHER", "WORLD", "CAMERA, HUD AND SCREEN", "STORY AND MISSIONS", "MONEY", "PEOPLE", "BETA TEST"};
     return n[static_cast<int>(c)];
 }
 
@@ -1008,7 +1008,8 @@ public:
         static const std::pair<const char*, Category> kMoves[] = {
             {"player.clearwanted", Category::Police}, {"player.neverwanted", Category::Police}, {"player.setwanted", Category::Police},
             {"player.maxwanted", Category::Police}, {"player.wantedoff", Category::Police}, {"player.ignored", Category::Police},
-            {"player.policeignore", Category::Police}, {"player.ghost", Category::Police}, {"player.profilelock", Category::Police},
+            {"player.policeignore", Category::Police}, {"player.ghost", Category::Police}, {"player.profilelock", Category::Mission},
+            {"player.profilejason", Category::Mission}, {"player.profilelucia", Category::Mission}, {"player.profileread", Category::Mission},
             {"player.sixstars", Category::Police}, {"player.firstperson", Category::Misc}, {"player.firstpersonveh", Category::Misc}};
         for (const auto& [id, cat] : kMoves)
             if (Feature* f = Find(id)) f->cat = cat;
@@ -3694,7 +3695,7 @@ public:
                   "player.vitals", "player.keepvitals", "player.vitalindex", "player.vitalvalue", "player.nodamage",
                   "player.proofs", "player.onlyplayerdamage", "player.noragdoll", "player.suicide"}},
             {C::Police, "Wanted level", {"player.sixstars", "player.clearwanted", "player.neverwanted", "player.setwanted", "player.maxwanted",
-                  "player.lockwanted", "player.clearheat", "player.wantedoff", "player.ignored", "player.policeignore", "player.ghost", "player.profilelock"}},
+                  "player.lockwanted", "player.clearheat", "player.wantedoff", "player.ignored", "player.policeignore", "player.ghost"}},
             {C::Player, "Abilities", {"player.stamina", "player.breath", "player.ability", "player.abilitycharge",
                   "player.abilityfull", "player.abilityreset", "player.abilityoff", "player.accuracy", "player.focusinf", "player.focusrefill", "player.staminalock", "player.hunger", "player.fatigue"}},
             {C::Player, "Movement", {"player.runspeed", "player.moverate", "player.fastrun", "player.autowalk", "player.jump", "player.launch",
@@ -3787,8 +3788,8 @@ public:
             {C::Misc, "Presets (Palmline)", {"preset.drive", "preset.chaos", "preset.calm"}},
             {C::Mission, "Mission", {"misc.skipstage", "misc.restartstage", "misc.restartmission", "misc.quitmission", "misc.forcefail"}},
             {C::Mission, "Cutscenes", {"skip.cutscene", "skip.auto", "skip.opening"}},
-            {C::Mission, "Relationship and criminal profile", {"rel.value", "rel.set", "rel.lock", "rel.show", "crim.who", "crim.profile", "crim.apply",
-                  "crim.score", "crim.lock", "crim.show"}},
+            {C::Mission, "Relationship and criminal profile", {"rel.value", "rel.set", "rel.lock", "rel.show", "player.profilejason",
+                  "player.profilelucia", "player.profilelock", "player.profileread"}},
             {C::Mission, "Jason and Lucia", {"player.storytake", "player.storyswitch", "player.bringsecond", "player.stoptasks", "teleport.tosecond", "veh.jasonpersonal", "misc.character"}},
             {C::Mission, "Spawn story characters", {"spawn.other", "spawn.character", "spawn.charspawn", "spawn.charlist", "spawn.charinfo",
                   "spawn.charbring", "spawn.chardespawn"}},
@@ -3877,9 +3878,9 @@ public:
     static int MenuHost(int c) {
         using C = Category;
         switch (static_cast<C>(c)) {
-            case C::Gym: return static_cast<int>(C::Player);
-            case C::Tuning: return static_cast<int>(C::Vehicle);
-            case C::Time: case C::Weather: case C::Misc: return static_cast<int>(C::World);
+            // 2026-12-11 menu: long pages split. Body and gym, Tuning, Time and weather, Camera/HUD/screen are pages
+            // of their own, opened from the top of Player, Vehicles and World.
+            case C::Weather: return static_cast<int>(C::Time);
             default: return c;
         }
     }
@@ -3891,24 +3892,24 @@ public:
         becomeWho_ = nullptr;  // the previous menu's pages are gone
         becomeGroups_.clear();
         becomeState_ = 0;
-        static const char* const kTitles[] = {"Player", "Police", "Appearance", "Body and gym", "Animations", "Weapons", "Vehicle", "Tuning", "Spawn", "Teleport", "Time", "Weather", "World", "Misc", "Mission and story", "Money", "NPCs", "Beta test"};
-        static const char* const kHints[] = {"Health, abilities, movement",
-                                             "Never wanted, wanted level, the police",
+        static const char* const kTitles[] = {"Player", "Police", "Appearance", "Body and gym", "Animations", "Weapons", "Vehicle", "Tuning", "Spawn", "Teleport", "Time and weather", "Weather", "World", "Camera, HUD and screen", "Story and missions", "Money", "People", "Beta test"};
+        static const char* const kHints[] = {"Health, abilities, movement, super powers",
+                                             "Wanted level: clear it, lock it, never wanted",
                                              "Change your look: people around you, the other character, saved looks",
                                              "Body shape: muscle and weight, part by part",
                                              "Sit, smoke, dance and more: on you or the people near you",
-                                             "Ammo, weapon collections, equip",
+                                             "Give weapons, ammo, gun modes (teleport gun, fun gun)",
                                              "The vehicle you are in: repair, driving, lights, doors",
                                              "Performance parts, paint, extras and tyre smoke for the car you are in",
                                              "Story characters, models, nearby entities",
-                                             "Waypoint, slots, coordinates, no-clip",
-                                             "Clock, presets, game speed",
+                                             "Waypoint, places, saved positions, no-clip, freecam",
+                                             "Clock, game speed, weather, sky",
                                              "Weather type, rain and wind",
-                                             "Traffic, pedestrians, nearby actions, gravity",
-                                             "Camera, screen effects, radio, logging",
-                                             "Cutscenes, mission stages, story characters, relationship and criminal profile",
+                                             "Traffic, nearby vehicles, map, water, physics",
+                                             "First person, HUD, ESP and radar, screen and sound, presets, logging",
+                                             "Skip or restart missions, cutscenes, Jason and Lucia, relationship, criminal profile",
                                              "Give cash, fill or lock the wallet, the bank",
-                                             "Become someone, people around you, the nearest person, bodyguards and squad",
+                                             "Become someone, people around you, bodyguards and squad",
                                              "Not tested yet: try them, then tell what happened"};
         Page* pages[static_cast<int>(Category::Count)] = {};
         // 2026-12-09 menu plan: 17 main pages down to 8. Police, Body and gym, Animations go on Player's page; Tuning on
@@ -3933,9 +3934,27 @@ public:
             cars.Flat();  // one list under its headings, no tabs (2026-12-08)
             pages[static_cast<int>(Category::Vehicle)]->Submenu("Spawn vehicle", cars).Icon("icons/spawnvehicle")
                 .Hint("Every vehicle of the game: cars, bikes, boats, aircraft...");
-            pages[static_cast<int>(Category::Spawn)]->Submenu("Spawn vehicle", cars).Icon("icons/spawnvehicle")
-                .Hint("Every vehicle of the game: cars, police and military, bikes, boats, aircraft...");
             BuildVehiclePages(menu, cars);
+        }
+        // 2026-12-11 menu: the split pages, opened from the top of their main page (only when something on them runs).
+        {
+            using C = Category;
+            auto shownOn = [this](C cat) {
+                int n = 0;
+                for (auto& f : features_)
+                    if (MenuHost(static_cast<int>(f.cat)) == static_cast<int>(cat) && f.available && !f.hidden && ShownInMenu(f)) ++n;
+                return n;
+            };
+            struct Sub { C host, page; const char* title; const char* icon; const char* hint; };
+            static const Sub kSubs[] = {
+                {C::Player, C::Gym, "Body and gym", "gym", "Muscle and weight part by part, skill ranks, gym levels"},
+                {C::Vehicle, C::Tuning, "Tuning", "tuning", "Performance parts, paint and neon, extras, tyre smoke"},
+                {C::World, C::Time, "Time and weather", "time", "Clock, game speed, weather, rain and wind, sky"},
+                {C::World, C::Misc, "Camera, HUD and screen", "misc", "First person, HUD, ESP and radar, screen and sound, presets"}};
+            for (const Sub& sb : kSubs)
+                if (shownOn(sb.page))
+                    pages[static_cast<int>(sb.host)]->Submenu(sb.title, *pages[static_cast<int>(sb.page)])
+                        .Icon(std::string("icons/") + sb.icon).Hint(sb.hint);
         }
         menu_ = &menu;
         weaponSearchPage_ = &menu.AddPage("Give weapons");
@@ -3945,7 +3964,8 @@ public:
         Page& set = menu.AddPage("SETTINGS");
         {
             using C = Category;
-            static const C kRoot[] = {C::Player, C::Appearance, C::Animations, C::Money, C::Npcs, C::Police, C::Mission, C::Vehicle, C::Weapons, C::Spawn, C::Teleport, C::World, C::Beta};
+            // 2026-12-11 menu: by how often they are used; Beta test is in Settings.
+            static const C kRoot[] = {C::Player, C::Appearance, C::Vehicle, C::Weapons, C::Teleport, C::Money, C::Police, C::Mission, C::Npcs, C::Animations, C::World};
             static const char* const kIcons[] = {"player", "police", "appearance", "gym", "animations", "weapons", "vehicle", "tuning", "spawn",
                                                  "teleport", "time", "weather", "world", "misc", "mission", "money", "npcs", "beta"};
             static_assert(std::size(kIcons) == static_cast<std::size_t>(Category::Count), "one icon a category");
@@ -3958,9 +3978,9 @@ public:
                 if (!shown && rc != C::Vehicle) continue;  // nothing on it can run: not listed (Vehicles has Spawn vehicle)
                 // no option counts next to the pages (2026-12-09 menu plan: noise to a player)
                 menu.Root().Submenu(rc == C::Vehicle ? "Vehicles" : kTitles[c], *pages[c]).Icon(std::string("icons/") + kIcons[c])
-                    .Hint(rc == C::Player ? "Health, abilities, body and gym"
+                    .Hint(rc == C::Player ? "Health, abilities, movement; body and gym"
                           : rc == C::Vehicle ? "Spawn a vehicle; the one you are in: repair, driving, tuning"
-                          : rc == C::World ? "Time, weather, traffic and people, camera, visuals"
+                          : rc == C::World ? "Traffic, map, physics; time and weather; camera, HUD and screen"
                                            : kHints[c]);
             }
         }
@@ -4181,6 +4201,15 @@ public:
             .Toggle("Show experimental options", &settings.showExperimental, [this] { SaveSettings(); ++carsVersion_; })
             .Hint("Off: options not tested in this game yet are hidden, and the Beta test page with them.")
             .Submenu("Plugins", plugins).Icon("icons/misc").Hint("Other mods Chiev VI installs and opens: Modmee Character Editor");
+        // 2026-12-11 menu: Beta test lives here, shown with the experimental options.
+        if (settings.showExperimental) {
+            int beta = 0;
+            for (auto& f : features_)
+                if (f.cat == Category::Beta && f.available && !f.hidden && ShownInMenu(f)) ++beta;
+            if (beta)
+                set.Submenu("Beta test", *pages[static_cast<int>(Category::Beta)]).Icon("icons/beta")
+                    .Hint("Not tested yet: try them, then tell what happened");
+        }
     }
 
     void LogAvailability() {

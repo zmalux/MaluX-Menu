@@ -1263,3 +1263,74 @@ Watch Dogs|Watch Dogs|Watch Dogs|Watch Dogs|Watch Dogs|Watch Dogs
 MAIN MENU|MENU PRINCIPAL|MENÚ PRINCIPAL|MENU PRINCIPAL|主菜单|القائمة الرئيسية
 MiMi|MiMi|MiMi|MiMi|MiMi|MiMi
 Lock the criminal profiles|Verrouiller les profils criminels|Bloquear los perfiles criminales|Travar os perfis criminais|锁定犯罪档案|قفل الملفات الإجرامية
+People|Personnes|Personas|Pessoas|人物|الأشخاص
+PEOPLE|PERSONNES|PERSONAS|PESSOAS|人物|الأشخاص
+Police|Police|Policía|Polícia|警察|الشرطة
+Story and missions|Histoire et missions|Historia y misiones|História e missões|剧情和任务|القصة والمهمات
+STORY AND MISSIONS|HISTOIRE ET MISSIONS|HISTORIA Y MISIONES|HISTÓRIA E MISSÕES|剧情和任务|القصة والمهمات
+Time and weather|Heure et météo|Hora y clima|Hora e clima|时间和天气|الوقت والطقس
+TIME AND WEATHER|HEURE ET MÉTÉO|HORA Y CLIMA|HORA E CLIMA|时间和天气|الوقت والطقس
+Camera, HUD and screen|Caméra, HUD et écran|Cámara, HUD y pantalla|Câmera, HUD e tela|镜头、HUD 和屏幕|الكاميرا والواجهة والشاشة
+CAMERA, HUD AND SCREEN|CAMÉRA, HUD ET ÉCRAN|CÁMARA, HUD Y PANTALLA|CÂMERA, HUD E TELA|镜头、HUD 和屏幕|الكاميرا والواجهة والشاشة
+Beta test|Test bêta|Prueba beta|Teste beta|测试版|تجربة
+Not tested yet: try them, then tell what happened|Pas encore testé : essaie, puis dis ce qui s'est passé|Aún sin probar: pruébalos y cuenta qué pasó|Ainda não testado: experimente e conte o que aconteceu|尚未测试：试试看，然后说说结果|لم تُجرَّب بعد: جرّبها ثم أخبر بما حدث
+Health, abilities, movement, super powers|Santé, capacités, mouvement, super-pouvoirs|Salud, habilidades, movimiento, superpoderes|Vida, habilidades, movimento, superpoderes|生命、能力、移动、超能力|الصحة والقدرات والحركة والقوى الخارقة
+Health, abilities, movement; body and gym|Santé, capacités, mouvement ; corps et salle de sport|Salud, habilidades, movimiento; cuerpo y gimnasio|Vida, habilidades, movimento; corpo e academia|生命、能力、移动；身体和健身|الصحة والقدرات والحركة؛ الجسم والنادي
+Wanted level: clear it, lock it, never wanted|Niveau de recherche : effacer, bloquer, jamais recherché|Nivel de búsqueda: borrar, fijar, nunca buscado|Nível de procurado: limpar, travar, nunca procurado|通缉等级：清除、锁定、永不通缉|مستوى المطلوبية: مسحه، تثبيته، غير مطلوب أبداً
+Give weapons, ammo, gun modes (teleport gun, fun gun)|Donner des armes, munitions, modes d'arme (arme de téléportation, arme fun)|Dar armas, munición, modos de arma (pistola de teletransporte, pistola divertida)|Dar armas, munição, modos de arma (arma de teleporte, arma divertida)|给予武器、弹药、枪械模式（传送枪、趣味枪）|إعطاء أسلحة وذخيرة وأوضاع السلاح (مسدس النقل، المسدس الممتع)
+Waypoint, places, saved positions, no-clip, freecam|Repère, lieux, positions enregistrées, no-clip, caméra libre|Marcador, lugares, posiciones guardadas, no-clip, cámara libre|Marcador, lugares, posições salvas, no-clip, câmera livre|路标、地点、保存的位置、穿墙、自由镜头|العلامة والأماكن والمواقع المحفوظة واختراق الجدران والكاميرا الحرة
+Clock, game speed, weather, sky|Horloge, vitesse du jeu, météo, ciel|Reloj, velocidad del juego, clima, cielo|Relógio, velocidade do jogo, clima, céu|时钟、游戏速度、天气、天空|الساعة وسرعة اللعبة والطقس والسماء
+Clock, game speed, weather, rain and wind, sky|Horloge, vitesse du jeu, météo, pluie et vent, ciel|Reloj, velocidad del juego, clima, lluvia y viento, cielo|Relógio, velocidade do jogo, clima, chuva e vento, céu|时钟、游戏速度、天气、雨和风、天空|الساعة وسرعة اللعبة والطقس والمطر والرياح والسماء
+Traffic, nearby vehicles, map, water, physics|Circulation, véhicules proches, carte, eau, physique|Tráfico, vehículos cercanos, mapa, agua, física|Trânsito, veículos próximos, mapa, água, física|交通、附近车辆、地图、水、物理|المرور والمركبات القريبة والخريطة والماء والفيزياء
+Traffic, map, physics; time and weather; camera, HUD and screen|Circulation, carte, physique ; heure et météo ; caméra, HUD et écran|Tráfico, mapa, física; hora y clima; cámara, HUD y pantalla|Trânsito, mapa, física; hora e clima; câmera, HUD e tela|交通、地图、物理；时间和天气；镜头、HUD 和屏幕|المرور والخريطة والفيزياء؛ الوقت والطقس؛ الكاميرا والواجهة والشاشة
+First person, HUD, ESP and radar, screen and sound, presets|Première personne, HUD, ESP et radar, écran et son, préréglages|Primera persona, HUD, ESP y radar, pantalla y sonido, ajustes rápidos|Primeira pessoa, HUD, ESP e radar, tela e som, predefinições|第一人称、HUD、ESP 和雷达、屏幕和声音、预设|منظور الشخص الأول والواجهة وESP والرادار والشاشة والصوت والإعدادات الجاهزة
+First person, HUD, ESP and radar, screen and sound, presets, logging|Première personne, HUD, ESP et radar, écran et son, préréglages, journal|Primera persona, HUD, ESP y radar, pantalla y sonido, ajustes rápidos, registro|Primeira pessoa, HUD, ESP e radar, tela e som, predefinições, registro|第一人称、HUD、ESP 和雷达、屏幕和声音、预设、日志|منظور الشخص الأول والواجهة وESP والرادار والشاشة والصوت والإعدادات الجاهزة والسجل
+Skip or restart missions, cutscenes, Jason and Lucia, relationship, criminal profile|Passer ou recommencer des missions, cinématiques, Jason et Lucia, relation, profil criminel|Saltar o reiniciar misiones, cinemáticas, Jason y Lucia, relación, perfil criminal|Pular ou reiniciar missões, cenas, Jason e Lucia, relacionamento, perfil criminal|跳过或重来任务、过场动画、Jason 和 Lucia、关系、犯罪档案|تخطي المهمات أو إعادتها والمشاهد وجيسون ولوسيا والعلاقة والملف الإجرامي
+Become someone, people around you, bodyguards and squad|Devenir quelqu'un, les gens autour, gardes du corps et escouade|Convertirse en alguien, gente alrededor, guardaespaldas y escuadrón|Virar outra pessoa, pessoas em volta, guarda-costas e esquadrão|变成别人、周围的人、保镖和小队|كن شخصاً آخر، الناس حولك، الحراس والفرقة
+Muscle and weight part by part, skill ranks, gym levels|Muscle et poids partie par partie, rangs de compétence, niveaux de salle|Músculo y peso por partes, rangos de habilidad, niveles de gimnasio|Músculo e peso parte por parte, níveis de habilidade, níveis de academia|分部位的肌肉和体重、技能等级、健身等级|العضلات والوزن جزءاً جزءاً ومراتب المهارة ومستويات النادي
+Performance parts, paint and neon, extras, tyre smoke|Pièces de performance, peinture et néon, extras, fumée des pneus|Piezas de rendimiento, pintura y neón, extras, humo de neumáticos|Peças de desempenho, pintura e neon, extras, fumaça dos pneus|性能部件、喷漆和霓虹、附加件、轮胎烟雾|قطع الأداء والطلاء والنيون والإضافات ودخان الإطارات
+Relationship and criminal profile|Relation et profil criminel|Relación y perfil criminal|Relacionamento e perfil criminal|关系和犯罪档案|العلاقة والملف الإجرامي
+Jason and Lucia|Jason et Lucia|Jason y Lucia|Jason e Lucia|Jason 和 Lucia|جيسون ولوسيا
+Spawn story characters|Faire apparaître des personnages de l'histoire|Aparecer personajes de la historia|Criar personagens da história|生成剧情角色|استدعاء شخصيات القصة
+Wallet and bank|Portefeuille et banque|Cartera y banco|Carteira e banco|钱包和银行|المحفظة والبنك
+Bodyguards and squad|Gardes du corps et escouade|Guardaespaldas y escuadrón|Guarda-costas e esquadrão|保镖和小队|الحراس والفرقة
+People around you|Les gens autour de toi|Gente a tu alrededor|Pessoas em volta|你周围的人|الناس حولك
+Presets (Palmline)|Préréglages (Palmline)|Ajustes rápidos (Palmline)|Predefinições (Palmline)|预设 (Palmline)|إعدادات جاهزة (Palmline)
+Give cash, fill or lock the wallet, the bank|Donner de l'argent, remplir ou bloquer le portefeuille, la banque|Dar dinero, llenar o fijar la cartera, el banco|Dar dinheiro, encher ou travar a carteira, o banco|给现金、填满或锁定钱包、银行|إعطاء نقود، ملء المحفظة أو تثبيتها، البنك
+Lock wanted level|Bloquer le niveau de recherche|Fijar nivel de búsqueda|Travar nível de procurado|锁定通缉等级|تثبيت مستوى المطلوبية
+Lock cash on hand|Bloquer l'argent en poche|Fijar el dinero en mano|Travar o dinheiro na mão|锁定现金|تثبيت النقود
+Lock bank balance|Bloquer le solde bancaire|Fijar el saldo del banco|Travar o saldo do banco|锁定银行余额|تثبيت رصيد البنك
+Relationship (0-100)|Relation (0-100)|Relación (0-100)|Relacionamento (0-100)|关系 (0-100)|العلاقة (0-100)
+Set relationship|Régler la relation|Fijar la relación|Definir o relacionamento|设置关系|ضبط العلاقة
+Lock relationship|Bloquer la relation|Bloquear la relación|Travar o relacionamento|锁定关系|تثبيت العلاقة
+Show relationship|Afficher la relation|Mostrar la relación|Mostrar o relacionamento|显示关系|عرض العلاقة
+Unlimited Focus|Focus illimité|Concentración ilimitada|Foco ilimitado|无限专注|تركيز غير محدود
+Refill Focus|Recharger le Focus|Recargar concentración|Recarregar o foco|补满专注|ملء التركيز
+Unlimited stamina (no drain)|Endurance illimitée (pas de baisse)|Aguante ilimitado (no se gasta)|Fôlego ilimitado (não gasta)|无限耐力（不消耗）|قدرة تحمل غير محدودة (لا تنفد)
+Set hunger (0-100)|Régler la faim (0-100)|Fijar el hambre (0-100)|Definir a fome (0-100)|设置饥饿 (0-100)|ضبط الجوع (0-100)
+Set fatigue (0-100)|Régler la fatigue (0-100)|Fijar el cansancio (0-100)|Definir o cansaço (0-100)|设置疲劳 (0-100)|ضبط التعب (0-100)
+Clear police attention (even at 0 stars)|Effacer l'attention de la police (même à 0 étoile)|Quitar la atención de la policía (incluso con 0 estrellas)|Limpar a atenção da polícia (mesmo com 0 estrelas)|清除警察关注（即使 0 星）|إزالة انتباه الشرطة (حتى بلا نجوم)
+Teleport gun|Arme de téléportation|Pistola de teletransporte|Arma de teleporte|传送枪|مسدس النقل
+Flying car (fast, throttle + pull back)|Voiture volante (vite, accélérer + tirer en arrière)|Coche volador (rápido, acelerar + tirar atrás)|Carro voador (rápido, acelerar + puxar pra trás)|飞行汽车（高速，油门 + 后拉）|سيارة طائرة (بسرعة، دواسة + سحب للخلف)
+Into the nearest train|Dans le train le plus proche|Al tren más cercano|Entrar no trem mais próximo|进入最近的火车|إلى أقرب قطار
+Spawned cars need no key|Les voitures créées n'ont pas besoin de clé|Los coches creados no necesitan llave|Carros criados não precisam de chave|生成的车无需钥匙|السيارات المستدعاة لا تحتاج مفتاحاً
+Unlock (no key needed)|Déverrouiller (pas de clé)|Desbloquear (sin llave)|Destravar (sem chave)|解锁（无需钥匙）|فتح القفل (بلا مفتاح)
+Refuel|Faire le plein|Repostar|Abastecer|加油|تزويد بالوقود
+Infinite fuel (Kerosene)|Carburant infini (Kerosene)|Combustible infinito (Kerosene)|Combustível infinito (Kerosene)|无限燃料 (Kerosene)|وقود لا ينفد (Kerosene)
+Play as nearest NPC (keeps their clothes)|Jouer le PNJ le plus proche (garde ses vêtements)|Jugar como el NPC más cercano (con su ropa)|Jogar como o NPC mais próximo (com as roupas dele)|扮演最近的 NPC（保留其衣服）|العب بدور أقرب شخصية (بملابسها)
+Reveal the whole map (press twice)|Révéler toute la carte (appuyer deux fois)|Revelar todo el mapa (pulsa dos veces)|Revelar o mapa inteiro (aperte duas vezes)|显示整张地图（按两次）|كشف الخريطة كاملة (اضغط مرتين)
+Log a bench press set (12 reps)|Noter une série de développé couché (12 reps)|Registrar una serie de press de banca (12 reps)|Registrar uma série de supino (12 reps)|记录一组卧推（12 次）|تسجيل مجموعة ضغط بنش (12 تكراراً)
+Log a treadmill set (60 s)|Noter une série de tapis (60 s)|Registrar una serie de cinta (60 s)|Registrar uma série de esteira (60 s)|记录一组跑步机（60 秒）|تسجيل مجموعة جهاز المشي (60 ث)
+Preset: Drive (car god mode, auto repair, police ignore you)|Préréglage : Conduite (voiture invincible, réparation auto, la police t'ignore)|Ajuste: Conducir (coche invencible, reparación auto, la policía te ignora)|Predefinição: Dirigir (carro invencível, reparo automático, polícia te ignora)|预设：驾驶（车辆无敌、自动修理、警察无视你）|إعداد: قيادة (سيارة لا تُدمَّر، إصلاح تلقائي، الشرطة تتجاهلك)
+Preset: Chaos (riot, explosive ammo, no reload)|Préréglage : Chaos (émeute, munitions explosives, sans recharger)|Ajuste: Caos (disturbios, munición explosiva, sin recargar)|Predefinição: Caos (tumulto, munição explosiva, sem recarregar)|预设：混乱（暴乱、爆炸弹药、无需装弹）|إعداد: فوضى (شغب، ذخيرة متفجرة، بلا إعادة تعبئة)
+Preset: Calm (turns those off)|Préréglage : Calme (désactive tout ça)|Ajuste: Calma (los apaga)|Predefinição: Calma (desliga esses)|预设：平静（关闭以上）|إعداد: هدوء (يوقف ما سبق)
+Get in a vehicle first|Monte d'abord dans un véhicule|Sube primero a un vehículo|Entre num veículo primeiro|先上车|اركب مركبة أولاً
+Get out of the vehicle first|Descends d'abord du véhicule|Bájate primero del vehículo|Saia do veículo primeiro|先下车|انزل من المركبة أولاً
+Refuelled|Plein fait|Repostado|Abastecido|已加油|تم التزويد بالوقود
+Focus refilled|Focus rechargé|Concentración recargada|Foco recarregado|专注已补满|تم ملء التركيز
+Unlocked: no key needed|Déverrouillé : pas de clé|Desbloqueado: sin llave|Destravado: sem chave|已解锁：无需钥匙|مفتوح: بلا مفتاح
+Cash locked at %s|Argent bloqué à %s|Dinero fijado en %s|Dinheiro travado em %s|现金锁定为 %s|النقود مثبتة على %s
+Bank locked at %s|Banque bloquée à %s|Banco fijado en %s|Banco travado em %s|银行锁定为 %s|البنك مثبت على %s
+Wanted level locked at %d|Niveau de recherche bloqué à %d|Nivel de búsqueda fijado en %d|Nível de procurado travado em %d|通缉等级锁定为 %d|مستوى المطلوبية مثبت على %d
+Relationship set to %d|Relation réglée à %d|Relación fijada en %d|Relacionamento definido em %d|关系设为 %d|العلاقة مضبوطة على %d
+Relationship locked on %d|Relation bloquée à %d|Relación fijada en %d|Relacionamento travado em %d|关系锁定为 %d|العلاقة مثبتة على %d
