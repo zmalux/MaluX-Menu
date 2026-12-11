@@ -64,7 +64,8 @@ add_library(shvi_core_lib STATIC
   src/core/trampoline.cpp
   src/core/title_finder.cpp
   src/engine/draw.cpp
-  src/core/ui_win.cpp)
+  src/core/ui_win.cpp
+  src/core/host_menu_share.cpp)
 target_include_directories(shvi_core_lib PUBLIC src sdk/include)
 target_link_libraries(shvi_core_lib PUBLIC shell32)
 

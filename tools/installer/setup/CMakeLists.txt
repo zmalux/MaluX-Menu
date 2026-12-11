@@ -1,6 +1,6 @@
 # MaluX-Menu.exe: the installer for people who have never installed a mod. The core, the menu, the native table
 # and the languages are built into it as resources; see setup.cpp.
-set(CHIEV_VERSION "0.6.9" CACHE STRING "Chiev VI version shown by the installer")
+set(CHIEV_VERSION "0.7.0" CACHE STRING "Chiev VI version shown by the installer")
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(setup_bin ${CMAKE_CURRENT_BINARY_DIR})

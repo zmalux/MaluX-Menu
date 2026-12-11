@@ -1328,7 +1328,7 @@ void TestLookThroughModelWrapper() {
         fx.t.BuildMenu(menu);
         bool who = false;
         for (const auto& it : menu.Root().Items())
-            if (it.page && it.label != "Beta test" && it.label != "Appearance")  // these hold Kerosene's switch, not the model wrapper
+            if (it.page && it.label != "Beta test" && it.label != "NPCs")  // these hold Kerosene's switch, not the model wrapper
                 for (const auto& sub : it.page->Items()) who = who || sub.label == "Become someone";
         CHECK(!who);
     }

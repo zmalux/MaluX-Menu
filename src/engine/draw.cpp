@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 
 namespace shvi::draw {
@@ -117,9 +118,19 @@ void Text(const char* utf8, float x, float y, float scale, std::int32_t font, st
     List().AddText(std::string_view(utf8), x, y, scale, rgba, align, font);
 }
 
+namespace {
+std::atomic<std::int64_t> g_menuHeldMs{0};  // when a plugin last held the game's menu controls (steady clock, ms)
+std::int64_t NowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+}  // namespace
+
 void DisableMenuControls() {
+    g_menuHeldMs.store(NowMs(), std::memory_order_relaxed);
     if (Platform* p = g_platform.load()) p->DisableMenuControls();
 }
+
+bool MenuHoldingControls() { return NowMs() - g_menuHeldMs.load(std::memory_order_relaxed) < 250; }
 
 std::int32_t Image(const char* relative, float x, float y, float w, float h, std::uint32_t rgba, float radius, std::int32_t fit) {
     if (!relative || !*relative) return 0;

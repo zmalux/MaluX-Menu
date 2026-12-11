@@ -53,6 +53,10 @@ Other credits
   lock and jam-guns hooks.
   Z-ROX (GPL-3.0-or-later), via FRO Trainer: some game addresses, byte
   patterns and menu layout values.
+  Z-ROX / Zettrox's controller hold (cgbj-controller-hold.patch, GPL-3.0),
+  as larp's and LarpCity Neo's menu_share page: the shared page a menu
+  writes so the host keeps the pad's menu buttons from the title
+  (src/core/host_menu_share.cpp speaks it).
   ViceX / Draco7z: paint and tracker addresses.
   gta6master (MIT): skill ranks (attributes).
   Kerosene (ACDevkit, https://github.com/ACDevkit/Kerosene, MIT): how to
@@ -74,6 +78,20 @@ Other credits
   target speed), and No-clip (fly the player or the vehicle with collision off,
   WASD/stick and up/down, camera rotation units learnt), in
   samples/trainer/trainer.hpp and samples/trainer/trainer_main.cpp.
+  From Kerosene 0.10.1: Reveal Map (fog map 0x36548962, Kyuhl #48),
+  Unlimited/Refill Focus, Lock Wanted Level, Relationship set and lock
+  (mzaawy #49: the widened range at image + 0x0A94B7A8), Criminal Profile,
+  No Key Needed (Gamen0ut #54), Refuel and Infinite Fuel, and Play as Nearest
+  NPC (woxa99 #20), in samples/trainer/trainer.hpp.
+  WorldSmith Trainer VI (https://gitlab.com/WorldSmithVI/WorldSmithTrainerVI,
+  GPL-3.0-or-later): the flying car (src/flycar.rs), the teleport gun and
+  sitting in a hit vehicle (src/weapons.rs), and into the nearest train.
+  larp-trainer (Yoshi-233, https://github.com/Yoshi-233/larp-trainer,
+  GPL-3.0): hunger and fatigue (ped attributes 9 and 10), logging bench press
+  and treadmill sets, clearing police attention (faction crimes), and
+  unlimited stamina by the depletion multiplier.
+  Palmline (Raxu14, https://github.com/Raxu14/palmline, GPL-3.0): the Drive,
+  Chaos and Calm presets.
   From Kerosene 0.9 (MIT): Defend you (src/bodyguards.cpp scanFoes), the
   detached freecam in its no-clip mode, Ghost observer and Move player to
   camera (src/freecam.cpp), the ESP boxes, health bars, tracers, off-screen

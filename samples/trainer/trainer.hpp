@@ -759,9 +759,9 @@ inline constexpr const char* kSpawnBlocked = "the ped is not created (flags zero
 // 64-bit key: with the 32-bit hash the creation fails its model check and completes at once with no entity.
 inline constexpr const char* kSpawnChecked = "2026-11-26: ped and object creation through the script wrappers completes with the new entity once the task is pinned (ABI 1.7) and the model is the full 64-bit key";
 
-enum class Category { Player, Police, Appearance, Gym, Animations, Weapons, Vehicle, Tuning, Spawn, Teleport, Time, Weather, World, Misc, Beta, Count };
+enum class Category { Player, Police, Appearance, Gym, Animations, Weapons, Vehicle, Tuning, Spawn, Teleport, Time, Weather, World, Misc, Mission, Money, Npcs, Beta, Count };
 inline const char* CategoryName(Category c) {
-    static const char* n[] = {"PLAYER", "POLICE", "APPEARANCE", "BODY AND GYM", "ANIMATIONS", "WEAPONS", "VEHICLE", "TUNING", "SPAWN", "TELEPORT", "TIME", "WEATHER", "WORLD", "MISC", "BETA TEST"};
+    static const char* n[] = {"PLAYER", "POLICE", "APPEARANCE", "BODY AND GYM", "ANIMATIONS", "WEAPONS", "VEHICLE", "TUNING", "SPAWN", "TELEPORT", "TIME", "WEATHER", "WORLD", "MISC", "MISSION", "MONEY", "NPCS", "BETA TEST"};
     return n[static_cast<int>(c)];
 }
 
@@ -1012,6 +1012,19 @@ public:
             {"player.sixstars", Category::Police}, {"player.firstperson", Category::Misc}, {"player.firstpersonveh", Category::Misc}};
         for (const auto& [id, cat] : kMoves)
             if (Feature* f = Find(id)) f->cat = cat;
+        // 2026-12-10 menu: a Mission page; police versions only in Spawn vehicle > Police & military.
+        for (const char* id : {"skip.cutscene", "skip.auto", "skip.opening", "misc.skipstage", "misc.restartstage", "misc.restartmission",
+                               "misc.quitmission", "misc.forcefail", "player.storytake", "player.storyswitch", "player.bringsecond",
+                               "player.stoptasks", "rel.value", "rel.set", "rel.lock", "rel.show", "crim.who", "crim.profile", "crim.apply",
+                               "crim.score", "crim.lock", "crim.show", "teleport.tosecond", "veh.jasonpersonal", "spawn.other", "spawn.character",
+                               "spawn.charspawn", "spawn.charlist", "spawn.charinfo", "spawn.charbring", "spawn.chardespawn", "misc.character"})
+            if (Feature* f = Find(id)) f->cat = Category::Mission;
+        for (const char* id : {"money.amount", "money.give", "money.fill", "money.keepfull", "money.nolimit", "money.show", "money.bankstep", "money.bankadd", "money.banktake", "money.lockcash", "money.lockbank", "money.armour"})
+            if (Feature* f = Find(id)) f->cat = Category::Money;
+        for (const char* id : {"player.becomeas", "player.becomenear", "player.playnpc", "player.becomestory", "npc.freeze", "npc.unfreeze", "npc.attack", "npc.handsup", "npc.kill", "npc.launch", "world.protectpeds", "world.killpeds", "world.revive", "world.pedcash", "world.givepedcash", "world.freezepeds", "world.deletepeds", "world.restrain", "world.release", "world.surrender", "world.launchpeds", "world.stripnearby", "world.riot", "world.freezetraffic", "spawn.bodyguard", "squad.arm", "squad.dismiss", "spawn.squadmodel", "spawn.squadinvincible", "spawn.attacker", "spawn.gangwar", "spawn.zombies", "spawn.waves", "spawn.guardsattack", "spawn.cleansquad", "squad.recruit", "squad.attackaimed", "squad.defend", "squad.follow", "squad.hold", "squad.bring", "squad.ride", "squad.keepup", "spawn.ped", "spawn.pedcopy", "spawn.clone", "spawn.deletepeds"})
+            if (Feature* f = Find(id)) f->cat = Category::Npcs;
+        for (const char* id : {"veh.policever", "veh.policespawn"})
+            if (Feature* f = Find(id)) f->hidden = "in Spawn vehicle > Police & military";
     }
     void ApplyBeta() {
         for (const char* id : kBeta)
@@ -3543,6 +3556,7 @@ public:
         StepGive();
         StepPhoto(ctx_);
         StepSwap();
+        StepKerosene0101(now);
         RefreshBecomeMenu();
         StartupNotice();
         StepRestoreMods();
@@ -3680,20 +3694,19 @@ public:
                   "player.vitals", "player.keepvitals", "player.vitalindex", "player.vitalvalue", "player.nodamage",
                   "player.proofs", "player.onlyplayerdamage", "player.noragdoll", "player.suicide"}},
             {C::Police, "Wanted level", {"player.sixstars", "player.clearwanted", "player.neverwanted", "player.setwanted", "player.maxwanted",
-                  "player.wantedoff", "player.ignored", "player.policeignore", "player.ghost", "player.profilelock"}},
+                  "player.lockwanted", "player.clearheat", "player.wantedoff", "player.ignored", "player.policeignore", "player.ghost", "player.profilelock"}},
             {C::Player, "Abilities", {"player.stamina", "player.breath", "player.ability", "player.abilitycharge",
-                  "player.abilityfull", "player.abilityreset", "player.abilityoff", "player.accuracy"}},
+                  "player.abilityfull", "player.abilityreset", "player.abilityoff", "player.accuracy", "player.focusinf", "player.focusrefill", "player.staminalock", "player.hunger", "player.fatigue"}},
             {C::Player, "Movement", {"player.runspeed", "player.moverate", "player.fastrun", "player.autowalk", "player.jump", "player.launch",
                   "player.freeze", "player.nogravity", "player.entitygravity", "player.nocollision"}},
             {C::Player, "Visibility and state", {"player.invisible", "player.alpha", "player.sweat", "player.wet", "player.drunk",
                   "player.clean", "player.extinguish"}},
             {C::Player, "Emotes", {"player.handsup", "player.cower", "player.scenario", "player.stopemote"}},
             {C::Player, "Fun", {"player.superpunch", "player.launch", "player.skydive", "player.shockwave", "player.forcefield"}},
-            {C::Player, "Money", {"money.amount", "money.give", "money.fill", "money.keepfull", "money.nolimit", "money.show",
-                  "money.bankstep", "money.bankadd", "money.banktake", "money.armour"}},
+            {C::Money, "Wallet and bank", {"money.amount", "money.give", "money.fill", "money.keepfull", "money.nolimit", "money.show",
+                  "money.bankstep", "money.bankadd", "money.banktake", "money.lockcash", "money.lockbank", "money.armour"}},
             {C::Player, "Super powers", {"player.strength", "player.fly"}},
-            {C::Player, "Story", {"player.storytake", "player.storyswitch", "player.bringsecond", "player.stoptasks"}},
-            {C::Appearance, "Become someone", {"player.becomeas", "player.becomenear", "player.becomestory"}},
+            {C::Npcs, "Become someone", {"player.becomeas", "player.becomenear", "player.playnpc", "player.becomestory"}},
             {C::Appearance, "Outfits", {"player.outfitread", "player.outfitsave", "player.outfitscan", "player.outfits",
                   "player.outfitwear", "player.outfitnext", "player.outfitprev", "player.outfitjason", "player.outfitjasonwear", "player.outfitlucia",
                   "player.outfitluciawear", "player.outfitrandom"}},
@@ -3706,7 +3719,7 @@ public:
                   "player.looks", "player.lookwear"}},
             {C::Gym, "Skill ranks", {"player.attrhealth", "player.attrstamina", "player.attrmelee", "player.attrfocus",
                   "player.attrapply"}},
-            {C::Gym, "Gym levels", {"player.gymread", "player.gymfat", "player.gymmuscle", "player.gymcardio", "player.gymfocus",
+            {C::Gym, "Gym levels", {"player.gymbench", "player.gymtread", "player.gymread", "player.gymfat", "player.gymmuscle", "player.gymcardio", "player.gymfocus",
                   "player.gymapply"}},
             {C::Gym, "Chest", {"body.0", "body.1", "body.11", "body.12"}},
             {C::Gym, "Belly", {"body.9", "body.10"}},
@@ -3723,13 +3736,13 @@ public:
             {C::Weapons, "Ammo", {"weapon.infclip", "weapon.refill", "weapon.autorefill", "weapon.fillclip", "weapon.ammotype",
                   "weapon.setammo", "weapon.removeammo"}},
             {C::Weapons, "Gun modes", {"weapon.explosive", "weapon.oneshot", "weapon.ammolock", "weapon.jamothers",
-                  "weapon.fungun"}},
+                  "weapon.fungun", "weapon.tpgun"}},
             {C::Weapons, "Wear", {"weapon.neverwear", "weapon.clean"}},
             {C::Vehicle, "Condition", {"veh.repair", "veh.removetracker", "veh.autorepair", "veh.god", "veh.clean", "veh.dirt",
                   "veh.fixtyres", "veh.bursttyres", "veh.extinguish", "veh.explode", "veh.delete"}},
             {C::Vehicle, "Driving", {"veh.engine", "veh.boostspeed", "veh.boost", "veh.stop", "veh.handbrake", "veh.burnout",
                   "veh.flip", "veh.launch", "veh.nogravity", "veh.gravityvalue", "veh.holdgravity", "veh.seatbelt", "veh.nokeys",
-                  "veh.nofuel"}},
+                  "veh.nofuel", "veh.spawnnokey", "veh.unlocknokey", "veh.refuel", "veh.inffuel", "veh.flycar"}},
             {C::Vehicle, "Stunts", {"veh.hop", "veh.dash", "veh.bigjump", "veh.sidejump"}},
             {C::Vehicle, "Lights and doors", {"veh.lightson", "veh.lightsoff", "veh.lightsauto", "veh.fullbeam", "veh.hazards",
                   "veh.interiorlighton", "veh.interiorlightoff", "veh.siren", "veh.alarm", "veh.locks", "veh.opendoors",
@@ -3744,14 +3757,13 @@ public:
             {C::Tuning, "Extras", {"veh.extra", "veh.extraon", "veh.extraoff"}},
             {C::Tuning, "Tyre smoke and lights", {"veh.tyresmoke", "veh.lightmult", "veh.applylight", "veh.maxupgrade"}},
             {C::Spawn, "Models", {"spawn.model", "spawn.distance", "spawn.vehicle", "spawn.vehiclecopy", "spawn.collectvehicles",
-                  "spawn.ped", "spawn.pedcopy", "spawn.clone", "spawn.object", "spawn.objectcopy"}},
-            {C::Spawn, "Squad", {"spawn.bodyguard", "squad.arm", "squad.dismiss", "spawn.squadmodel", "spawn.squadinvincible", "spawn.attacker", "spawn.gangwar",
+                  "spawn.object", "spawn.objectcopy"}},
+            {C::Npcs, "Spawn people", {"spawn.ped", "spawn.pedcopy", "spawn.clone", "spawn.deletepeds"}},
+            {C::Npcs, "Bodyguards and squad", {"spawn.bodyguard", "squad.arm", "squad.dismiss", "spawn.squadmodel", "spawn.squadinvincible", "spawn.attacker", "spawn.gangwar",
                   "spawn.zombies", "spawn.waves", "spawn.guardsattack", "spawn.cleansquad"}},
-            {C::Spawn, "Squad orders", {"squad.recruit", "squad.attackaimed", "squad.defend", "squad.follow", "squad.hold", "squad.bring", "squad.ride", "squad.keepup"}},
-            {C::Spawn, "Story characters", {"spawn.other", "spawn.character", "spawn.charspawn", "spawn.charlist", "spawn.charinfo",
-                  "spawn.charbring", "spawn.chardespawn"}},
+            {C::Npcs, "Squad orders", {"squad.recruit", "squad.attackaimed", "squad.defend", "squad.follow", "squad.hold", "squad.bring", "squad.ride", "squad.keepup"}},
             {C::Spawn, "Clean up", {"spawn.deletepeds", "spawn.deletevehicles"}},
-            {C::Teleport, "Quick", {"teleport.tosecond", "tp.waypoint", "tp.clearwaypoint", "tp.step", "tp.forward", "tp.up",
+            {C::Teleport, "Quick", {"tp.train", "tp.waypoint", "tp.clearwaypoint", "tp.step", "tp.forward", "tp.up",
                   "tp.down", "tp.noclip", "tp.noclipspeed", "tp.heading", "tp.undo"}},
             {C::Teleport, "Freecam", {"cam.freecam", "cam.ghost", "cam.movetocam"}},
             {C::Teleport, "Places", {"tp.placecat", "tp.place", "tp.goplace", "tp.markplace"}},
@@ -3761,18 +3773,25 @@ public:
             {C::World, "Population", {"world.traffic", "world.holdtraffic", "world.peds", "world.holdpeds", "world.holdambient",
                   "world.flee", "world.nocops", "world.notrains", "world.noboats"}},
             {C::World, "Area", {"world.radius", "world.cleararea", "world.clearspare", "world.stopfires"}},
-            {C::World, "Nearby people", {"world.protectpeds", "world.killpeds", "world.revive", "world.pedcash", "world.givepedcash", "world.freezepeds",
+            {C::Npcs, "People around you", {"world.protectpeds", "world.killpeds", "world.revive", "world.pedcash", "world.givepedcash", "world.freezepeds",
                   "world.deletepeds", "world.restrain", "world.release", "world.surrender", "world.launchpeds", "world.stripnearby",
                   "world.riot", "world.freezetraffic"}},
             {C::World, "Nearby vehicles", {"world.deletevehicles", "world.explodevehicles", "world.repairvehicles",
                   "world.launchvehicles"}},
-            {C::World, "Nearest person", {"npc.freeze", "npc.unfreeze", "npc.attack", "npc.handsup", "npc.kill", "npc.launch"}},
+            {C::Npcs, "Nearest person", {"npc.freeze", "npc.unfreeze", "npc.attack", "npc.handsup", "npc.kill", "npc.launch"}},
             {C::World, "Map", {"world.revealfog", "world.fowid", "world.revealmap"}},
             {C::World, "Water", {"world.seastate", "world.sealevel", "world.applysealevel"}},
             {C::World, "Physics", {"world.explosiontype", "world.explosion", "world.orbital", "world.gravity", "world.pause"}},
             {C::World, "Scenery", {"world.lod", "world.holdlod", "world.freezeworld"}},
-            {C::Misc, "Cutscenes", {"skip.cutscene", "skip.auto", "skip.opening", "misc.hidehud"}},
-            {C::Misc, "Mission", {"misc.skipstage", "misc.restartstage", "misc.restartmission", "misc.quitmission", "misc.forcefail"}},
+            {C::Misc, "HUD", {"misc.hidehud"}},
+            {C::Misc, "Presets (Palmline)", {"preset.drive", "preset.chaos", "preset.calm"}},
+            {C::Mission, "Mission", {"misc.skipstage", "misc.restartstage", "misc.restartmission", "misc.quitmission", "misc.forcefail"}},
+            {C::Mission, "Cutscenes", {"skip.cutscene", "skip.auto", "skip.opening"}},
+            {C::Mission, "Relationship and criminal profile", {"rel.value", "rel.set", "rel.lock", "rel.show", "crim.who", "crim.profile", "crim.apply",
+                  "crim.score", "crim.lock", "crim.show"}},
+            {C::Mission, "Jason and Lucia", {"player.storytake", "player.storyswitch", "player.bringsecond", "player.stoptasks", "teleport.tosecond", "veh.jasonpersonal", "misc.character"}},
+            {C::Mission, "Spawn story characters", {"spawn.other", "spawn.character", "spawn.charspawn", "spawn.charlist", "spawn.charinfo",
+                  "spawn.charbring", "spawn.chardespawn"}},
             {C::Weather, "Weather", {"weather.every", "weather.type", "weather.random", "weather.clear", "weather.hold", "weather.keep",
                   "weather.normal"}},
             {C::Weather, "Rain, snow and storms", {"weather.rain", "weather.rainfx", "weather.snow", "weather.lightning"}},
@@ -3858,7 +3877,7 @@ public:
     static int MenuHost(int c) {
         using C = Category;
         switch (static_cast<C>(c)) {
-            case C::Police: case C::Gym: case C::Animations: return static_cast<int>(C::Player);
+            case C::Gym: return static_cast<int>(C::Player);
             case C::Tuning: return static_cast<int>(C::Vehicle);
             case C::Time: case C::Weather: case C::Misc: return static_cast<int>(C::World);
             default: return c;
@@ -3872,7 +3891,7 @@ public:
         becomeWho_ = nullptr;  // the previous menu's pages are gone
         becomeGroups_.clear();
         becomeState_ = 0;
-        static const char* const kTitles[] = {"Player", "Police", "Appearance", "Body and gym", "Animations", "Weapons", "Vehicle", "Tuning", "Spawn", "Teleport", "Time", "Weather", "World", "Misc", "Beta test"};
+        static const char* const kTitles[] = {"Player", "Police", "Appearance", "Body and gym", "Animations", "Weapons", "Vehicle", "Tuning", "Spawn", "Teleport", "Time", "Weather", "World", "Misc", "Mission and story", "Money", "NPCs", "Beta test"};
         static const char* const kHints[] = {"Health, abilities, movement",
                                              "Never wanted, wanted level, the police",
                                              "Change your look: people around you, the other character, saved looks",
@@ -3887,6 +3906,9 @@ public:
                                              "Weather type, rain and wind",
                                              "Traffic, pedestrians, nearby actions, gravity",
                                              "Camera, screen effects, radio, logging",
+                                             "Cutscenes, mission stages, story characters, relationship and criminal profile",
+                                             "Give cash, fill or lock the wallet, the bank",
+                                             "Become someone, people around you, the nearest person, bodyguards and squad",
                                              "Not tested yet: try them, then tell what happened"};
         Page* pages[static_cast<int>(Category::Count)] = {};
         // 2026-12-09 menu plan: 17 main pages down to 8. Police, Body and gym, Animations go on Player's page; Tuning on
@@ -3911,6 +3933,8 @@ public:
             cars.Flat();  // one list under its headings, no tabs (2026-12-08)
             pages[static_cast<int>(Category::Vehicle)]->Submenu("Spawn vehicle", cars).Icon("icons/spawnvehicle")
                 .Hint("Every vehicle of the game: cars, bikes, boats, aircraft...");
+            pages[static_cast<int>(Category::Spawn)]->Submenu("Spawn vehicle", cars).Icon("icons/spawnvehicle")
+                .Hint("Every vehicle of the game: cars, police and military, bikes, boats, aircraft...");
             BuildVehiclePages(menu, cars);
         }
         menu_ = &menu;
@@ -3921,9 +3945,9 @@ public:
         Page& set = menu.AddPage("SETTINGS");
         {
             using C = Category;
-            static const C kRoot[] = {C::Player, C::Appearance, C::Vehicle, C::Weapons, C::Spawn, C::Teleport, C::World, C::Beta};
+            static const C kRoot[] = {C::Player, C::Appearance, C::Animations, C::Money, C::Npcs, C::Police, C::Mission, C::Vehicle, C::Weapons, C::Spawn, C::Teleport, C::World, C::Beta};
             static const char* const kIcons[] = {"player", "police", "appearance", "gym", "animations", "weapons", "vehicle", "tuning", "spawn",
-                                                 "teleport", "time", "weather", "world", "misc", "beta"};
+                                                 "teleport", "time", "weather", "world", "misc", "mission", "money", "npcs", "beta"};
             static_assert(std::size(kIcons) == static_cast<std::size_t>(Category::Count), "one icon a category");
             for (const C rc : kRoot) {
                 const int c = static_cast<int>(rc);
@@ -3934,7 +3958,7 @@ public:
                 if (!shown && rc != C::Vehicle) continue;  // nothing on it can run: not listed (Vehicles has Spawn vehicle)
                 // no option counts next to the pages (2026-12-09 menu plan: noise to a player)
                 menu.Root().Submenu(rc == C::Vehicle ? "Vehicles" : kTitles[c], *pages[c]).Icon(std::string("icons/") + kIcons[c])
-                    .Hint(rc == C::Player ? "Health, abilities, police, body and gym, animations"
+                    .Hint(rc == C::Player ? "Health, abilities, body and gym"
                           : rc == C::Vehicle ? "Spawn a vehicle; the one you are in: repair, driving, tuning"
                           : rc == C::World ? "Time, weather, traffic and people, camera, visuals"
                                            : kHints[c]);
@@ -3947,7 +3971,7 @@ public:
         const char* pending = nullptr;  // a section whose first features were left out or moved
         const bool appearance = static_cast<Category>(c) == Category::Appearance;
         if (appearance)  // 2026-12-08: Appearance opens on Become someone, the Character Editor on top of it
-            pages[c]->Section("Become someone").Button("Character Editor (By Modmee)", [this] { OpenModmee(); }).Icon("icons/appearance")
+            pages[c]->Section("Character editor").Button("Character Editor (By Modmee)", [this] { OpenModmee(); }).Icon("icons/appearance")
                 .TagFn([this] { return ModmeeStatus(); })
                 .Hint("Modmee's editor (by Modmee, with Z-ROX by KLVS and Z-ROX). Your story character only. Esc closes it.");
         for (const auto& entry : Ordered(static_cast<Category>(c))) {
@@ -6427,8 +6451,22 @@ private:
         Log("trainer: spawner: " + CarLabel(model) + ": loading the model");
         return true;
     }
+    Ref seatCar_{};
+    std::uint32_t seatAt_ = 0;
+    float seatSpeed_ = 0.f;
+    void StepSeatIn(std::uint32_t now) {
+        if (!seatAt_ || now < seatAt_) return;
+        const Ref v = seatCar_;
+        seatCar_ = Ref{};
+        seatAt_ = 0;
+        if (!Valid(ctx_.ped) || !Valid(v) || !A::DOES_ENTITY_EXIST(v)) { Log("trainer: spawner: the car went before seating you"); return; }
+        A::SET_PED_INTO_VEHICLE(ctx_.ped, v, -1);
+        if (seatSpeed_ > 2.f && exists_("SET_VEHICLE_FORWARD_SPEED")) A::SET_VEHICLE_FORWARD_SPEED(v, seatSpeed_, false);
+        Log("trainer: spawner: you're in it");
+    }
     void StepKeroSpawn(std::uint32_t now) {
         StepDeleteQueue();
+        StepSeatIn(now);
         if (!ks_.stage || !Valid(ctx_.ped)) return;
         const Ctx& c = ctx_;
         if (ks_.stage == 1) {
@@ -6550,34 +6588,38 @@ private:
         ks_.task = task;
         return true;
     }
-    void FinishKeroSpawn(const Ctx& c, const Ref& v, std::uint32_t now) {
+    void FinishKeroSpawn(const Ctx&, const Ref& v, std::uint32_t now) {
         spawned_.push_back(v);
         lastCheatVeh_ = v;
         shvi::invoke<std::uint64_t>(shvi::sdk::EngineHash("SET_MODEL_AS_NO_LONGER_NEEDED"), ks_.model);
         if (exists_("SET_VEHICLE_ON_GROUND_PROPERLY")) A::SET_VEHICLE_ON_GROUND_PROPERLY(v, true, 0, false);
         std::string how;
-        if (policePreset_) {  // Spawn police / service version
+        if (policePreset_ && policeModel_ == ks_.model) {  // Spawn police / service version, only on the car it was picked for
             A::_APPLY_VEHICLE_PRESET_BY_HASH(v, static_cast<std::int32_t>(policePreset_));
-            policePreset_ = 0;
             how += ", police version";
         }
+        policePreset_ = 0;
         // No tracker removal here: twice (2026-12-08 Elegy, 2026-12-09 Paragon) the game closed right after a spawn whose
         // tracker was taken off, the second time in SET_PED_INTO_VEHICLE just below. Vehicle > Remove tracker still does it.
         if (settings.ownSpawned && MarkMine(v)) how += ", yours";
         if (ks_.seat) {
-            A::SET_PED_INTO_VEHICLE(c.ped, v, -1);
-            how += ", you're in it";
+            // 2026-12-09 Paragon and 2026-12-10 APC: SET_PED_INTO_VEHICLE faulted in the same tick the car appeared and
+            // the game closed. The seat-in now waits 300 ms and checks the car is still there (StepSeatIn).
+            seatCar_ = v;
+            seatAt_ = now + 300;
+            seatSpeed_ = ks_.speed;
+            how += ", seating you";
         }
         // the car you were in stays held until you're out of it, then goes (Despawn previous)
         if (ks_.inOld && Valid(ks_.held)) deleteQueue_.push_back(ks_.held);
         else KeroRelease();
         ks_.held = Ref{};
-        if (ks_.seat && ks_.speed > 2.f && exists_("SET_VEHICLE_FORWARD_SPEED")) A::SET_VEHICLE_FORWARD_SPEED(v, ks_.speed, false);
         char b[200];
         std::snprintf(b, sizeof(b), "trainer: spawner: %s made at (%.1f, %.1f, %.1f) after %u ms%s", CarLabel(ks_.model).c_str(), ks_.pos.x,
                       ks_.pos.y, ks_.pos.z, now - ks_.since, how.c_str());
         Log(b);
         Show("Spawned " + CarLabel(ks_.model));
+        if (FeatureOn("veh.spawnnokey")) WatchNoKey(v);
         spawnedOnce_ = true;
         lastSpawn_ = now;
         ks_ = KSpawn{};
@@ -6950,30 +6992,513 @@ private:
             Log(m);
         }
     }
-    // Map reveal: SET_MINIMAP_FOW_REVEAL_COORDINATE over a grid wider than the map, kRevealPerTick points a tick.
-    static constexpr float kRevealMinX = -10000, kRevealMaxX = 10000, kRevealMinY = -16000, kRevealMaxY = 10000,
-                           kRevealStep = 200;
-    static constexpr int kRevealPerTick = 400;
+    // Map reveal (Kerosene 0.10.1, Kyuhl's pull request #48, MIT): SET_MINIMAP_FOW_REVEAL_COORDINATE only acts on a fog map
+    // the fog manager knows, and on 1.0.2.1 it holds one, 0x36548962. A point every 25 m over the map's extent (the 1,414
+    // places span x -9832..3147, y -8000..8929, with a margin), a few milliseconds of calls a tick, then the map is told to
+    // update. The cleared fog is saved; the game can only fog the whole map again, so the row asks for a second press.
+    static constexpr float kRevealMinX = -10500, kRevealMaxX = 3800, kRevealMinY = -8700, kRevealMaxY = 9600, kRevealStep = 25;
+    static constexpr std::uint32_t kFogMap = 0x36548962u;
     struct RevealState {
         bool active = false;
         int next = 0;
-        std::uint32_t fog = 0;
+        std::uint32_t fog = kFogMap;
+        std::uint32_t askedAt = 0, started = 0;
     } reveal_;
     static int RevealCols() { return static_cast<int>((kRevealMaxX - kRevealMinX) / kRevealStep) + 1; }
     static int RevealRows() { return static_cast<int>((kRevealMaxY - kRevealMinY) / kRevealStep) + 1; }
     void StepReveal() {
         if (!reveal_.active) return;
         const int cols = RevealCols(), total = cols * RevealRows();
-        for (int k = 0; k < kRevealPerTick && reveal_.next < total; ++k, ++reveal_.next) {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(4000);  // 4 ms of calls a tick
+        for (int k = 0; reveal_.next < total; ++k, ++reveal_.next) {
             float x = kRevealMinX + (reveal_.next % cols) * kRevealStep, y = kRevealMinY + (reveal_.next / cols) * kRevealStep;
             A::SET_MINIMAP_FOW_REVEAL_COORDINATE(V(x, y, 0.0f), reveal_.fog);
+            if ((k & 63) == 63 && std::chrono::steady_clock::now() >= until) { ++reveal_.next; break; }
         }
         if (reveal_.next >= total) {
             reveal_.active = false;
-            char b[96];
-            std::snprintf(b, sizeof(b), "trainer: map reveal done, %d points, fog id 0x%08X", total, reveal_.fog);
+            if (exists_("_SET_MINIMAP_FOW_SHOULD_UPDATE")) A::_SET_MINIMAP_FOW_SHOULD_UPDATE(true, reveal_.fog);
+            char b[120];
+            std::snprintf(b, sizeof(b), "trainer: map reveal done, %d points, fog map 0x%08X, %.1f s", total, reveal_.fog,
+                          (clock_() - reveal_.started) / 1000.0);
             Log(b);
+            Notify("Map revealed: open the pause map");
         }
+    }
+
+    // ============================================================ Kerosene 0.10.1 (ACDevkit and contributors, MIT; see NOTICE)
+    // Ported as Kerosene does it: Focus (player.cpp), Lock Wanted (wanted.cpp), Relationship (relationship.cpp, mzaawy #49),
+    // Criminal Profile (criminal.cpp), No Key Needed (nokey.cpp, Gamen0ut #54), Fuel (fuel.cpp), Play as Nearest NPC
+    // (game.cpp, woxa99 #20). Relationship writes game memory on Xbox Series 1.0.2.1 only.
+    struct K0101 {
+        std::uint32_t nextFocus = 0, nextWanted = 0, nextCrim = 0, nextRel = 0, nextFuel = 0, nextCash = 0;
+        int wanted = -1;
+        float crimScore[2] = {0, 0};
+        int crimCond[2] = {0, 0};
+        bool crimLocked[2] = {false, false};
+        int relLocked = -1;
+        bool relPending = false;
+        int relPoints = 0;
+        std::uint32_t relDue = 0;
+        std::uintptr_t relObj = 0;
+        Ref fuelHeld{};
+        std::uint32_t fuelReassert = 0;
+        std::int64_t cashLock = -1, bankLock = -1;
+        struct Job { Ref v; std::uint32_t born = 0; int next = 0; };
+        std::vector<Job> noKey;
+    } k01_;
+    static constexpr std::uint32_t kCrimKey[2] = {0x257E5BACu, 0x2FE5AF54u};  // joaat("jason"), joaat("lucia")
+    static constexpr float kCrimScore[4] = {0.f, -26.f, -56.f, -85.f};
+    static constexpr int kCrimProfile[4] = {7, 5, 4, 2};
+    static const char* CrimName(int i) {
+        static const char* const n[] = {"Professional", "Hardened", "Violent", "Psycho", "Irredeemable"};
+        return i >= 0 && i < 5 ? n[i] : "?";
+    }
+    static float CrimClamp(float v) { return v < -100.f ? -100.f : v > 10.f ? 10.f : v; }
+    float CrimScore(int w) { return shvi::nativedb::PLAYER::_0xDBC5FD94E329B1B7(static_cast<std::int32_t>(kCrimKey[w])); }
+    int CrimCond(int w) { return shvi::nativedb::PLAYER::_0x8E7E5529D775CC9F(static_cast<std::int32_t>(kCrimKey[w])); }
+    void CrimSetScore(int w, float v) { shvi::nativedb::PLAYER::_0x4FA3A918D3A62600(kCrimKey[w], CrimClamp(v)); }
+    void CrimSetCond(int w, int c) { shvi::nativedb::PLAYER::_0xB99BA0E3611EFFBB(static_cast<std::int32_t>(kCrimKey[w]), c); }
+    int CrimPick(int w) {
+        if (CrimCond(w) == 3) return 4;
+        const int v = shvi::nativedb::PLAYER::_0x6FD083FFCF8D1155(kCrimKey[w]);
+        for (int i = 0; i < 4; ++i)
+            if (kCrimProfile[i] == v) return i;
+        const float s = CrimScore(w);
+        return s > -11.f ? 0 : s > -41.f ? 1 : s > -71.f ? 2 : 3;
+    }
+    void CrimRelock(int w) {
+        if (!k01_.crimLocked[w]) return;
+        k01_.crimScore[w] = CrimScore(w);
+        k01_.crimCond[w] = CrimCond(w);
+    }
+    // Relationship: the object at image + 0x0A94B7A8 holds a high bound (+0x188), a low bound (+0x18C) and a blocked byte
+    // (+0x191); a value outside them is ignored. The range is widened for the one call, then put back.
+    static constexpr std::uintptr_t kRelObjectPtr = 0x0A94B7A8, kRelHigh = 0x188, kRelLow = 0x18C, kRelWord = 0x190;
+    std::uintptr_t RelObject(int* hi = nullptr, int* lo = nullptr) {
+        const std::uint32_t build = shvi::api() && shvi::api()->game_build ? shvi::api()->game_build() : 0;
+        if (build != cash::kBuild) return 0;
+        const std::uintptr_t img = cash::GameImage(build);
+        std::uintptr_t obj = 0;
+        if (!img || !guarded::Copy(&obj, img + kRelObjectPtr, sizeof obj) || obj < 0x10000) return 0;
+        int h = 0, l = 0;
+        std::uint32_t w = 0;
+        if (!guarded::Copy(&h, obj + kRelHigh, 4) || !guarded::Copy(&l, obj + kRelLow, 4) || !guarded::Copy(&w, obj + kRelWord, 4)) return 0;
+        const std::uint32_t blocked = (w >> 8) & 0xFF;
+        if (l < 0 || h > 100 || l > h || blocked > 1) return 0;
+        if (hi) *hi = h;
+        if (lo) *lo = l;
+        return obj;
+    }
+    static int RelGrade(int p) { return p < 21 ? 0 : p < 61 ? 1 : p < 86 ? 2 : 3; }
+    float RelValue() { return shvi::nativedb::PLAYER::_0x90E741FD01D39097(); }
+    bool RelApply(int points, bool quiet) {
+        int h = 0, l = 0;
+        const std::uintptr_t obj = RelObject(&h, &l);
+        if (!obj) {
+            if (!quiet) Notify("Relationship can't be changed on this game build");
+            return false;
+        }
+        std::uint32_t w = 0;
+        guarded::Copy(&w, obj + kRelWord, 4);
+        guarded::Store32(obj + kRelHigh, static_cast<std::uint32_t>(points > h ? points : h));
+        guarded::Store32(obj + kRelLow, static_cast<std::uint32_t>(points < l ? points : l));
+        guarded::Store32(obj + kRelWord, w & ~0xFF00u);
+        shvi::nativedb::PLAYER::_0xE511D254B392363D(points, 0);
+        guarded::Store32(obj + kRelHigh, static_cast<std::uint32_t>(h));
+        guarded::Store32(obj + kRelLow, static_cast<std::uint32_t>(l));
+        guarded::Store32(obj + kRelWord, w);
+        k01_.relPending = true;  // the grade follows 0.25 s later
+        k01_.relPoints = points;
+        k01_.relDue = clock_() + 250;
+        k01_.relObj = obj;
+        if (!quiet) relQuiet_ = false; else relQuiet_ = true;
+        return true;
+    }
+    bool relQuiet_ = false;
+    // No Key Needed (oakboat/gta6master and VISE's way): lock state 1, both immobilizer bits cleared.
+    bool UnlockNoKey(const Ref& v) {
+        if (!A::DOES_ENTITY_EXIST(v)) return false;
+        A::SET_VEHICLE_DOORS_LOCKED(v, 1);
+        shvi::nativedb::VEHICLE::_0xE0EF4FFB6A7C23C7(v, false);
+        shvi::nativedb::VEHICLE::_0xEF7185CF3B34C7C6(v, false);
+        return true;
+    }
+    void WatchNoKey(const Ref& v) {  // now, 1 s and 4 s after the spawn
+        if (k01_.noKey.size() >= 64) k01_.noKey.erase(k01_.noKey.begin());
+        k01_.noKey.push_back({v, clock_(), 0});
+    }
+    // An NPC you played as goes back to the world as it was.
+    void ReleaseBorrowed(Ref p) {
+        if (!Valid(p) || !A::DOES_ENTITY_EXIST(p) || Same(p, ctx_.ped)) return;
+        A::SET_ENTITY_INVINCIBLE(p, false);
+        A::SET_ENTITY_VISIBLE(p, true);
+        A::FREEZE_ENTITY_POSITION(p, false);
+        A::SET_ENTITY_AS_NO_LONGER_NEEDED(shvi_p2u(&p));
+        Log("trainer: become: the NPC you played as went back to the world");
+    }
+    // Why a ped can't be played as (nullptr: it can). Only the street's own population (types 1-5): taking a scene's
+    // people (the prison prologue's inmates, type 8) crashed the game in Kerosene's test.
+    const char* NpcRefused(const Ref& p) {
+        if (!Valid(p) || !A::DOES_ENTITY_EXIST(p)) return "That ped is gone";
+        if (Same(p, ctx_.ped) || A::IS_PED_A_PLAYER(p)) return "That's you";
+        if (Valid(swap_.story) && Same(p, swap_.story)) return "That's your own character: use Back to my story character";
+        if (A::IS_PED_DEAD_OR_DYING(p, true)) return "That ped is dead";
+        if (!A::IS_PED_HUMAN(p)) return "Animals can't be taken over";
+        if (std::any_of(guards_.begin(), guards_.end(), [&](const Ref& g) { return Same(g, p); })) return "That's one of your bodyguards";
+        const Ref pc = A::_GET_PERSCHAR_INDEX_FROM_PED_INDEX(p);
+        if (Valid(pc) && A::VI_GET_PERSCHAR_CHARACTER_HASH(pc)) return "Story characters can't be taken over";
+        if (A::IS_PED_IN_ANY_VEHICLE(p, false, false, false)) return "That ped is in a vehicle";
+        const bool mine = std::any_of(menuPeds_.begin(), menuPeds_.end(), [&](const Ref& m) { return Same(m, p); });
+        if (!mine) {
+            const std::uint32_t pop = A::GET_ENTITY_POPULATION_TYPE(p);
+            if (pop < 1 || pop > 5) {
+                Log("trainer: play as npc: refused, population type " + std::to_string(pop));
+                return "That person belongs to a scene the game runs";
+            }
+        }
+        return nullptr;
+    }
+    void PlayAsNearestNpc() {
+        if (!SwapReady()) return;
+        if (A::IS_PLAYER_SWITCH_IN_PROGRESS()) { Notify("Wait for the character switch to finish"); return; }
+        if (A::IS_SCREEN_FADED_OUT()) { Notify("Wait for the loading screen to finish"); return; }
+        if (ctx_.inVehicle) { Notify("Get out of the vehicle first"); return; }
+        const Vec3 me = A::GET_ENTITY_COORDS(ctx_.ped, true);
+        const Ref other = exists_("VI_GET_SECONDARY_PLAYER_PED") ? A::VI_GET_SECONDARY_PLAYER_PED() : Ref{};
+        Ref best{};
+        const char* why = nullptr;
+        for (const Ref& p : Nearby(ctx_, SHVI_ENTITY_PED, 20.0f, true)) {
+            if (Same(p, other)) continue;
+            const char* r = NpcRefused(p);
+            if (!r) { best = p; break; }
+            if (!why) why = r;
+        }
+        if (!Valid(best)) { Notify(why ? std::string(why) : std::string("No one to play as within 20 m")); return; }
+        // the NPC comes to where you stand (beside you when you are already an NPC), so the camera stays put
+        swap_.pos = me;
+        if (swap_.borrowedNpc) swap_.pos.x += 1.5f;
+        swap_.heading = A::GET_ENTITY_HEADING(ctx_.ped);
+        TakeOver(best, false);
+    }
+    void AddKerosene0101() {
+        using C = Category;
+        // Focus
+        Toggle(C::Player, "player.focusinf", "Unlimited Focus", {"IS_SPECIAL_ABILITY_ENABLED", "VI_CHARGE_SPECIAL_ABILITY"},
+               Hold::None, [this](Ctx&, Feature& f) { if (f.on) k01_.nextFocus = 0; });
+        Action(C::Player, "player.focusrefill", "Refill Focus", {"IS_SPECIAL_ABILITY_ENABLED", "VI_CHARGE_SPECIAL_ABILITY",
+                                                                   "VI_GET_PLAYER_SPECIAL_ABILITY_AMOUNT"},
+               [this](Ctx& c, Feature&) {
+                   if (!A::IS_SPECIAL_ABILITY_ENABLED(c.ped, 0)) { Notify("Focus isn't unlocked for this character yet"); return; }
+                   float last = A::VI_GET_PLAYER_SPECIAL_ABILITY_AMOUNT(c.ped, 0);
+                   for (int i = 0; i < 12; ++i) {  // charge until the amount stops rising
+                       A::VI_CHARGE_SPECIAL_ABILITY(c.ped, 0, 100.0f, true, false);
+                       const float now = A::VI_GET_PLAYER_SPECIAL_ABILITY_AMOUNT(c.ped, 0);
+                       if (now <= last + 0.01f) break;
+                       last = now;
+                   }
+                   Notify("Focus refilled");
+               });
+        // Lock wanted level
+        Toggle(C::Police, "player.lockwanted", "Lock wanted level", {"GET_PLAYER_WANTED_LEVEL", "VI_RAISE_PLAYER_WANTED_LEVEL",
+                                                                     "CLEAR_PLAYER_WANTED_LEVEL", "SET_MAX_WANTED_LEVEL"},
+               Hold::None, [this](Ctx& c, Feature& f) {
+                   k01_.wanted = f.on ? A::GET_PLAYER_WANTED_LEVEL(c.ped) : -1;
+                   if (f.on) Notify("Wanted level locked at " + std::to_string(k01_.wanted));
+               });
+        // Lock cash and bank (Kerosene's Lock Cash / Lock BuckMe, through Chiev's own money calls)
+        Toggle(C::Player, "money.lockcash", "Lock cash on hand", {"VI_GIVE_ITEM", "VI_CASH"}, Hold::None, [this](Ctx&, Feature& f) {
+            k01_.cashLock = f.on ? CashNow(0) : -1;
+            if (f.on) Notify("Cash locked at " + Dollars(k01_.cashLock));
+        });
+        Toggle(C::Player, "money.lockbank", "Lock bank balance", {"VI_SET_BANK", "VI_CASH"}, Hold::None, [this](Ctx&, Feature& f) {
+            k01_.bankLock = f.on ? CashNow(1) : -1;
+            if (f.on) Notify("Bank locked at " + Dollars(k01_.bankLock));
+        });
+        // Relationship
+        Int(C::Misc, "rel.value", "Relationship (0-100)", {}, 50, 0, 100, 5, [](Ctx&, Feature&) {});
+        Action(C::Misc, "rel.set", "Set relationship", {"_0xE511D254B392363D", "_0x3F29BC097139E9E0", "_0x90E741FD01D39097"},
+               [this](Ctx&, Feature&) {
+                   const int v = Find("rel.value")->i;
+                   if (RelApply(v, false) && FeatureOn("rel.lock")) k01_.relLocked = v;
+               }).guess = true;
+        Toggle(C::Misc, "rel.lock", "Lock relationship", {"_0xE511D254B392363D", "_0x90E741FD01D39097"}, Hold::None,
+               [this](Ctx&, Feature& f) {
+                   if (!f.on) { k01_.relLocked = -1; return; }
+                   if (!RelObject()) { f.on = false; Notify("Relationship can't be changed on this game build"); return; }
+                   k01_.relLocked = k01_.relPending ? k01_.relPoints : static_cast<int>(std::lround(RelValue()));
+                   Notify("Relationship locked on " + std::to_string(k01_.relLocked));
+               }).guess = true;
+        Action(C::Misc, "rel.show", "Show relationship", {"_0x90E741FD01D39097"}, [this](Ctx&, Feature&) {
+            int h = 0, l = 0;
+            char b[96];
+            if (RelObject(&h, &l)) std::snprintf(b, sizeof(b), "Relationship %.0f (the story allows %d to %d)", RelValue(), l, h);
+            else std::snprintf(b, sizeof(b), "Relationship %.0f", RelValue());
+            Notify(b);
+        });
+        // (Criminal profile: the menu's own rows, player.profilejason / player.profilelucia / player.profilelock, 2026-12-10)
+        // Vehicles: No Key Needed, Refuel, Infinite Fuel
+        Toggle(C::Vehicle, "veh.spawnnokey", "Spawned cars need no key", {"SET_VEHICLE_DOORS_LOCKED", "_0xE0EF4FFB6A7C23C7"}, Hold::None,
+               [](Ctx&, Feature&) {}).on = true;
+        Action(C::Vehicle, "veh.unlocknokey", "Unlock (no key needed)", {"SET_VEHICLE_DOORS_LOCKED", "_0xE0EF4FFB6A7C23C7", "_0xEF7185CF3B34C7C6"},
+               [this](Ctx& c, Feature&) {
+                   if (!c.inVehicle) { Notify("Get in a vehicle first"); return; }
+                   UnlockNoKey(c.veh);
+                   Notify("Unlocked: no key needed");
+               });
+        Action(C::Vehicle, "veh.refuel", "Refuel", {"_0x27AF2B2CB362AC7B"}, [this](Ctx& c, Feature&) {
+            if (!c.inVehicle) { Notify("Get in a vehicle first"); return; }
+            AU::_0x27AF2B2CB362AC7B(c.veh, 1.0f);
+            Notify("Refuelled");
+        });
+        Toggle(C::Vehicle, "veh.inffuel", "Infinite fuel (Kerosene)", {"_0x6B5AE56CDDA2D72A"}, Hold::None, [this](Ctx&, Feature&) {
+            k01_.nextFuel = 0;
+        });
+        // Play as nearest NPC
+        Action(C::Appearance, "player.playnpc", "Play as nearest NPC (keeps their clothes)", {"_CHANGE_PLAYER_TO_PED", "GET_ENTITY_POPULATION_TYPE"},
+               [this](Ctx&, Feature&) { PlayAsNearestNpc(); }).guess = true;
+    }
+    void StepKerosene0101(std::uint32_t now) {
+        // no-key jobs on spawned cars
+        static constexpr std::uint32_t kAgain[] = {0, 1000, 4000};
+        for (std::size_t i = 0; i < k01_.noKey.size();) {
+            auto& j = k01_.noKey[i];
+            bool done = !A::DOES_ENTITY_EXIST(j.v);
+            if (!done && now - j.born >= kAgain[j.next]) {
+                const bool ok = UnlockNoKey(j.v);
+                if (j.next == 0) Log("trainer: nokey: spawned vehicle unlocked (lock state 1, immobilizer cleared)");
+                done = !ok || ++j.next >= 3;
+            }
+            if (done) k01_.noKey.erase(k01_.noKey.begin() + static_cast<long>(i));
+            else ++i;
+        }
+        if (!Valid(ctx_.ped)) return;
+        // focus
+        if (FeatureOn("player.focusinf") && now >= k01_.nextFocus) {
+            k01_.nextFocus = now + 250;
+            if (A::IS_SPECIAL_ABILITY_ENABLED(ctx_.ped, 0)) A::VI_CHARGE_SPECIAL_ABILITY(ctx_.ped, 0, 100.0f, true, false);
+        }
+        // wanted lock
+        if (FeatureOn("player.lockwanted") && k01_.wanted >= 0 && now >= k01_.nextWanted) {
+            k01_.nextWanted = now + 1000;
+            if (A::GET_PLAYER_WANTED_LEVEL(ctx_.ped) != k01_.wanted) {
+                A::SET_MAX_WANTED_LEVEL(k01_.wanted >= 6 ? 6 : 5);
+                if (k01_.wanted >= 6 && exists_("_SET_MAX_WANTED_LEVEL_2")) A::_SET_MAX_WANTED_LEVEL_2(20000);
+                A::CLEAR_PLAYER_WANTED_LEVEL(ctx_.ped);
+                if (k01_.wanted > 0) A::VI_RAISE_PLAYER_WANTED_LEVEL(ctx_.ped, k01_.wanted);
+            }
+        }
+        // cash / bank lock
+        if ((k01_.cashLock >= 0 || k01_.bankLock >= 0) && now >= k01_.nextCash && !moneyOp_) {
+            k01_.nextCash = now + 2000;
+            if (k01_.cashLock >= 0) {
+                const std::int64_t w = CashNow(0);
+                if (w >= 0 && w < k01_.cashLock) StartGive(kCashItem, k01_.cashLock - w, true);
+            }
+            if (k01_.bankLock >= 0 && !moneyOp_) {
+                const std::int64_t bk = CashNow(1);
+                if (bk >= 0 && bk != k01_.bankLock) {
+                    MoneyOp op;
+                    op.bank = true;
+                    op.amount = k01_.bankLock - bk;
+                    op.quiet = true;
+                    StartMoneyOp(op);
+                }
+            }
+        }
+        // relationship grade, then the lock
+        if (k01_.relPending && now >= k01_.relDue) {
+            k01_.relPending = false;
+            const std::uintptr_t obj = RelObject();
+            bool ok = false;
+            if (obj && obj == k01_.relObj) {
+                std::uint32_t w = 0;
+                guarded::Copy(&w, obj + kRelWord, 4);
+                guarded::Store32(obj + kRelWord, w & ~0xFF00u);
+                shvi::nativedb::PLAYER::_0x3F29BC097139E9E0(RelGrade(k01_.relPoints));
+                guarded::Store32(obj + kRelWord, w);
+                const float actual = RelValue();
+                ok = std::isfinite(actual) && std::fabs(actual - k01_.relPoints) < 0.5f;
+                char b[96];
+                std::snprintf(b, sizeof(b), "trainer: relationship: %d -> reads %.1f, grade %d%s", k01_.relPoints, actual,
+                              RelGrade(k01_.relPoints), ok ? "" : " (didn't take)");
+                Log(b);
+            }
+            if (!relQuiet_) Notify(ok ? "Relationship set to " + std::to_string(k01_.relPoints) : std::string("The relationship didn't change"));
+        }
+        if (k01_.relLocked >= 0 && !k01_.relPending && now >= k01_.nextRel) {
+            k01_.nextRel = now + 2000;
+            const float v = RelValue();
+            if (std::isfinite(v) && std::fabs(v - k01_.relLocked) >= 0.5f) RelApply(k01_.relLocked, true);
+        }
+        // criminal lock
+        if ((k01_.crimLocked[0] || k01_.crimLocked[1]) && now >= k01_.nextCrim) {
+            k01_.nextCrim = now + 1000;
+            for (int w = 0; w < 2; ++w) {
+                if (!k01_.crimLocked[w]) continue;
+                if (CrimCond(w) != k01_.crimCond[w]) CrimSetCond(w, k01_.crimCond[w]);
+                const float s = CrimScore(w);
+                if (std::isfinite(s) && std::fabs(s - k01_.crimScore[w]) >= 0.5f) CrimSetScore(w, k01_.crimScore[w]);
+            }
+        }
+        // infinite fuel: the tank's minimum raised on the car you're in, put back when you leave it
+        const bool inf = FeatureOn("veh.inffuel");
+        if ((inf || Valid(k01_.fuelHeld)) && now >= k01_.nextFuel) {
+            k01_.nextFuel = now + 500;
+            const Ref v = ctx_.inVehicle ? ctx_.veh : Ref{};
+            if (Valid(k01_.fuelHeld) && (!inf || !Same(k01_.fuelHeld, v))) {
+                if (A::DOES_ENTITY_EXIST(k01_.fuelHeld)) shvi::nativedb::VEHICLE::_0x6B5AE56CDDA2D72A(k01_.fuelHeld, 0.0f);
+                k01_.fuelHeld = Ref{};
+            }
+            if (inf && Valid(v) && (!Same(k01_.fuelHeld, v) || now >= k01_.fuelReassert)) {
+                shvi::nativedb::VEHICLE::_0x6B5AE56CDDA2D72A(v, 1.0f);
+                k01_.fuelHeld = v;
+                k01_.fuelReassert = now + 5000;
+            }
+        }
+    }
+
+    // ============================================================ ported from WorldSmith (GPL-3.0-or-later), larp-trainer
+    // (Yoshi-233, GPL-3.0) and Palmline (Raxu14, GPL-3.0); see NOTICE.
+    struct FlyCarIn { float throttle = 0, brake = 0, pull = 0, bank = 0; } flyIn_;
+    struct Flight { Ref veh{}; float speed = 0, yaw = 0, pitch = 0, roll = 0; bool on = false; } flight_;
+    bool flyArmed_ = true;
+    std::uint32_t tpGunNext_ = 0, staminaNext_ = 0;
+    float staminaDrain_ = -1.0f;
+    // WorldSmith flycar.rs: drive fast, hold the throttle and pull back to take off; banks turn, the stick climbs or dives.
+    void StepFlyCar(const Ctx& c) {
+        static constexpr float kTakeoff = 18.0f, kCruise = 65.0f, kThrust = 7.0f, kBank = 65.0f, kClimb = 9.0f;
+        const FlyCarIn in = menu_ && menu_->IsOpen() ? FlyCarIn{} : flyIn_;
+        if (in.pull <= 0.1f) flyArmed_ = true;
+        if (!c.inVehicle || !Same(A::GET_PED_IN_VEHICLE_SEAT(c.veh, -1), c.ped)) { flight_ = Flight{}; return; }
+        if (flight_.on && !Same(flight_.veh, c.veh)) flight_ = Flight{};
+        const float speedNow = A::GET_ENTITY_SPEED(c.veh);
+        if (!flight_.on) {
+            if (!(in.throttle > 0.5f && in.pull > 0.5f && speedNow >= kTakeoff && flyArmed_)) return;
+            flight_.on = true;
+            flight_.veh = c.veh;
+            flight_.speed = speedNow;
+            flight_.yaw = A::GET_ENTITY_ROTATION(c.veh, 2).z * 3.14159265f / 180.0f;
+            flight_.pitch = flight_.roll = 0;
+            flyArmed_ = false;
+        }
+        Flight& s = flight_;
+        const float dt = std::clamp(c.dt, 0.001f, 0.1f);
+        const float ease = std::min(dt * 3.0f, 1.0f);
+        const float maxPitch = std::asin(std::clamp(kClimb / std::max(s.speed, 1.0f), 0.05f, 1.0f));
+        s.pitch += (in.pull * maxPitch * (in.pull < 0 ? 7.0f / 6.0f : 1.0f) - s.pitch) * ease;
+        s.roll += (in.bank * kBank * 3.14159265f / 180.0f - s.roll) * ease;
+        s.yaw -= std::clamp(9.81f * std::tan(s.roll) / std::max(s.speed, 5.0f), -1.5f, 1.5f) * dt;
+        s.speed += kThrust * (in.throttle - in.brake) * dt;
+        if (s.speed > kCruise) s.speed -= (s.speed - kCruise) * 0.5f * dt;
+        s.speed -= 9.81f * std::sin(s.pitch) * dt * 0.5f;
+        if (in.throttle < 0.1f && s.speed < kTakeoff) { flight_ = Flight{}; return; }
+        s.speed = std::max(s.speed, 0.0f);
+        const float cp = std::cos(s.pitch), sp = std::sin(s.pitch);
+        const float deg = 180.0f / 3.14159265f;
+        A::SET_ENTITY_ROTATION(c.veh, V(s.pitch * deg, -s.roll * deg, s.yaw * deg), 2, true);
+        A::SET_ENTITY_VELOCITY(c.veh, V(-std::sin(s.yaw) * cp * s.speed, std::cos(s.yaw) * cp * s.speed, sp * s.speed));
+    }
+    // WorldSmith weapons.rs: where the shot lands (a line from the camera, 250 m), you go; a car you hit, you sit in.
+    void StepTeleportGun(const Ctx& c) {
+        if (!A::IS_PED_SHOOTING(c.ped) || c.nowMs < tpGunNext_) return;
+        tpGunNext_ = c.nowMs + 500;
+        const Vec3 from = A::GET_GAMEPLAY_CAM_COORD(), d = CameraDirection();
+        const Vec3 to = V(from.x + d.x * 250.0f, from.y + d.y * 250.0f, from.z + d.z * 250.0f);
+        const int test = A::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(from, to, -1, c.ped, 0);
+        alignas(16) std::uint64_t hit = 0;
+        alignas(16) float end[4] = {}, normal[4] = {};
+        alignas(16) Ref ent{};
+        if (A::GET_SHAPE_TEST_RESULT(test, shvi_p2u(&hit), shvi_p2u(end), shvi_p2u(normal), shvi_p2u(&ent), false) != 2 || !(hit & 0xFF)) return;
+        if (Valid(ent) && A::IS_ENTITY_A_VEHICLE(ent) && !Same(ent, c.veh)) {
+            if (SeatIn(c.ped, ent)) { Log("trainer: teleport gun: into a vehicle"); return; }
+        }
+        A::SET_ENTITY_COORDS(c.Target(), V(end[0], end[1], end[2] + 0.5f), false, false, false, false, -1.0f);
+    }
+    // The driver's seat if nobody drives, else a free passenger seat; nobody is pulled out (WorldSmith).
+    bool SeatIn(const Ref& ped, const Ref& veh) {
+        const int seats = A::GET_VEHICLE_MODEL_NUMBER_OF_SEATS(A::GET_ENTITY_MODEL(veh));
+        for (int s = -1; s < std::max(seats - 1, 0); ++s)
+            if (A::IS_VEHICLE_SEAT_FREE(veh, s)) { A::SET_PED_INTO_VEHICLE(ped, veh, s); return true; }
+        return false;
+    }
+    // larp-trainer Lab.cs: PedAttribute SA_Hunger = 9, SA_Fatigued = 10 on the story character's record.
+    bool SetNeed(int type, int value) {
+        const std::uint32_t who = A::_GET_LOCAL_PLAYER_RECORD_ID();
+        const int before = AU::_0x5BEA2E0B99571F5A(who, type);
+        if (before < 0 || before > 100) { Notify("This character has no such meter right now"); return false; }
+        AU::_0xC9441974E6FA0BD7(static_cast<std::int32_t>(who), type, value);
+        const int after = AU::_0x5BEA2E0B99571F5A(who, type);
+        Notify(std::string(type == 9 ? "Hunger " : "Fatigue ") + std::to_string(before) + " -> " + std::to_string(after));
+        return after == value;
+    }
+    void LogWorkout(bool cardio) {
+        const std::uint32_t exercise = cardio ? 0xC98031BFu : 0xF1E57A28u;
+        AU::_0x2D863BDBD9D067A5(0, exercise);
+        AU::_0xE5DA754A18F1D809(0, static_cast<std::int32_t>(exercise), cardio ? 60 : 12, true);
+        Notify(cardio ? "Treadmill: 60 seconds logged" : "Bench press: 12 reps logged");
+    }
+    // larp-trainer: clears the law's crime record for the player (the police faction and the local one).
+    void ClearPoliceAttention(const Ctx& c) {
+        static constexpr std::int32_t kLaw = 0x11CA4541;
+        AU::_0xD2E370F78B14A944(c.ped, kLaw, Ref{});
+        const std::int32_t local = AU::_0x9AB9EA8A6F0865EC(c.ped);
+        if (local != 0 && local != kLaw) AU::_0xD2E370F78B14A944(c.ped, local, Ref{});
+        Notify("Police attention cleared (" + std::to_string(A::GET_PLAYER_WANTED_LEVEL(c.ped)) + " stars now)");
+    }
+    void StepStaminaLock(const Ctx& c, bool on) {
+        if (!on) {
+            if (staminaDrain_ >= 0 && A::_GET_STAMINA_DEPLETION_MULTIPLIER(c.ped) == 0.0f) A::_SET_STAMINA_DEPLETION_MULTIPLIER(c.ped, staminaDrain_);
+            staminaDrain_ = -1.0f;
+            return;
+        }
+        if (c.nowMs < staminaNext_) return;
+        staminaNext_ = c.nowMs + 1000;
+        const float d = A::_GET_STAMINA_DEPLETION_MULTIPLIER(c.ped);
+        if (d != 0.0f) { if (staminaDrain_ < 0) staminaDrain_ = d; A::_SET_STAMINA_DEPLETION_MULTIPLIER(c.ped, 0.0f); }
+        A::_RESTORE_PED_STAMINA(c.ped, 100.0f);
+    }
+    void IntoNearestTrain(const Ctx& c) {
+        Ref best{};
+        for (const Ref& v : Nearby(c, SHVI_ENTITY_VEHICLE, 400.0f, false))
+            if (A::IS_THIS_MODEL_A_TRAIN(A::GET_ENTITY_MODEL(v))) { best = v; break; }
+        if (!Valid(best)) { Notify("No train within 400 m"); return; }
+        if (!SeatIn(c.ped, best)) Notify("The nearest train has no free seat");
+    }
+    // Palmline presets: Drive, Chaos, Calm (Calm turns off what the others turn on).
+    void ApplyPreset(int k) {
+        if (k == 0) { Set("veh.god", true); Set("veh.autorepair", true); Set("player.policeignore", true); Notify("Preset: Drive"); }
+        else if (k == 1) { Activate("world.riot"); Set("weapon.explosive", true); Set("weapon.infclip", true); Notify("Preset: Chaos"); }
+        else {
+            for (const char* id : {"veh.god", "veh.autorepair", "player.policeignore", "weapon.explosive", "weapon.infclip"}) Set(id, false);
+            Notify("Preset: Calm");
+        }
+    }
+    void AddPorts() {
+        using C = Category;
+        Toggle(C::Weapons, "weapon.tpgun", "Teleport gun", {"IS_PED_SHOOTING", "START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE",
+                                                           "GET_SHAPE_TEST_RESULT", "GET_GAMEPLAY_CAM_COORD"},
+               Hold::Frame, [this](Ctx& c, Feature& f) { if (f.on) StepTeleportGun(c); });
+        Toggle(C::Vehicle, "veh.flycar", "Flying car (fast, throttle + pull back)", {"SET_ENTITY_ROTATION", "SET_ENTITY_VELOCITY", "GET_ENTITY_SPEED"},
+               Hold::Frame, [this](Ctx& c, Feature& f) { if (f.on) StepFlyCar(c); else flight_ = Flight{}; }).guess = true;
+        Action(C::Teleport, "tp.train", "Into the nearest train", {"IS_THIS_MODEL_A_TRAIN", "SET_PED_INTO_VEHICLE", "IS_VEHICLE_SEAT_FREE"},
+               [this](Ctx& c, Feature&) { IntoNearestTrain(c); });
+        Int(C::Player, "player.hunger", "Set hunger (0-100)", {"_0x5BEA2E0B99571F5A", "_0xC9441974E6FA0BD7", "_GET_LOCAL_PLAYER_RECORD_ID"},
+            0, 0, 100, 10, [this](Ctx&, Feature& f) { SetNeed(9, f.i); }).guess = true;
+        Int(C::Player, "player.fatigue", "Set fatigue (0-100)", {"_0x5BEA2E0B99571F5A", "_0xC9441974E6FA0BD7", "_GET_LOCAL_PLAYER_RECORD_ID"},
+            0, 0, 100, 10, [this](Ctx&, Feature& f) { SetNeed(10, f.i); }).guess = true;
+        Action(C::Gym, "player.gymbench", "Log a bench press set (12 reps)", {"_0x2D863BDBD9D067A5", "_0xE5DA754A18F1D809"},
+               [this](Ctx&, Feature&) { LogWorkout(false); }).guess = true;
+        Action(C::Gym, "player.gymtread", "Log a treadmill set (60 s)", {"_0x2D863BDBD9D067A5", "_0xE5DA754A18F1D809"},
+               [this](Ctx&, Feature&) { LogWorkout(true); }).guess = true;
+        Action(C::Police, "player.clearheat", "Clear police attention (even at 0 stars)", {"_0xD2E370F78B14A944", "_0x9AB9EA8A6F0865EC"},
+               [this](Ctx& c, Feature&) { ClearPoliceAttention(c); }).guess = true;
+        Toggle(C::Player, "player.staminalock", "Unlimited stamina (no drain)", {"_SET_STAMINA_DEPLETION_MULTIPLIER",
+                                                                               "_GET_STAMINA_DEPLETION_MULTIPLIER", "_RESTORE_PED_STAMINA"},
+               Hold::Frame, [this](Ctx& c, Feature& f) { StepStaminaLock(c, f.on); });
+        Action(C::Misc, "preset.drive", "Preset: Drive (car god mode, auto repair, police ignore you)", {}, [this](Ctx&, Feature&) { ApplyPreset(0); });
+        Action(C::Misc, "preset.chaos", "Preset: Chaos (riot, explosive ammo, no reload)", {}, [this](Ctx&, Feature&) { ApplyPreset(1); });
+        Action(C::Misc, "preset.calm", "Preset: Calm (turns those off)", {}, [this](Ctx&, Feature&) { ApplyPreset(2); });
     }
     void StepRetry() {
         if (!retry_.active || ctx_.nowMs < retry_.next || !Valid(ctx_.ped)) return;
@@ -7112,6 +7637,9 @@ private:
         std::uint64_t task = 0, pin = 0;  // Kerosene's ped create task, while it runs
         bool taskDone = false, loading = false;  // loading: the model is streamed in before the task is asked
         std::uint32_t loadUntil = 0, lookLog = 0, taskDoneAt = 0;
+        bool borrowedNpc = false;  // you play as an NPC of the world's (Play as nearest NPC): it goes back to the world
+        Ref prev{};                // the ped you were before this switch, when it wasn't your story character
+        bool prevBorrowed = false;
     } swap_;
     // Kerosene's ped create (spawn.cpp vspawn::ped, MIT): VI_CREATE_PED_ASYNC as a script task, the same way the car
     // spawner makes cars. The old route was refused here ("may not own entities", status -2, 2026-12-08). Cells:
@@ -7323,15 +7851,18 @@ private:
         swap_.heading = A::GET_ENTITY_HEADING(p);
         TakeOver(p);
     }
-    void TakeOver(const Ref& np) {
+    void TakeOver(const Ref& np, bool fresh = true) {
         swap_.waitSpawn = false;
         if (!Valid(np)) return;
         A::SET_ENTITY_VISIBLE(np, true);  // SET_ENTITY_AS_MISSION_ENTITY faulted on a ped we made: not called
         if (!Valid(swap_.story)) swap_.story = ctx_.ped;  // the first switch: this is the story character
+        if (!Same(ctx_.ped, swap_.story)) { swap_.prev = ctx_.ped; swap_.prevBorrowed = swap_.borrowedNpc; }
+        swap_.borrowedNpc = !fresh;
         swap_.target = np;
         swap_.toStory = false;
         swap_.deadline = clock_() + 1500;
-        const bool r = AU::_CHANGE_PLAYER_TO_PED(A::GET_PLAYER_INDEX(), np, true, false, false);
+        // fresh: CHANGE_PLAYER_PED's first flag. False for an NPC already in the world, so it keeps its own outfit (Kerosene 0.10.1).
+        const bool r = AU::_CHANGE_PLAYER_TO_PED(A::GET_PLAYER_INDEX(), np, fresh, false, false);
         char b[160];
         std::snprintf(b, sizeof(b), "trainer: become: player switch to %llX:%llX (model 0x%llX) asked, returned %d",
                       static_cast<unsigned long long>(np.lo), static_cast<unsigned long long>(np.hi),
@@ -7342,7 +7873,8 @@ private:
         if (!Valid(swap_.story)) { Notify("You are already your own character."); return; }
         if (Same(ctx_.ped, swap_.story)) { HideStory(swap_.story, false); swap_ = Swap{}; return; }
         if (!A::DOES_ENTITY_EXIST(swap_.story)) { Notify("Your story character is gone (see shvi.log)."); Log("trainer: become: the story character no longer exists"); return; }
-        const Vec3 at = A::GET_ENTITY_COORDS(ctx_.ped, true);
+        Vec3 at = A::GET_ENTITY_COORDS(ctx_.ped, true);
+        if (swap_.borrowedNpc) at.x += 1.5f;  // beside the NPC you played as: it stays in the world
         const float h = A::GET_ENTITY_HEADING(ctx_.ped);
         // Place the story character first and switch a little later (switching in the same tick closed the game).
         HideStory(swap_.story, false);
@@ -7395,7 +7927,7 @@ private:
             swap_.backAt = 0;
             swap_.target = swap_.story;
             swap_.deadline = now + 1500;
-            const bool r = AU::_CHANGE_PLAYER_TO_PED(A::GET_PLAYER_INDEX(), swap_.story, true, false, false);
+            const bool r = AU::_CHANGE_PLAYER_TO_PED(A::GET_PLAYER_INDEX(), swap_.story, !swap_.borrowedNpc, false, false);
             Log(std::string("trainer: become: switch back to the story character asked, returned ") + (r ? "1" : "0"));
             return;
         }
@@ -7487,9 +8019,11 @@ private:
                     A::SET_ENTITY_VISIBLE(swap_.story, true);
                     A::CLEAR_PED_TASKS(swap_.story, false, false);
                     const Ref left = swap_.borrowed;
+                    const bool wasNpc = swap_.borrowedNpc;
                     Notify("You're yourself again.");
                     Log("trainer: become: back to the story character");
                     swap_ = Swap{};
+                    if (wasNpc) { ReleaseBorrowed(left); return; }  // an NPC of the world's stays in it
                     swap_.leftover = left;  // the ped you were: removed over the next ticks (RemoveLeftover)
                     swap_.leftoverTries = 0;
                     swap_.leftoverStart = 0;
@@ -7498,6 +8032,11 @@ private:
                     return;
                 }
                 if (!Same(swap_.story, swap_.target)) HideStory(swap_.story, true);
+                if (Valid(swap_.prev) && !Same(swap_.prev, swap_.target)) {  // the ped you were before: back to the world, or removed
+                    if (swap_.prevBorrowed) ReleaseBorrowed(swap_.prev);
+                    else if (!Valid(swap_.leftover)) { swap_.leftover = swap_.prev; swap_.leftoverTries = 0; swap_.leftoverStart = 0; swap_.leftoverCalm = false; }
+                }
+                swap_.prev = Ref{};
                 A::SET_ENTITY_COORDS(swap_.target, swap_.pos, false, false, false, false, -1.0f);
                 A::SET_ENTITY_HEADING(swap_.target, swap_.heading);
                 A::SET_ENTITY_VISIBLE(swap_.target, true);
@@ -7941,6 +8480,8 @@ private:
                [this](Ctx&, Feature&) { if (menu_) BuildWeaponSearch(*menu_); });
         Action(C::Player, "money.armour", "Give body armour", {"VI_GIVE_ITEM", "VI_ITEM_COUNT"},
                [this](Ctx&, Feature&) { StartGive(kBodyArmour, 1, false); });
+        AddKerosene0101();
+        AddPorts();
 
         Action(C::Misc, "skip.cutscene", "Skip cutscene", {"VI_SKIP_CUTSCENES", "VI_CUTSCENES_PLAYING"}, [this](Ctx&, Feature&) {
             const int n = shvi::invoke<std::int32_t>(shvi::sdk::EngineHash("VI_SKIP_CUTSCENES"));
@@ -7971,23 +8512,22 @@ private:
                {"VI_PLAYER_TELEPORT", "SET_ENTITY_VELOCITY", "GET_ENTITY_COORDS", "GET_GAMEPLAY_CAM_ROT", "DOES_ENTITY_EXIST"},
                Hold::Frame, [this](Ctx& c, Feature& f) { ApplyFly(c, f.on); })
             .tick = [this](Ctx& c, Feature&) { StepFly(c); };
-        // The fog id (the native's Hash) is not known: one candidate per press, the log says which was used.
-        ChoiceList(C::World, "world.fowid", "Map reveal: fog id to try", {}, {"0", "current character", "jason", "lucia"},
-                   [](Ctx&, Feature&) {});
-        { Feature& rf = Action(C::World, "world.revealmap", "Reveal the whole map (fog)",
-                               {"SET_MINIMAP_FOW_REVEAL_COORDINATE", "VI_GET_PLAYER_CHARACTER_HASH", "GET_PLAYER_INDEX"},
-                               [this](Ctx&, Feature&) {
-                                   int o = Find("world.fowid")->i;
-                                   reveal_.fog = o == 0 ? 0u
-                                                 : o == 1 ? static_cast<std::uint32_t>(A::VI_GET_PLAYER_CHARACTER_HASH(A::GET_PLAYER_INDEX()))
-                                                 : o == 2 ? HashName32("jason") : HashName32("lucia");
-                                   reveal_.next = 0;
-                                   reveal_.active = true;
-                                   char b[80];
-                                   std::snprintf(b, sizeof(b), "trainer: map reveal started, fog id 0x%08X", reveal_.fog);
-                                   Log(b);
-                               });
-          rf.guess = true; }  // the Hash argument is a guess
+        // Reveal Map (Kerosene 0.10.1, Kyuhl #48): the game's one fog map. Can't be undone, so it asks for a second press.
+        Action(C::World, "world.revealmap", "Reveal the whole map (press twice)", {"SET_MINIMAP_FOW_REVEAL_COORDINATE"},
+               [this](Ctx&, Feature&) {
+                   if (reveal_.active) { Notify("Already revealing the map: give it a few seconds"); return; }
+                   const std::uint32_t now = clock_();
+                   if (!reveal_.askedAt || now - reveal_.askedAt > 4000) {
+                       reveal_.askedAt = now;
+                       Notify("Press Reveal again to clear the fog from the whole map. It can't be undone");
+                       return;
+                   }
+                   reveal_ = RevealState{};
+                   reveal_.active = true;
+                   reveal_.started = now;
+                   Notify("Revealing the map...");
+                   Log("trainer: map reveal started, fog map 0x36548962");
+               });
         Action(C::Player, "player.clearwanted", "Clear wanted level", {"CLEAR_PLAYER_WANTED_LEVEL"},
                [](Ctx& c, Feature&) { A::CLEAR_PLAYER_WANTED_LEVEL(c.ped); });
         Toggle(C::Player, "player.neverwanted", "Never wanted", {"CLEAR_PLAYER_WANTED_LEVEL", "SET_MAX_WANTED_LEVEL", "GET_PLAYER_WANTED_LEVEL"},
@@ -8473,7 +9013,7 @@ private:
                                                    static_cast<int>(rgb & 0xFF));
                        }).guess = true;
             Action(C::Misc, "misc.skipstage", "Skip this mission stage", {"VI_MISSION_UI_ACTION"},
-                   [this](Ctx&, Feature&) { SendMissionAction(0); }).guess = true;
+                   [this](Ctx&, Feature&) { SendMissionAction(0); }).checked = "2026-12-09: skipped a mission stage in game";
             Action(C::Misc, "misc.restartstage", "Restart this mission stage", {"VI_MISSION_UI_ACTION"},
                    [this](Ctx&, Feature&) { SendMissionAction(1); }).guess = true;
             Action(C::Misc, "misc.restartmission", "Restart the mission", {"VI_MISSION_UI_ACTION"},
@@ -10779,6 +11319,7 @@ private:
 public:
     // No-clip input, each -1..1, from the plugin's input handling; mult: Shift x4, Alt x0.25.
     void SetNoclipInput(float fwd, float side, float up, float mult) { noclipIn_ = {fwd, side, up, mult}; }
+    void SetFlyCarInput(float throttle, float brake, float pull, float bank) { flyIn_ = {throttle, brake, pull, bank}; }
     bool NoclipOn() { return FeatureOn("tp.noclip") || FeatureOn("player.fly") || FeatureOn("cam.freecam"); }  // a mover has WASD
 
 private:

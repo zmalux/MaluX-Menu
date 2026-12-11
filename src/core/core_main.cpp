@@ -26,6 +26,7 @@
 #include "title_finder.h"
 #include "overlay_d3d12.h"
 #include "ui_win.h"
+#include "host_menu_share.h"
 #include "engine/draw.h"
 #include "shvi/shvi.h"
 
@@ -86,6 +87,10 @@ std::atomic<void*> benchmarkPostPhysicsOwner{};  // module that holds the callba
 LRESULT CALLBACK HookedWndProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     auto orig = reinterpret_cast<WNDPROC>(g->origWndProc.load());
     if (msg == WM_MOUSEWHEEL && uiwin::AddWheel(GET_WHEEL_DELTA_WPARAM(w))) return 0;  // a menu's pointer has it
+    // While a menu has the pointer, raw mouse motion and buttons do not reach the host: larp, vodka and Neo turn
+    // the camera (and shoot) from WM_INPUT, so moving or clicking in the menu would move the game. DefWindowProc
+    // still frees the input buffer.
+    if (msg == WM_INPUT && uiwin::WantsPointer()) return DefWindowProcW(hwnd, msg, w, l);
     if (auto ev = TranslateKeyMessage(msg, w, l); ev && !g->guard.Latched()) {
         static std::atomic<int> logged{0};
         if (ev->down && logged.fetch_add(1) < 20) SHVI_LOG("keyboard: key 0x%02X down", ev->vk);
@@ -176,6 +181,7 @@ void OnTick() {  // game script thread, once per frame
         SHVI_LOG("game-ready gate %s", open ? "open: plugins run" : "closed: plugins paused");
     if (!open) {
         if (g->ready.Changed()) draw::FinishTick(false);  // gate just closed: drop the last frame
+        hostshare::Update(false);
         return;
     }
     t_inTickCallback = true;
@@ -186,6 +192,7 @@ void OnTick() {  // game script thread, once per frame
         return;
     }
     g->scheduler.Tick();
+    hostshare::Update(!g->guard.Latched() && draw::MenuHoldingControls());  // the host holds the pad's menu buttons
     if (g->guard.Latched()) OverlayOffForLatch();
     else draw::FinishTick(true);
 }
@@ -1053,6 +1060,10 @@ extern "C" __declspec(dllexport) void shvi_benchmark_set_post_physics(void (*cal
 // For the host (larp): 1 while a menu has the pointer, so its mouse look lets go of the camera.
 extern "C" __declspec(dllexport) int shvi_menu_wants_pointer() { return shvi::uiwin::WantsPointer() ? 1 : 0; }
 
+// A plugin's menu is open (it holds the game's menu controls every tick): larp keeps the pad's D-pad and face /
+// shoulder buttons from the game then, so D-pad down does not open the phone. The menu reads the pad itself.
+extern "C" __declspec(dllexport) int shvi_menu_holds_pad() { return shvi::draw::MenuHoldingControls() ? 1 : 0; }
+
 extern "C" __declspec(dllexport) int shvi_core_start() {
     return shvi::ProxyStart();
 }
@@ -1079,6 +1090,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(self);
         shvi::modsstart::g_self = self;
+        shvi::hostshare::Arm();  // LARP_TRAINER=1 before the host's input starts (host_menu_share.h)
         shvi::modsstart::Arm();
     }
     return TRUE;

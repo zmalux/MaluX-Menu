@@ -45,7 +45,10 @@ function Read-DirFile([string]$f) {
 $LarpMods = Join-Path $LocalAppData 'larp\mods'
 $DarnerHome = if ($env:DARNER_HOME) { $env:DARNER_HOME } else { Join-Path $LocalAppData 'darner' }
 $DarnerMods = Join-Path $DarnerHome 'mods'
-$ModsFolders = @($LarpMods, $DarnerMods)
+# LarpCity Neo reads %LOCALAPPDATA%\larp-neo\mods (VODKA reads only the mods folder beside vodka.exe: Chiev-VI-Setup.exe)
+$NeoHome = Join-Path $LocalAppData 'larp-neo'
+$NeoMods = Join-Path $NeoHome 'mods'
+$ModsFolders = @($LarpMods, $DarnerMods, $NeoMods)
 
 # ------------------------------------------------------------------ finding the game
 function Find-GameDirs {
@@ -125,7 +128,7 @@ function Choose-GameDir {
 }
 
 function Game-Running {
-    $p = Get-Process -Name 'larp', 'darner', 'game_scarlett_master' -ErrorAction SilentlyContinue
+    $p = Get-Process -Name 'larp', 'vodka', 'darner', 'game_scarlett_master' -ErrorAction SilentlyContinue
     return [bool]$p
 }
 
@@ -175,7 +178,7 @@ function Show-Check([string]$game) {
 # ------------------------------------------------------------------ main
 Say ''
 Say '=== Chiev VI installer ===' 'Cyan'
-Say 'Works with larp and Darner. Nothing is downloaded or sent anywhere.'
+Say 'Works with larp, LarpCity Neo, VODKA and Darner. Nothing is downloaded or sent anywhere.'
 Say ''
 
 if ($Action -eq 'check') {
@@ -240,6 +243,7 @@ Ok "menu and languages -> $dest"
 $core = Join-Path $Source 'shvi_core.dll'
 $targets = @($LarpMods)
 if ((Test-Path -LiteralPath $DarnerHome) -or $env:DARNER_HOME) { $targets += $DarnerMods }
+if (Test-Path -LiteralPath $NeoHome) { $targets += $NeoMods }
 foreach ($m in $targets) {
     New-Item -ItemType Directory -Force -Path $m | Out-Null
     Copy-Item -LiteralPath $core -Destination (Join-Path $m 'shvi_core.dll') -Force
@@ -248,6 +252,8 @@ foreach ($m in $targets) {
     Ok "core -> $m"
 }
 if ($targets -notcontains $DarnerMods) { Say "  (no Darner found in ${DarnerHome}; if you use Darner later, run this again)" }
+if ($targets -notcontains $NeoMods) { Say "  (no LarpCity Neo found in ${NeoHome}; if you use Neo later, run this again)" }
+Say '  (VODKA: use Chiev-VI-Setup.exe, or copy shvi_core.dll into the mods folder next to vodka.exe)'
 
 # 3. Common mix-ups from manual installs: the menu in a mods folder, or files loose in the game folder
 $moved = Join-Path $dest 'misplaced-files'

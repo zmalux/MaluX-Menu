@@ -109,6 +109,8 @@ void RectEx(float x, float y, float w, float h, std::uint32_t rgba, std::uint32_
             std::int32_t flags);
 void Text(const char* utf8, float x, float y, float scale, std::int32_t font, std::uint32_t rgba, std::int32_t align);
 void DisableMenuControls();
+// True while a plugin's menu has held the game's controls in the last 250 ms (an open menu does every tick).
+bool MenuHoldingControls();
 // UI_DRAW_IMAGE(path, x, y, w, h, rgba, radius, fit): 1 when the picture exists (drawn, or loading), 0 when not.
 std::int32_t Image(const char* relative, float x, float y, float w, float h, std::uint32_t rgba, float radius, std::int32_t fit);
 // UI_MOUSE(want): see Platform::Mouse.

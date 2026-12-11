@@ -878,6 +878,15 @@ void ScriptMain(void*) {
 #endif
             auto clamp1 = [](float v) { return v < -1.0f ? -1.0f : (v > 1.0f ? 1.0f : v); };
             t.SetNoclipInput(clamp1(fwd), clamp1(side), clamp1(up), mult);
+#ifdef _WIN32
+            {  // flying car (WorldSmith): W / RT throttle, S / LT brake, Down / stick back climbs, Left / Right banks
+                auto k = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0 ? 1.0f : 0.0f; };
+                const bool typing = t.settings.typeSearch && menu->Searching();
+                const float th = typing ? 0 : std::max(k('W'), rt), br = typing ? 0 : std::max(k('S'), lt);
+                const float pull = typing ? 0 : clamp1(k(VK_DOWN) - k(VK_UP) - ly), bank = typing ? 0 : clamp1(k(VK_RIGHT) - k(VK_LEFT) + lx);
+                t.SetFlyCarInput(th, br, pull, bank);
+            }
+#endif
         }
         t.SetAspect(style.aspect);
         t.Tick();
