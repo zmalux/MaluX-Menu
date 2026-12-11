@@ -6,7 +6,7 @@
 //                                         %LOCALAPPDATA%\larp\mods (the first file of a name wins), so a copy already
 //                                         in one of the others is replaced by the new one too.
 // It goes online for one thing only, when the user presses "Check for updates": it asks GitHub for the latest
-// release of zmalux/chiev-vi and, if that is newer and the user says yes, downloads its MaluX-Menu.exe,
+// release of zmalux/MaluX-Menu and, if that is newer and the user says yes, downloads its MaluX-Menu.exe,
 // checks the SHA-256 published with the release, puts it in place of this program and starts it. Nothing about
 // the PC is sent, and nothing runs in the background. The menu and the core in the game never go online.
 //
@@ -482,8 +482,10 @@ int UnpackImages(const std::wstring& dir, bool remove = false) {
 }
 
 // ------------------------------------------------------------------ updates (only when the user asks)
-constexpr wchar_t kLatestUrl[] = L"https://api.github.com/repos/zmalux/chiev-vi/releases/latest";
-constexpr char kDownloadPrefix[] = "https://github.com/zmalux/chiev-vi/releases/download/";
+constexpr wchar_t kLatestUrl[] = L"https://api.github.com/repos/zmalux/MaluX-Menu/releases/latest";
+// 2026-12-11: the repository was renamed from chiev-vi to MaluX-Menu; downloads from either name are accepted.
+constexpr char kDownloadPrefix[] = "https://github.com/zmalux/MaluX-Menu/releases/download/";
+constexpr char kOldDownloadPrefix[] = "https://github.com/zmalux/chiev-vi/releases/download/";
 constexpr char kSetupAsset[] = "MaluX-Menu.exe";
 
 // An HTTPS GET (redirects followed: GitHub sends downloads on to its file host). The HTTP status, 0 when it failed.
@@ -641,7 +643,7 @@ Release LatestRelease() {
         const std::string u = JsonString(json, "browser_download_url", from, &at);
         if (at == std::string::npos) break;
         if (u.size() > std::strlen(kSetupAsset) && u.compare(u.size() - std::strlen(kSetupAsset), std::string::npos, kSetupAsset) == 0 &&
-            u.rfind(kDownloadPrefix, 0) == 0) {
+            (u.rfind(kDownloadPrefix, 0) == 0 || u.rfind(kOldDownloadPrefix, 0) == 0)) {
             rel.url = u;
             std::size_t d = 0;
             const std::string digest = JsonString(json, "digest", prev, &d);
@@ -1272,7 +1274,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         Make(L"BUTTON", L"Check", BS_PUSHBUTTON | WS_TABSTOP, 320, 284, 110, 34, IDC_CHECK);
         Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 440, 284, 144, 34, IDC_UPDATE);
         g_ui.log = Make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP, 16, 330, 568, 170, IDC_LOG, WS_EX_CLIENTEDGE);
-        Make(L"STATIC", L"github.com/zmalux/chiev-vi  \x00B7  free and open source (GPL-3.0)  \x00B7  story mode only", 0, 16, 514, 460, 18, IDC_LINK);
+        Make(L"STATIC", L"github.com/zmalux/MaluX-Menu  \x00B7  free and open source (GPL-3.0)  \x00B7  story mode only", 0, 16, 514, 460, 18, IDC_LINK);
         Make(L"BUTTON", L"Close", BS_PUSHBUTTON | WS_TABSTOP, 490, 508, 94, 28, IDC_CLOSE);
         g_ui.ins.sink = &AppendLog;
         AppendLog(Kind::Info, L"After installing: close this, start larp / VODKA / LarpCity Neo as usual, load your story save, press F4.", nullptr);

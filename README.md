@@ -3,8 +3,14 @@
 <p align="center">
   <b>A free, open-source story-mode mod menu for GTA VI on PC</b>, run by <b>RecodeX / VODKA</b>, <b>LarpCity Neo</b> or <b>larp</b>.<br>
   Four themes with animated mascots, a menu in Portuguese, English, French, Spanish, Chinese and Arabic, keyboard and controller.<br>
-  Based on <a href="https://github.com/Lechefdev/chiev-vi">Chiev VI</a> v0.7.0. You supply your own legally obtained copy of the game.
+  You supply your own legally obtained copy of the game.
 </p>
+
+> [!NOTE]
+> **MaluX Menu is a fork of [Chiev VI](https://github.com/Lechefdev/chiev-vi) by [Lechefdev](https://github.com/Lechefdev).**
+> The menu, the core that loads it into the game, the installer and most options come from Chiev VI. All credit for
+> that work goes to Lechefdev and the Chiev VI contributors. MaluX Menu adds its own themes, controls, pictures and
+> options on top (below), and follows Chiev VI's releases.
 
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-0.7.0-purple">
@@ -26,6 +32,38 @@ Settings > Theme. Each theme has its own colours and an animated mascot above th
 | --- | --- | --- | --- |
 | <img src="docs/images/theme-watch-dogs.jpg" width="200"> | <img src="docs/images/theme-pride.jpg" width="200"> | <img src="docs/images/theme-mimi.jpg" width="200"> | <img src="docs/images/theme-yoru.jpg" width="200"> |
 | Neon on black, glitches, a hooded figure with a pulsing face, off to the side | Pink to blue, a dancing cat | Warm brown, a girl with bones floating around | White paper, black ink, red accent |
+
+## What MaluX Menu adds to Chiev VI
+
+**Look and feel**
+- **Four themes** with their own colours and animated mascots drawn behind the menu: **Watch Dogs** (default: neon on
+  black, a hooded figure with a breathing body, pulsing face and glitches, an animated logo in the banner, drifting
+  glitch shapes), **Pride** (pink to blue, a dancing cat), **MiMi** (warm brown, a girl with floating bones) and
+  **Yoru** (white paper, black ink, red accent). The chosen theme is kept and applied from the first frame.
+- The **MaluX** banner with its heart, startup notice in the theme's colours, OFF switches readable on light themes.
+- **Pictures beside the outfit lists:** all 353 outfits of Lucia and Jason, shipped in the installer.
+- Each **weapon row names the real gun** it looks like (Colt M1911, Desert Eagle, Glock 17, MP5, M4, AKM, Barrett M82...).
+- Hundreds more texts translated, so the menu reads in Portuguese throughout.
+
+**Controls**
+- The **controller drives the menu through the game's own input** (DualSense and DualShock work without DS4Windows or
+  Steam Input), and while the menu is open the game gets no pad or menu keys: your character stops walking.
+- Keyboard: arrows, Enter and Backspace work in the menu; by default the whole keyboard stays in the menu while it is open.
+- Faster pad repeat with catch-up when you hold a direction.
+
+**Options**
+- **Criminal profile** for Jason and Lucia (Professional to Irredeemable) with a **lock** that keeps it across starts.
+- **Switch story character** between Jason and Lucia from the menu.
+- **Weapons:** the old weapon is put away before the new one is drawn (the game used to drop it and leave the hand
+  empty); one row per weapon name.
+- **Freeze the world** and **Freeze traffic** leave the vehicles you spawned alone.
+- Fix: getting into a car right after spawning it no longer crashes.
+
+**Runs on more PCs**
+- **RecodeX / VODKA** (up to v0.5.4) and **LarpCity Neo** (up to Test 6) next to larp: the installer finds them, even
+  inside the folder a zip was unpacked into, and the controller gate works with RecodeX's hosted start.
+- The installer ships the crash reporter, and Uninstall removes everything it installed.
+- No path or name of the build PC inside the shipped files.
 
 ## What's new in 0.7.0
 

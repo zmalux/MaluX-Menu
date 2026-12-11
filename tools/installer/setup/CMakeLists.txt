@@ -82,7 +82,7 @@ BEGIN
   BEGIN
     BLOCK \"040904b0\"
     BEGIN
-      VALUE \"CompanyName\", \"MaluX Menu (open source, github.com/zmalux/chiev-vi)\"
+      VALUE \"CompanyName\", \"MaluX Menu (open source, github.com/zmalux/MaluX-Menu)\"
       VALUE \"FileDescription\", \"MaluX Menu installer\"
       VALUE \"FileVersion\", \"${CHIEV_VERSION}\"
       VALUE \"ProductName\", \"MaluX Menu\"
