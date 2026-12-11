@@ -701,6 +701,28 @@ inline constexpr HashName kWeaponPicks[] = {
     {0x1F1A340Cu, "Unknown 0x1F1A340C", 12},
     {0x6AF53031u, "Unknown 0x6AF53031", 12},
 };
+// 2026-12-10: the real gun each one looks like, shown on the right of its row (the weapons have no pictures). Only
+// where the game's name and look clearly follow one; the rest show nothing.
+inline const char* RealWeapon(std::uint32_t hash) {
+    switch (hash) {
+        case 0x63701876u: return "~ Colt M1911";
+        case 0x29EB8AE0u: return "~ Desert Eagle .50";
+        case 0x362C337Eu: return "~ Beretta 92";
+        case 0x5875B5DCu: return "~ Glock 17";
+        case 0x63900E61u: return "~ Colt Python .357";
+        case 0xB0942FB7u: return "~ S&W Model 10 .38";
+        case 0x78F78BADu: return "~ FN P90";
+        case 0x9B877501u: return "~ H&K MP5";
+        case 0x298D4E30u: return "~ Colt M4";
+        case 0x5DD5E66Du: return "~ AKM";
+        case 0xB371B958u: return "~ H&K G3";
+        case 0xF238661Cu: return "~ Remington 870";
+        case 0x62315124u: return "~ Saiga-12";
+        case 0xF6F083A9u: return "~ Barrett M82";
+        case 0xD1882243u: return "~ FN M249";
+        default: return "";
+    }
+}
 // The Weapons page groups kWeaponPicks by the start of each name.
 struct WeaponGroup {
     const char* title;
@@ -4071,6 +4093,7 @@ public:
                             if (!Valid(ctx_.ped)) { Show("No player character right now"); return; }
                             QueueWeapons({h});
                         }).Hint("Enter: gives it to you, in your hands and loaded.").Image(img);
+                        if (*RealWeapon(h)) gp.Detail(RealWeapon(h));
                     }
                     char cnt[16];
                     std::snprintf(cnt, sizeof(cnt), "%d", n);
@@ -5707,9 +5730,19 @@ public:
             cam_.destroy(photoShot_.cam);
         }
         if (photoShot_.phase == 3 && photoCancel_) photoCancel_();
-        if (photoShot_.hidPlayer && Valid(ctx_.ped) && exists_("SET_ENTITY_VISIBLE")) A::SET_ENTITY_VISIBLE(ctx_.ped, true);
+        if (photoShot_.hidPlayer && !batch_.movedPlayer && Valid(ctx_.ped) && exists_("SET_ENTITY_VISIBLE"))
+            A::SET_ENTITY_VISIBLE(ctx_.ped, true);
         if (why) Log(std::string("trainer: photo of ") + photoShot_.rel + ": " + why);
         photoShot_ = Shot{};
+    }
+    // A vehicle the photo batch is done with: lifted far above and frozen there (out of every picture even when the
+    // game refuses to delete it), then deleted
+    void Banish(const Ref& v) {
+        if (!Valid(v) || !A::DOES_ENTITY_EXIST(v)) return;
+        const Vec3 p = A::GET_ENTITY_COORDS(v, true);
+        A::SET_ENTITY_COORDS(v, V(p.x + 300.0f, p.y + 300.0f, p.z + 600.0f), false, false, false, false, -1.0f);
+        A::FREEZE_ENTITY_POSITION(v, true);
+        deleteQueue_.push_back(v);
     }
     void StepPhoto(Ctx& c) {
         StepPhotoBatch(c);
@@ -5739,14 +5772,11 @@ public:
                     A::SET_ENTITY_COORDS(v, batch_.spot, false, false, false, false, -1.0f);
                     if (exists_("SET_ENTITY_HEADING")) A::SET_ENTITY_HEADING(v, batch_.heading);
                     for (const Ref& old : spawned_)
-                        if (!Same(old, v)) deleteQueue_.push_back(old);
+                        if (!Same(old, v)) Banish(old);
                     spawned_.erase(std::remove_if(spawned_.begin(), spawned_.end(), [&](const Ref& r) { return !Same(r, v); }),
                                    spawned_.end());
                     if (exists_("SET_ENTITY_VISIBLE")) { A::SET_ENTITY_VISIBLE(c.ped, false); photoShot_.hidPlayer = true; }
                 }
-                // still hanging in the air (frozen by something, or set down above the ground): let it fall again
-                const float above = exists_("GET_ENTITY_HEIGHT_ABOVE_GROUND") ? A::GET_ENTITY_HEIGHT_ABOVE_GROUND(v, false) : 0.0f;
-                if (above > 1.2f && above < 30.0f) tilted = true;
                 if (photoShot_.tidy == 0 || (tilted && photoShot_.tidy < 3)) {
                     A::FREEZE_ENTITY_POSITION(v, false);
                     if (exists_("ACTIVATE_PHYSICS")) A::ACTIVATE_PHYSICS(v);
@@ -5868,7 +5898,9 @@ public:
         std::uint32_t nextAt = 0, deadline = 0;
         std::string waiting;       // the picture the last step should bring
         bool getIn = false, keepPrevious = false, photos = true;  // settings put back at the end
-        Vec3 spot{};               // vehicles: where every one is set, 10 m ahead of where the player stood
+        Vec3 spot{};               // vehicles: where every one is set (where the player stood; boats 16 m ahead)
+        Vec3 playerFrom{};         // where the player is put back at the end
+        bool movedPlayer = false;
         float heading = 0.0f;      // and turned to face that place
         bool haveSpot = false;
     };
@@ -5885,13 +5917,19 @@ public:
         photoToolsCmd_ = true;
         if (what == "stop") { StopPhotoBatch(true); return; }
         if (menu_) menu_->SetOpen(false);
-        const bool veh = what == "vehicles" || what == "land" || what == "boats";
+        const bool veh = what == "vehicles" || what == "land" || what == "boats" || what == "cars" || what == "air";
         StartPhotoBatch(ctx_, what == "outfits" ? BatchKind::Outfits : veh ? BatchKind::Vehicles : BatchKind::Weapons,
-                        what == "land" ? 1 : what == "boats" ? 2 : 0);
+                        what == "land" ? 1 : what == "boats" ? 2 : what == "cars" ? 3 : what == "air" ? 4 : 0);
     }
     bool PhotoBatchRunning() const { return batch_.kind != BatchKind::None; }
     static bool IsBoat(int type) { return type == 9 || type == 10; }
+    static bool IsAir(int type) { return type == 1 || type == 5; }
+    static bool IsTrain(int type) { return type == 12 || type == 13; }
     bool BatchWants(const Car& car) const {
+        // 2026-12-10: each kind where it belongs: cars and bikes on open ground, aircraft at an airport, boats at sea
+        if (IsTrain(car.type)) return false;
+        if (batch_.boats == 3) return !IsBoat(car.type) && !IsAir(car.type);
+        if (batch_.boats == 4) return IsAir(car.type);
         return batch_.boats == 0 || (batch_.boats == 2) == IsBoat(car.type);
     }
     void StartPhotoBatch(Ctx& c, BatchKind kind, int boats = 0) {
@@ -5904,10 +5942,24 @@ public:
         if (kind == BatchKind::Vehicles && Valid(c.ped)) {
             const Vec3 p = A::GET_ENTITY_COORDS(c.ped, true);
             const Vec3 f = A::GET_ENTITY_FORWARD_VECTOR(c.ped);
-            const float ahead = boats == 2 ? 16.0f : 10.0f;  // boats are longer, and the jetty's edge is behind
-            b.spot = V(p.x + f.x * ahead, p.y + f.y * ahead, p.z + 0.6f);
-            b.heading = std::fmod(A::GET_ENTITY_HEADING(c.ped) + 180.0f, 360.0f);
+            if (boats == 2) {  // boats: 16 m ahead, on the water off the jetty
+                b.spot = V(p.x + f.x * 16.0f, p.y + f.y * 16.0f, p.z + 0.6f);
+                b.heading = std::fmod(A::GET_ENTITY_HEADING(c.ped) + 180.0f, 360.0f);
+            } else {
+                // 2026-12-10: 10 m ahead was often a fence or bushes. Now right where the player stands (ground she
+                // reached), and the player waits hidden 30 m behind it until the end
+                b.spot = V(p.x, p.y, p.z + 0.3f);
+                b.heading = A::GET_ENTITY_HEADING(c.ped);
+                b.playerFrom = p;
+                b.movedPlayer = true;
+                A::SET_ENTITY_COORDS(c.ped, V(p.x - f.x * 30.0f, p.y - f.y * 30.0f, p.z), false, false, false, false, -1.0f);
+                A::FREEZE_ENTITY_POSITION(c.ped, true);
+                if (exists_("SET_ENTITY_VISIBLE")) A::SET_ENTITY_VISIBLE(c.ped, false);
+            }
             b.haveSpot = true;
+            char m[120];
+            std::snprintf(m, sizeof(m), "trainer: photo batch: spot (%.1f, %.1f, %.1f) heading %.0f", b.spot.x, b.spot.y, b.spot.z, b.heading);
+            Log(m);
         }
         if (kind == BatchKind::Outfits) {
             const std::uint32_t me = MyCharacter();
@@ -5918,8 +5970,10 @@ public:
             if (c.inVehicle) { Notify("Get out of the vehicle first, somewhere open."); return; }
             PollCatalog();
             if (cars_.empty()) { Notify("The vehicle list isn't loaded yet: open Vehicles once, then try again."); return; }
-            for (const Car& car : cars_)
-                b.total += (HavePhoto(VehiclePhoto(car.key)) || (boats && (boats == 2) != IsBoat(car.type))) ? 0 : 1;
+            const PhotoBatch keep = batch_;
+            batch_.boats = boats;
+            for (const Car& car : cars_) b.total += (HavePhoto(VehiclePhoto(car.key)) || !BatchWants(car)) ? 0 : 1;
+            batch_ = keep;
         } else {
             if (weapons_.empty()) LoadWeaponCatalog();
             if (!CanGiveWeapons()) { Notify("Giving weapons needs ScriptHook VI 2.1.3 on game build 1.0.2.1"); return; }
@@ -5942,6 +5996,12 @@ public:
     }
     void StopPhotoBatch(bool stopped) {
         if (!PhotoBatchRunning()) return;
+        if (batch_.movedPlayer && Valid(ctx_.ped)) {
+            for (const Ref& v : spawned_) Banish(v);  // the last one goes too, out of the way first
+            A::FREEZE_ENTITY_POSITION(ctx_.ped, false);
+            A::SET_ENTITY_COORDS(ctx_.ped, batch_.playerFrom, false, false, false, false, -1.0f);
+            if (exists_("SET_ENTITY_VISIBLE")) A::SET_ENTITY_VISIBLE(ctx_.ped, true);
+        }
         settings.getIn = batch_.getIn;
         settings.keepPrevious = batch_.keepPrevious;
         settings.photos = batch_.photos;
@@ -9767,6 +9827,7 @@ private:
             });
             const std::string img = WeaponImage(hash);
             page.Image(img.empty() ? std::string("icons/weapons") : img);  // no picture in the game files: the weapons icon
+            if (*RealWeapon(hash)) page.Detail(RealWeapon(hash));
             if (w->owned) page.Tag("owned", TagCount());
             else if (w->hidden) page.Tag("hidden", TagLocked());
             char hint[64];
