@@ -601,7 +601,7 @@ void DrawBannerLogo(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st,
 // by the menu like a sticker peeking over it. The cat shows its head and paw; the Bone girl down to her lap.
 float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : g_mascot[0] == 'y' ? 0.20f : g_mascot[0] == 'h' ? 0.19f : 0.15f) * k; }
 // Yoru: head and fists; the hooded figure of Watch Dogs: ears, hood and glowing face
-float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : g_mascot[0] == 'h' ? 0.52f : 0.84f; }
+float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : g_mascot[0] == 'h' ? 0.72f : 0.84f; }
 // The cat's height on screen at that menu size, 0 without a cat.
 float CatHeight(shvi::vi::EngineBackend& backend, float size) {
     const float k = size > 0.0f ? size : 1.0f;
@@ -725,7 +725,7 @@ void ScriptMain(void*) {
     ui::Style watchStyle = look.empty() ? ui::WatchDogsStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Watch Dogs
     const ui::Style yoruStyle = look.empty() ? ui::YoruStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Yoru
     watchStyle.maxVisible = style.maxVisible;
-    int drawnTheme = 0;
+    int drawnTheme = -1;  // none yet: the saved theme is applied on the first frame (theme 0 was never applied, 2026-12-10)
     const ui::Style sidebarStyle = ui::SidebarStyle("MaluX");  // Settings > Experimental UI
     ui::Style drawn = style;  // `style` at the menu size of the settings
     float drawnSize = 1.0f;
