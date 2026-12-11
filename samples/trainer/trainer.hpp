@@ -1708,6 +1708,8 @@ public:
             int n = 0;
             for (const Ref& e : Nearby(c, kind, 95.0f, true)) {
                 if (n++ >= 24) break;
+                // 2026-12-11: what the menu spawns is left alone (frozen in the air where it appeared)
+                if (std::any_of(spawned_.begin(), spawned_.end(), [&](const Ref& r) { return Same(r, e); })) continue;
                 A::FREEZE_ENTITY_POSITION(e, true);
                 if (std::none_of(frozenWorld_.begin(), frozenWorld_.end(), [&](const Ref& k) { return Same(k, e); }))
                     frozenWorld_.push_back(e);
@@ -4081,23 +4083,20 @@ public:
                     for (const auto& w : kWeaponPicks) n += InWeaponGroup(gi, w) ? 1 : 0;
                     if (!n) continue;
                     Page& gp = menu.AddPage(g.title);
-                    std::string groupImage;
+                    // 2026-12-11: no pictures beside weapons or vehicles any more (only looks and outfits have one)
                     for (const auto& w : kWeaponPicks) {
                         if (!InWeaponGroup(gi, w)) continue;
                         const std::uint32_t h = w.hash;
-                        std::string img = WeaponImage(h);
-                        if (img.empty()) img = "icons/weapons";  // no picture in the game files (flare gun, golf clubs...)
-                        if (groupImage.empty()) groupImage = img;
                         gp.Button(w.name, [this, h, give] {
                             if (!give || !Usable(*give)) { Activate("weapon.give"); return; }
                             if (!Valid(ctx_.ped)) { Show("No player character right now"); return; }
                             QueueWeapons({h});
-                        }).Hint("Enter: gives it to you, in your hands and loaded.").Image(img);
+                        }).Hint("Enter: gives it to you, in your hands and loaded.");
                         if (*RealWeapon(h)) gp.Detail(RealWeapon(h));
                     }
                     char cnt[16];
                     std::snprintf(cnt, sizeof(cnt), "%d", n);
-                    wp.Submenu(g.title, gp).Tag(cnt, TagCount()).Hint(*g.hint ? g.hint : "Enter: open the list.").Image(groupImage);
+                    wp.Submenu(g.title, gp).Tag(cnt, TagCount()).Hint(*g.hint ? g.hint : "Enter: open the list.");
                 }
                 continue;
             }
@@ -4140,18 +4139,9 @@ public:
         // get the pictures with the menu and never see it (2026-12-10).
         if (PhotoTools())
             set.Toggle("Take preview pictures", &settings.photos, [this] { SaveSettings(); })
-            .Hint("On: a new vehicle, outfit or weapon gets its picture for the window beside the menu (the screen cuts to it for half a second).")
+            .Hint("On: a new outfit gets its picture for the window beside the menu (the screen cuts to it for half a second).")
             .Button("Take pictures of all outfits", [this] { if (menu_) menu_->SetOpen(false); StartPhotoBatch(ctx_, BatchKind::Outfits); })
-            .Hint("Wears each outfit of the character you play that has no picture yet and photographs it. Open the menu to stop.")
-            .Button("Take pictures of all vehicles", [this] { if (menu_) menu_->SetOpen(false); StartPhotoBatch(ctx_, BatchKind::Vehicles); })
-            .Hint("Spawns each vehicle that has no picture yet in front of you and photographs it. Stand somewhere open. Open the menu to stop.")
-            .Button("Take pictures of all weapons", [this] { if (menu_) menu_->SetOpen(false); StartPhotoBatch(ctx_, BatchKind::Weapons); })
-            .Hint("Gives you each weapon that has no picture yet and photographs it in your hands (you keep them). Open the menu to stop.")
-            .Button("Take this vehicle's picture again", [this] {
-                if (!ctx_.inVehicle) { Notify("Get in the vehicle first."); return; }
-                if (QueuePhoto(ShotKind::Vehicle, ctx_.veh, VehiclePhoto(ModelOf(ctx_.veh)), 300, true)) Notify("Picture taken.");
-            })
-            .Hint("The vehicle you are in, for its picture in the vehicle lists.");
+            .Hint("Wears each outfit of the character you play that has no picture yet and photographs it. Open the menu to stop.");
         set.Toggle("Remember my mods", &settings.rememberMods, [this] { SaveSettings(); })
             .Hint("On: god mode, never wanted, infinite ammo and the like switch back on by themselves 5 s after the game loads.")
             .Int("Re-apply interval (ms)", &settings.reapplyMs, 100, 5000, 50)
@@ -5048,7 +5038,6 @@ private:
             if (showKind) detail = c.make.empty() ? KindName(c.type) : c.make + "  -  " + KindName(c.type);
             page.Button(c.name.empty() ? hex : c.name, [this, key] { CheatVehicle(key); })
                 .Detail(detail)
-                .Image(std::string("vehicles/") + hex)
                 .OnSide([this, key](int) { ToggleFavorite(key); })
                 .TagFn([this, key] { return IsFavorite(key) ? std::string(kHeart) : std::string(); }, true)
                 .Hint("Enter: spawns it.  Right: favourite.  Type to search, Backspace erases.");
@@ -5084,7 +5073,6 @@ private:
             const ModelKey key = f.key;
             page.Button(name, [this, key] { CheatVehicle(key); })
                 .Detail(detail)
-                .Image("vehicles/" + Hex(key))
                 .OnSide([this, key](int) { ToggleFavorite(key); })
                 .TagFn([] { return std::string(kHeart); }, true)
                 .Hint("Enter: spawns it.  Right: removes it from the favourites.");
@@ -5303,7 +5291,6 @@ private:
                 Log("trainer: the spawned vehicle is gone; not seated");
                 return;
             }
-            QueuePhoto(ShotKind::Vehicle, seat_.found, VehiclePhoto(seat_.key), 1800);
             if (ctx_.inVehicle && Same(ctx_.veh, seat_.found)) return;  // already in it
             // Not getting in (Vehicles > Get in after spawning off): the cheat leaves the vehicle hanging in the
             // air (2026-12-04 18:35), so it is put on the ground in front of where the player stands (AheadFor).
@@ -5735,13 +5722,11 @@ public:
         if (why) Log(std::string("trainer: photo of ") + photoShot_.rel + ": " + why);
         photoShot_ = Shot{};
     }
-    // A vehicle the photo batch is done with: lifted far above and frozen there (out of every picture even when the
-    // game refuses to delete it), then deleted
+    // A vehicle the photo batch is done with
+    // 2026-12-11: no longer lifted 600 m away and frozen first (one of the things done right before the 00:45 crash);
+    // just deleted
     void Banish(const Ref& v) {
         if (!Valid(v) || !A::DOES_ENTITY_EXIST(v)) return;
-        const Vec3 p = A::GET_ENTITY_COORDS(v, true);
-        A::SET_ENTITY_COORDS(v, V(p.x + 300.0f, p.y + 300.0f, p.z + 600.0f), false, false, false, false, -1.0f);
-        A::FREEZE_ENTITY_POSITION(v, true);
         deleteQueue_.push_back(v);
     }
     void StepPhoto(Ctx& c) {
@@ -5916,6 +5901,7 @@ public:
     void PhotoCommand(const std::string& what) {
         photoToolsCmd_ = true;
         if (what == "stop") { StopPhotoBatch(true); return; }
+        if (what != "outfits") { Log("trainer: photos." + what + ": only outfits have pictures now (2026-12-11)"); return; }
         if (menu_) menu_->SetOpen(false);
         const bool veh = what == "vehicles" || what == "land" || what == "boats" || what == "cars" || what == "air";
         StartPhotoBatch(ctx_, what == "outfits" ? BatchKind::Outfits : veh ? BatchKind::Vehicles : BatchKind::Weapons,
@@ -5942,20 +5928,12 @@ public:
         if (kind == BatchKind::Vehicles && Valid(c.ped)) {
             const Vec3 p = A::GET_ENTITY_COORDS(c.ped, true);
             const Vec3 f = A::GET_ENTITY_FORWARD_VECTOR(c.ped);
-            if (boats == 2) {  // boats: 16 m ahead, on the water off the jetty
-                b.spot = V(p.x + f.x * 16.0f, p.y + f.y * 16.0f, p.z + 0.6f);
-                b.heading = std::fmod(A::GET_ENTITY_HEADING(c.ped) + 180.0f, 360.0f);
-            } else {
-                // 2026-12-10: 10 m ahead was often a fence or bushes. Now right where the player stands (ground she
-                // reached), and the player waits hidden 30 m behind it until the end
-                b.spot = V(p.x, p.y, p.z + 0.3f);
-                b.heading = A::GET_ENTITY_HEADING(c.ped);
-                b.playerFrom = p;
-                b.movedPlayer = true;
-                A::SET_ENTITY_COORDS(c.ped, V(p.x - f.x * 30.0f, p.y - f.y * 30.0f, p.z), false, false, false, false, -1.0f);
-                A::FREEZE_ENTITY_POSITION(c.ped, true);
-                if (exists_("SET_ENTITY_VISIBLE")) A::SET_ENTITY_VISIBLE(c.ped, false);
-            }
+            // 2026-12-11: moving the player 30 m away and freezing her there crashed the game the moment a batch
+            // started (access violation in the game's frame update, 00:45 UTC). Back to setting each vehicle ahead
+            // of the player, who stays where she is.
+            const float ahead = boats == 2 ? 16.0f : 10.0f;  // boats are longer, and the jetty's edge is behind
+            b.spot = V(p.x + f.x * ahead, p.y + f.y * ahead, p.z + 0.6f);
+            b.heading = std::fmod(A::GET_ENTITY_HEADING(c.ped) + 180.0f, 360.0f);
             b.haveSpot = true;
             char m[120];
             std::snprintf(m, sizeof(m), "trainer: photo batch: spot (%.1f, %.1f, %.1f) heading %.0f", b.spot.x, b.spot.y, b.spot.z, b.heading);
@@ -6574,7 +6552,6 @@ private:
     }
     void FinishKeroSpawn(const Ctx& c, const Ref& v, std::uint32_t now) {
         spawned_.push_back(v);
-        QueuePhoto(ShotKind::Vehicle, v, VehiclePhoto(ks_.model), 1800);
         lastCheatVeh_ = v;
         shvi::invoke<std::uint64_t>(shvi::sdk::EngineHash("SET_MODEL_AS_NO_LONGER_NEEDED"), ks_.model);
         if (exists_("SET_VEHICLE_ON_GROUND_PROPERLY")) A::SET_VEHICLE_ON_GROUND_PROPERLY(v, true, 0, false);
@@ -9825,8 +9802,6 @@ private:
             page.Button(w->name, [this, hash, &menu] {
                 if (QueueWeaponGive(hash)) menu.SetOpen(false);  // Z-ROX: the menu closes before the inventory work
             });
-            const std::string img = WeaponImage(hash);
-            page.Image(img.empty() ? std::string("icons/weapons") : img);  // no picture in the game files: the weapons icon
             if (*RealWeapon(hash)) page.Detail(RealWeapon(hash));
             if (w->owned) page.Tag("owned", TagCount());
             else if (w->hidden) page.Tag("hidden", TagLocked());
@@ -9951,7 +9926,6 @@ private:
                     return;
                 }
                 // 2026-12-10: at 900 ms the draw animation had not brought it to the hand yet (empty-handed pictures)
-                if (inHand && !WeaponImage(g.hash).size()) QueuePhoto(ShotKind::Weapon, ctx_.ped, WeaponPhoto(g.hash), 2400);
                 // The game's own refill tops up the weapon in hand with its own ammo type, clip included.
                 const bool refill = inHand && CanRefill();
                 if (refill) A::_REFILL_AMMO_IN_CURRENT_PED_WEAPON(ctx_.ped);
