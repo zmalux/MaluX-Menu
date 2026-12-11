@@ -295,7 +295,7 @@ foreach(mode late fp16 fault drawfault closefault disable stale recreate)
   add_test(NAME overlay_warp_${mode} COMMAND shvi_overlay_warp ${mode})
 endforeach()
 
-# Chiev-VI-Setup.exe (Windows, MSVC): the installer with the files built in.
+# MaluX-Menu.exe (Windows, MSVC): the installer with the files built in.
 if(MSVC)
   add_subdirectory(tools/installer/setup)
 endif()

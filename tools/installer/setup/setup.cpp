@@ -6,14 +6,14 @@
 //                                         %LOCALAPPDATA%\larp\mods (the first file of a name wins), so a copy already
 //                                         in one of the others is replaced by the new one too.
 // It goes online for one thing only, when the user presses "Check for updates": it asks GitHub for the latest
-// release of zmalux/chiev-vi and, if that is newer and the user says yes, downloads its Chiev-VI-Setup.exe,
+// release of zmalux/chiev-vi and, if that is newer and the user says yes, downloads its MaluX-Menu.exe,
 // checks the SHA-256 published with the release, puts it in place of this program and starts it. Nothing about
 // the PC is sent, and nothing runs in the background. The menu and the core in the game never go online.
 //
 // Without arguments (or with only --updated, after an update) it opens a window. For tests it also runs without one:
-//   Chiev-VI-Setup.exe --action install|uninstall|check --game DIR --larp EXE_OR_DIR [--localappdata DIR] [--log FILE] [--force]
-//   Chiev-VI-Setup.exe --action update-check              (asks GitHub for the latest version)
-//   Chiev-VI-Setup.exe --action update-fetch --out FILE   (downloads the latest Setup.exe and checks its SHA-256)
+//   MaluX-Menu.exe --action install|uninstall|check --game DIR --larp EXE_OR_DIR [--localappdata DIR] [--log FILE] [--force]
+//   MaluX-Menu.exe --action update-check              (asks GitHub for the latest version)
+//   MaluX-Menu.exe --action update-fetch --out FILE   (downloads the latest Setup.exe and checks its SHA-256)
 // (exit code 0 when everything is fine, 1 otherwise).
 #ifndef UNICODE
 #define UNICODE
@@ -264,6 +264,32 @@ std::wstring ResolveLarp(const std::wstring& picked) {
                                L"target\\release\\vodka.exe", L"release\\larp.exe", L"Larp\\bin\\larp.exe", L"LarpNeo\\bin\\larp.exe",
                                L"larp\\target\\release\\larp.exe", L"vodka-win64\\vodka.exe", L"RecodeX.exe"})
         if (IsFile(Join(p, rel))) return Join(p, rel);
+    // 2026-12-11 (VODKA v0.5.4, LarpCity Neo Test 6): the zips are often extracted into a folder of their own name
+    // (vodka-win64-v0.5.4\vodka-win64\, larpcity-neo-t6-windows-nvidia-FULL\LarpNeo\), so look up to two folders
+    // down, as Neo Test 6's own launcher does for the game, and one up (a pick of LarpNeo\bin\mods or vodka\mods).
+    const std::wstring up = Parent(p);
+    if (!up.empty() && Lower(Leaf(p)) == L"mods") {
+        const std::wstring r = ResolveLarp(up);
+        if (!r.empty()) return r;
+    }
+    std::vector<std::wstring> level{p};
+    for (int depth = 0; depth < 2; ++depth) {
+        std::vector<std::wstring> next;
+        for (const std::wstring& dir : level) {
+            WIN32_FIND_DATAW fd{};
+            HANDLE h = FindFirstFileW(Join(dir, L"*").c_str(), &fd);
+            if (h == INVALID_HANDLE_VALUE) continue;
+            do {
+                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == L'.') continue;
+                const std::wstring sub = Join(dir, fd.cFileName);
+                for (const wchar_t* rel : {L"vodka.exe", L"RecodeX.exe", L"bin\\larp.exe", L"larp.exe"})
+                    if (IsFile(Join(sub, rel))) { FindClose(h); return Join(sub, rel); }
+                if (next.size() < 64) next.push_back(sub);
+            } while (FindNextFileW(h, &fd));
+            FindClose(h);
+        }
+        level.swap(next);
+    }
     return {};
 }
 // Which layer an exe is: VODKA by its name (vodka.exe) or its own variable LARP_MODS_DIR with the VODKA name in it,
@@ -456,7 +482,7 @@ int UnpackImages(const std::wstring& dir) {
 // ------------------------------------------------------------------ updates (only when the user asks)
 constexpr wchar_t kLatestUrl[] = L"https://api.github.com/repos/zmalux/chiev-vi/releases/latest";
 constexpr char kDownloadPrefix[] = "https://github.com/zmalux/chiev-vi/releases/download/";
-constexpr char kSetupAsset[] = "zMaluX-VI-Setup.exe";
+constexpr char kSetupAsset[] = "MaluX-Menu.exe";
 
 // An HTTPS GET (redirects followed: GitHub sends downloads on to its file host). The HTTP status, 0 when it failed.
 int HttpsGet(const std::wstring& url, std::string& body, std::size_t limit, std::wstring* err) {
@@ -468,9 +494,9 @@ int HttpsGet(const std::wstring& url, std::string& body, std::size_t limit, std:
     uc.lpszUrlPath = path;
     uc.dwUrlPathLength = static_cast<DWORD>(std::size(path));
     if (!WinHttpCrackUrl(url.c_str(), 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) { *err = L"not an https address"; return 0; }
-    HINTERNET s = WinHttpOpen(L"zMaluX-VI-Setup/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    HINTERNET s = WinHttpOpen(L"MaluX-Menu/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                               WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!s) s = WinHttpOpen(L"zMaluX-VI-Setup/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!s) s = WinHttpOpen(L"MaluX-Menu/" CHIEV_VERSION_W, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     HINTERNET c = s ? WinHttpConnect(s, host, uc.nPort, 0) : nullptr;
     HINTERNET r = c ? WinHttpOpenRequest(c, L"GET", path, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
     int status = 0;
@@ -536,7 +562,7 @@ std::string UpperHex(std::string s) {
     for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     return s;
 }
-// The SHA-256 the release notes give for a file: "`Chiev-VI-Setup.exe`: `B746...`". Empty when there is none.
+// The SHA-256 the release notes give for a file: "`MaluX-Menu.exe`: `B746...`". Empty when there is none.
 std::string NotesHash(const std::string& notes, const char* file) {
     for (std::size_t p = notes.find(file); p != std::string::npos; p = notes.find(file, p + 1)) {
         std::size_t i = p + std::strlen(file);
@@ -624,8 +650,8 @@ Release LatestRelease() {
     }
     const std::string notesHash = NotesHash(JsonString(json, "body", 0), kSetupAsset);
     if (!notesHash.empty()) rel.sha256 = notesHash;
-    if (rel.url.empty()) rel.error = L"the latest release has no zMaluX-VI-Setup.exe";
-    else if (rel.sha256.empty()) rel.error = L"the latest release gives no SHA-256 for zMaluX-VI-Setup.exe, so it can't be checked";
+    if (rel.url.empty()) rel.error = L"the latest release has no MaluX-Menu.exe";
+    else if (rel.sha256.empty()) rel.error = L"the latest release gives no SHA-256 for MaluX-Menu.exe, so it can't be checked";
     return rel;
 }
 // Downloads the release's Setup.exe and checks it against the published SHA-256.
@@ -667,7 +693,7 @@ std::wstring PlaceSetup(const std::string& bytes, const std::string& version, st
     }
     wchar_t tmp[MAX_PATH + 1] = {};
     GetTempPathW(MAX_PATH, tmp);
-    const std::wstring alt = Join(tmp, L"zMaluX-VI-Setup-v" + Widen(version) + L".exe");
+    const std::wstring alt = Join(tmp, L"MaluX-Menu-v" + Widen(version) + L".exe");
     DeleteFileW(alt.c_str());
     if (const DWORD e = WriteInPlace(alt, bytes.data(), bytes.size(), CREATE_NEW)) { *err = L"could not save it: " + ErrorText(e); return {}; }
     return alt;
@@ -954,7 +980,7 @@ struct Installer {
     // Modmee Character Editor and VISE -> the folder of larp.exe. An xinput1_4.dll that is not VISE's is kept aside.
     void InstallModmee(const std::wstring& bin) {
         if (!kHasModmee) {
-            Say(Kind::Error, L"this installer was built without Modmee Character Editor: get the full zMaluX-VI-Setup.exe");
+            Say(Kind::Error, L"this installer was built without Modmee Character Editor: get the full MaluX-Menu.exe");
             return;
         }
         const std::wstring proxy = Join(bin, L"xinput1_4.dll");
@@ -1171,7 +1197,7 @@ std::wstring PickPath(bool folder, const wchar_t* title) {
     dlg->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | (folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
     dlg->SetTitle(title);
     if (!folder) {
-        const COMDLG_FILTERSPEC filter[] = {{L"larp.exe, vodka.exe", L"larp*.exe;vodka*.exe;LarpNeo.exe"}, {L"Programs (*.exe)", L"*.exe"}};
+        const COMDLG_FILTERSPEC filter[] = {{L"larp.exe, vodka.exe, RecodeX.exe", L"larp*.exe;vodka*.exe;LarpNeo.exe;RecodeX*.exe"}, {L"Programs (*.exe)", L"*.exe"}};
         dlg->SetFileTypes(2, filter);
     }
     if (SUCCEEDED(dlg->Show(g_ui.wnd))) {
@@ -1267,7 +1293,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
             EnableWindow(GetDlgItem(wnd, IDC_UPDATE), TRUE);
             return 0;
         }
-        AppendLog(Kind::Info, L"Downloading zMaluX-VI-Setup.exe " + Widen(rel->version) + L" ...", nullptr);
+        AppendLog(Kind::Info, L"Downloading MaluX-Menu.exe " + Widen(rel->version) + L" ...", nullptr);
         auto* f = new Fetch;
         f->rel = *rel;
         RunThread(FetchThread, f);

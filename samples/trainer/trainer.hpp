@@ -5506,9 +5506,9 @@ private:
     }
     void OpenModmee() {
         if (!ModmeeRunning()) {
-            // 2026-12-08: Modmee comes with Chiev-VI-Setup.exe (a box to tick), not from inside the game
+            // 2026-12-08: Modmee comes with MaluX-Menu.exe (a box to tick), not from inside the game
             Notify(ModmeeInstalled() ? "Modmee is installed but not running yet: close the game and start it again."
-                                     : "Modmee is not installed. Close the game, run Chiev-VI-Setup.exe again, tick "
+                                     : "Modmee is not installed. Close the game, run MaluX-Menu.exe again, tick "
                                        "\"Also install Modmee Character Editor\", press Install, then start the game.");
             return;
         }
@@ -5530,7 +5530,7 @@ private:
         p.Button("Open the Character Editor", [this] { OpenModmee(); }).Icon("icons/appearance")
             .TagFn([this] { return ModmeeStatus(); })
             .Hint("Body size, every body slider, drag on the body, a person's whole look. Your story character only. "
-                  "Not installed? Run Chiev-VI-Setup.exe again and tick Modmee.");
+                  "Not installed? Run MaluX-Menu.exe again and tick Modmee.");
         p.Button("Credits: Modmee, with Z-ROX by KLVS and Z-ROX", [] {}).Dim()
             .Hint("Modmee Character Editor by Modmee (GPL-3.0-or-later), built on Z-ROX by KLVS and Z-ROX. Runs on VISE by letilav0 (MIT).");
     }

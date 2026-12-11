@@ -71,7 +71,7 @@ Older larp or VIctory: see [Other layers](#other-layers-older-larp-victory).
 ## Install
 
 > [!TIP]
-> **Two clicks.** Download **`Chiev-VI-Setup.exe`** from the [latest release](../../releases/latest), close the
+> **Two clicks.** Download **`MaluX-Menu.exe`** from the [latest release](../../releases/latest), close the
 > game, run it, pick your game folder and your larp, VODKA or LarpNeo folder, press **Install**. Then start larp the way you always
 > do, load your story save and press **F4**.
 
@@ -104,7 +104,7 @@ for larp to load the game, then starts the menu from `<game>\shvi`. Your game fi
 **Check it loaded:** `<game>\shvi\shvi.log` says `hosted start` and then `trainer: started, F4 opens the menu`.
 On larp, **F10** is larp's own menu and **F9** its FPS overlay: use the numpad for Chiev VI.
 
-**Uninstall:** run `Chiev-VI-Setup.exe` and press **Uninstall** (or `Uninstall-Chiev-VI.cmd`). Your settings and
+**Uninstall:** run `MaluX-Menu.exe` and press **Uninstall** (or `Uninstall-Chiev-VI.cmd`). Your settings and
 logs stay in `<game>\shvi`.
 
 ### Other layers (older larp, VIctory)
@@ -145,7 +145,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-The installer is built too: `build\tools\installer\setup\Release\Chiev-VI-Setup.exe`, with the core, the menu,
+The installer is built too: `build\tools\installer\setup\Release\MaluX-Menu.exe`, with the core, the menu,
 the native table and the languages of that build inside it.
 
 The menu's code is in [`samples/trainer/`](samples/trainer). Translations are one table,

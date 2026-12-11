@@ -1,6 +1,6 @@
 # Modmee Character Editor 0.22.8, Chiev VI build
 
-This is the source of the Modmee Character Editor that `Chiev-VI-Setup.exe`
+This is the source of the Modmee Character Editor that `MaluX-Menu.exe`
 installs when "Also install Modmee Character Editor" is ticked.
 
 - Original: Modmee Character Editor 0.22.8 by Modmee,

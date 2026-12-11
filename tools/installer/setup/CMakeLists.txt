@@ -1,4 +1,4 @@
-# Chiev-VI-Setup.exe: the installer for people who have never installed a mod. The core, the menu, the native table
+# MaluX-Menu.exe: the installer for people who have never installed a mod. The core, the menu, the native table
 # and the languages are built into it as resources; see setup.cpp.
 set(CHIEV_VERSION "0.6.9" CACHE STRING "Chiev VI version shown by the installer")
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -88,7 +88,7 @@ BEGIN
       VALUE \"ProductName\", \"zMaluX VI\"
       VALUE \"ProductVersion\", \"${CHIEV_VERSION}\"
       VALUE \"LegalCopyright\", \"GPL-3.0-or-later\"
-      VALUE \"OriginalFilename\", \"zMaluX-VI-Setup.exe\"
+      VALUE \"OriginalFilename\", \"MaluX-Menu.exe\"
     END
   END
   BLOCK \"VarFileInfo\"
@@ -99,7 +99,7 @@ END
 ")
 
 add_executable(chiev_vi_setup WIN32 setup.cpp ${setup_bin}/payload_$<CONFIG>.rc setup.manifest ${lang_out} ${images_pack})
-set_target_properties(chiev_vi_setup PROPERTIES OUTPUT_NAME zMaluX-VI-Setup)
+set_target_properties(chiev_vi_setup PROPERTIES OUTPUT_NAME MaluX-Menu)
 target_include_directories(chiev_vi_setup PRIVATE ${setup_bin})
 target_compile_definitions(chiev_vi_setup PRIVATE UNICODE _UNICODE)
 if(has_modmee)
