@@ -52,7 +52,7 @@ void DrawList::AddImage(std::string_view path, float x, float y, float w, float 
     it.x = x, it.y = y, it.w = w, it.h = h;
     it.rgba = rgba;
     it.radius = radius > 0 ? std::min(radius, 0.5f) : 0.0f;
-    it.flags = fit >= kImageStretch && fit <= kImageCover ? fit : kImageStretch;
+    it.flags = fit >= kImageStretch && fit <= kImagePointer ? fit : kImageStretch;
     it.text.assign(path);
     back_.push_back(std::move(it));
 }

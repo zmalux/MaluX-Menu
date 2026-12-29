@@ -26,6 +26,8 @@ unsigned long __stdcall CM_Get_Device_Interface_ListW(GUID* guid, wchar_t* devin
 }
 #include "host_input.hpp"
 #include "photo.hpp"
+#include "menu_sound.hpp"
+#include "theme_decor.hpp"
 #endif
 #include <atomic>
 #include <chrono>
@@ -34,6 +36,7 @@ unsigned long __stdcall CM_Get_Device_Interface_ListW(GUID* guid, wchar_t* devin
 #include <cstdlib>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -61,6 +64,11 @@ shvi::ui::KeyMap MenuKeys() {
     return m;
 }
 shvi::ui::InputQueue g_input{MenuKeys()};
+shvi::ui::KeyNames MenuKeyNames() {  // MaluX keeps Enter and Backspace as well as the numpad (MenuKeys)
+    shvi::ui::KeyNames k;
+    k.barChange = "\xE2\x86\x90 \xE2\x86\x92  Change";
+    return k;
+}
 
 #if defined(_WIN32)
 // Keeping the menu's keys from the game. Under Darner the game reads the keyboard through Darner, which asks
@@ -327,6 +335,12 @@ std::vector<AutoStep> LoadAutorun(const std::string& shviDir) {
 }
 
 // One autorun or command step: a feature id with an optional value, or a settings pseudo step. Logs what it did.
+// Letters always search a search page (2026-12-13: with "Type to search" off, Spawn vehicle could not be searched).
+// The game's keys (WASD...) are held back only once something is typed, or always with Type to search on.
+bool TypingHeld(const trainer::Trainer& t, const shvi::ui::Menu& m) {
+    return t.settings.typeSearch || m.Current().IsRanked() || !m.Current().Filter().empty();
+}
+
 void RunStep(trainer::Trainer& t, const std::string& id, const std::string& arg, const char* when) {
     char b[320];
     if (id == "settings.experimental") {
@@ -366,22 +380,58 @@ void CallNative(trainer::Trainer& t, const std::string& line) {
     int used = 0;
     if (std::sscanf(line.c_str(), "call %95s%n", name, &used) < 1) return;
     const shvi_api* a = shvi::api();
-    std::uint64_t hash = shvi_engine_hash(name);
+    std::uint64_t hash = shvi_engine_hash(name);  // unnamed natives by their "_0x..." name
     char b[320];
+    // A script array the game reads or fills in place: count +8, capacity +0xC, element stride +0x10, elements from
+    // +0x28 (game 1.0.2.1: _ADD_WEAPON_OBJECT_COMPONENTS 0x4ABDAB0 reads it, _GET_MODIFICATIONS_OF_WEAPON_ITEM 0x4AAF690
+    // fills it when the capacity is enough, else it would allocate a script array of its own).
+    alignas(16) static std::uint8_t arr[0x28 + 512 * 4];
+    static std::uint64_t arrRef = 0;
+    bool filled = false;
     if (!a->native_exists || !a->native_exists(hash)) {
         std::snprintf(b, sizeof(b), "trainer: call %s: not bound", name);
         a->log(b);
         return;
     }
+    // Entity tokens that need a native of their own are read before native_init: a native called in between
+    // would replace the one being built (seen 2026-12-11: every "wobj" call ran GET_WEAPON_OBJECT_FROM_PED).
+    const auto& c0 = t.Context();
+    const bool wantObj = line.find(" wobj") != std::string::npos, wantEnt = line.find(" went") != std::string::npos;
+    const trainer::Ref wobj = wantObj ? trainer::A::GET_WEAPON_OBJECT_FROM_PED(c0.ped) : trainer::Ref{};
+    const trainer::Ref went = wantEnt ? trainer::A::GET_CURRENT_PED_WEAPON_ENTITY_INDEX(c0.ped, 0) : trainer::Ref{};
     a->native_init(hash);
     const char* p = line.c_str() + used;
     for (char tok[64]; std::sscanf(p, "%63s%n", tok, &used) == 1; p += used) {
         std::string s = tok;
         const auto& c = t.Context();
-        if (s == "ped" || s == "veh") {
-            const trainer::Ref& r = s == "ped" ? c.ped : c.veh;
+        if (s == "ped" || s == "veh" || s == "wobj" || s == "went") {
+            trainer::Ref r = s == "ped" ? c.ped : c.veh;
+            // wobj takes the weapon out of the hand (it falls to the ground); went only names it
+            if (s == "wobj") r = wobj;
+            if (s == "went") r = went;
             a->native_push64(r.lo);
             a->native_push64(r.hi);
+        } else if (s.rfind("arr:", 0) == 0 || s == "parr") {
+            // arr:H1,H2,... an array of those hashes (by value); parr: the address of an empty array the native fills
+            std::memset(arr, 0, sizeof(arr));
+            std::uint32_t n = 0;
+            for (const char* q = s.c_str() + 4; s != "parr" && *q && n < 512;) {
+                char* e = nullptr;
+                const std::uint32_t v = static_cast<std::uint32_t>(std::strtoul(q, &e, 16));
+                if (e == q) break;
+                std::memcpy(arr + 0x28 + n * 4, &v, 4);
+                ++n;
+                q = *e == ',' ? e + 1 : e;
+            }
+            const std::uint32_t cap = 512, stride = 4;
+            std::memcpy(arr + 8, &n, 4);
+            std::memcpy(arr + 0xC, &cap, 4);
+            std::memcpy(arr + 0x10, &stride, 4);
+            arrRef = shvi_p2u(arr);
+            if (s == "parr") {
+                filled = true;
+                a->native_push64(shvi_p2u(&arrRef));
+            } else a->native_push64(arrRef);
         } else if (s.rfind("i:", 0) == 0) a->native_push64(static_cast<std::uint64_t>(static_cast<std::int64_t>(std::atoll(s.c_str() + 2))));
         else if (s.rfind("u:", 0) == 0) a->native_push64(std::strtoull(s.c_str() + 2, nullptr, 16));
         else if (s.rfind("f:", 0) == 0) a->native_push64(shvi_f2u(static_cast<float>(std::atof(s.c_str() + 2))));
@@ -391,6 +441,186 @@ void CallNative(trainer::Trainer& t, const std::string& line) {
     std::snprintf(b, sizeof(b), "trainer: call %s -> 0x%llX 0x%llX (as float %.3f, as int %d)", line.c_str() + 5, (unsigned long long)r[0],
                   (unsigned long long)r[1], shvi_u2f(r[0]), static_cast<int>(static_cast<std::int32_t>(r[0])));
     a->log(b);
+    if (filled) {
+        std::uint32_t n = 0;
+        std::memcpy(&n, arr + 8, 4);
+        std::string list;
+        for (std::uint32_t i = 0; i < n && i < 512; ++i) {
+            std::uint32_t v = 0;
+            std::memcpy(&v, arr + 0x28 + i * 4, 4);
+            char h[12];
+            std::snprintf(h, sizeof(h), "%s%08X", i ? "," : "", v);
+            list += h;
+        }
+        std::snprintf(b, sizeof(b), "trainer: call array: %u items%s", n, arrRef == shvi_p2u(arr) ? "" : " (the game replaced it)");
+        a->log(b);
+        for (std::size_t i = 0; i < list.size(); i += 270) a->log(("trainer: call array " + list.substr(i, 270)).c_str());
+    }
+}
+
+// "itemdump H1,H2,...": the item database entry of each item hash, 0xC0 bytes in hex (game 1.0.2.1: manager
+// 0xA922F88, count +0x14, u32 offsets +0x18 into the pool at 0xAB83EC0, key at entry +0x20). For finding a weapon
+// part's slot (2026-12-11).
+static int SehItemDump(std::uint8_t* base, std::uint32_t hash, std::uint8_t* out, int size) {
+    __try {
+        auto* mgr = *reinterpret_cast<std::uint8_t**>(base + 0xA922F88);
+        auto* pool = *reinterpret_cast<std::uint8_t**>(base + 0xAB83EC0);
+        if (!mgr || !pool) return -1;
+        const std::uint32_t n = *reinterpret_cast<std::uint32_t*>(mgr + 0x14);
+        const auto* offs = *reinterpret_cast<std::uint32_t**>(mgr + 0x18);
+        for (std::uint32_t i = 0; i < n; ++i) {
+            if (!offs[i]) continue;
+            std::uint8_t* e = pool + offs[i];
+            if (*reinterpret_cast<std::uint32_t*>(e + 0x20) != hash) continue;
+            std::memcpy(out, e, static_cast<std::size_t>(size));
+            std::memcpy(out, &e, 8);  // the first 8 bytes (a vtable) give way to the entry's address
+            return 1;
+        }
+        return 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return -2; }
+}
+// "memdump ADDR LEN" (hex): LEN bytes (at most 0x400) of game memory, 32 a line; "memdump ADDR LEN *OFF": first
+// follows the pointer at ADDR+OFF. For reading the item database while finding a part's slot (2026-12-11).
+static int SehCopy(const std::uint8_t* from, std::uint8_t* out, int size) {
+    __try {
+        std::memcpy(out, from, static_cast<std::size_t>(size));
+        return 1;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+// "wpdump": the parts list the game keeps for the weapon in the hand (game 1.0.2.1, read 2026-12-11 for the
+// weapon parts page): handle -> entity (0x133BBD0), [entity+0x9C] -> record (0x4F39FD0), [record+0x1F08] = parts
+// component, count u32 +0x1C4, 8-byte entries from +0x1C8 (item entries: key u32 at +0x20). Debug only: each
+// call site's first bytes are checked before it is called.
+struct WpDump { std::uint64_t ent, rec, comp; std::uint32_t n; std::uint64_t e[24]; std::uint32_t k[24]; };
+static int SehWpDump(const std::uint64_t* handle, WpDump* d) {
+    __try {
+        HMODULE title = hostinput::TitleModule();
+        if (!title) title = hostinput::ScanForTitle();  // RecodeX maps the title itself: in no module list
+        const auto base = reinterpret_cast<std::uintptr_t>(title);
+        if (!base) return -1;
+        const auto* fr = reinterpret_cast<const std::uint8_t*>(base + 0x133BBD0);
+        if (fr[0] != 0x56 || fr[1] != 0x48 || fr[2] != 0x83 || fr[3] != 0xEC) return -2;  // push rsi; sub rsp
+        const auto* fa = reinterpret_cast<const std::uint8_t*>(base + 0x4F39FD0);
+        if (fa[0] != 0x89 || fa[1] != 0xC8) return -2;  // mov eax, ecx (89 C8)
+        using Resolve = std::uintptr_t (*)(const std::uint64_t*);
+        using Lookup = std::uintptr_t (*)(std::uint32_t);
+        const std::uintptr_t ent = reinterpret_cast<Resolve>(base + 0x133BBD0)(handle);
+        d->ent = ent;
+        if (!ent) return -3;
+        const std::uintptr_t rec = reinterpret_cast<Lookup>(base + 0x4F39FD0)(*reinterpret_cast<const std::uint32_t*>(ent + 0x9C));
+        d->rec = rec;
+        if (!rec) return -4;
+        const std::uintptr_t comp = *reinterpret_cast<const std::uintptr_t*>(rec + 0x1F08);
+        d->comp = comp;
+        if (!comp) return -5;
+        d->n = *reinterpret_cast<const std::uint32_t*>(comp + 0x1C4);
+        for (std::uint32_t i = 0; i < d->n && i < 24; ++i) {
+            d->e[i] = *reinterpret_cast<const std::uint64_t*>(comp + 0x1C8 + i * 8);
+            d->k[i] = d->e[i] ? *reinterpret_cast<const std::uint32_t*>(d->e[i] + 0x20) : 0;
+        }
+        return 1;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+void WeaponPartsDump(trainer::Trainer& t) {
+    const trainer::Ref w = trainer::A::GET_CURRENT_PED_WEAPON_ENTITY_INDEX(t.Context().ped, 0);
+    const std::uint64_t h[2] = {w.lo, w.hi};
+    WpDump d = {};
+    const int r = SehWpDump(h, &d);
+    char b[1400];
+    int n = std::snprintf(b, sizeof(b), "trainer: wpdump r%d ent %llX rec %llX comp %llX parts %u:", r,
+                          (unsigned long long)d.ent, (unsigned long long)d.rec, (unsigned long long)d.comp, d.n);
+    for (std::uint32_t i = 0; i < d.n && i < 24 && n < 1300; ++i)
+        n += std::snprintf(b + n, sizeof(b) - n, " %08X", d.k[i]);
+    shvi::api()->log(b);
+}
+// "wptree H1,H2,...": each item's type byte (+0x19) and definition: name hash (+0x08) / slot hash (+0x0C).
+static int SehItemTree(std::uint8_t* base, std::uint32_t hash, std::string* out) {
+    __try {
+        auto* mgr = *reinterpret_cast<std::uint8_t**>(base + 0xA922F88);
+        auto* pool = *reinterpret_cast<std::uint8_t**>(base + 0xAB83EC0);
+        if (!mgr || !pool) return -1;
+        const std::uint32_t n = *reinterpret_cast<std::uint32_t*>(mgr + 0x14);
+        const auto* offs = *reinterpret_cast<std::uint32_t**>(mgr + 0x18);
+        std::uint8_t* e = nullptr;
+        for (std::uint32_t i = 0; i < n && !e; ++i)
+            if (offs[i] && *reinterpret_cast<std::uint32_t*>(pool + offs[i] + 0x20) == hash) e = pool + offs[i];
+        if (!e) return 0;
+        char b[64];
+        std::snprintf(b, sizeof(b), "t%02X def%08X/%08X", e[0x19], *reinterpret_cast<std::uint32_t*>(*reinterpret_cast<std::uint8_t**>(e + 0x10) + 8),
+                      *reinterpret_cast<std::uint32_t*>(*reinterpret_cast<std::uint8_t**>(e + 0x10) + 0xC));
+        *out += b;
+        // Only the definition: walking the sub-records read wild pointers and crashed the game (2026-12-11).
+        return 1;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return -2; }
+}
+void ItemTree(const std::string& arg) {
+    auto* base = reinterpret_cast<std::uint8_t*>(hostinput::TitleModule());
+    if (!base) base = reinterpret_cast<std::uint8_t*>(hostinput::ScanForTitle());
+    std::size_t at = 0;
+    while (at < arg.size()) {
+        std::size_t comma = arg.find(',', at);
+        if (comma == std::string::npos) comma = arg.size();
+        const std::uint32_t h = static_cast<std::uint32_t>(std::strtoul(arg.substr(at, comma - at).c_str(), nullptr, 16));
+        at = comma + 1;
+        std::string s;
+        const int r = base ? SehItemTree(base, h, &s) : -3;
+        char head[48];
+        std::snprintf(head, sizeof(head), "trainer: wptree %08X r%d ", h, r);
+        s = head + s;
+        for (std::size_t i = 0; i < s.size(); i += 900) shvi::api()->log(s.substr(i, 900).c_str());
+    }
+}
+void MemDump(const std::string& line) {
+    unsigned long long addr = 0, len = 0x40;
+    char deref[32] = {};
+    const shvi_api* a = shvi::api();
+    if (std::sscanf(line.c_str(), "memdump %llx %llx %31s", &addr, &len, deref) < 1) return;
+    if (deref[0] == '*') {
+        std::uint8_t p[8] = {};
+        if (!SehCopy(reinterpret_cast<const std::uint8_t*>(addr + std::strtoull(deref + 1, nullptr, 16)), p, 8)) {
+            a->log("trainer: memdump: unreadable pointer");
+            return;
+        }
+        std::memcpy(&addr, p, 8);
+    }
+    if (len > 0x400) len = 0x400;
+    std::uint8_t buf[0x400] = {};
+    if (!SehCopy(reinterpret_cast<const std::uint8_t*>(addr), buf, static_cast<int>(len))) {
+        char b[64];
+        std::snprintf(b, sizeof(b), "trainer: memdump %llX: unreadable", addr);
+        a->log(b);
+        return;
+    }
+    for (unsigned long long o = 0; o < len; o += 32) {
+        char b[160];
+        int n = std::snprintf(b, sizeof(b), "trainer: memdump %llX:", addr + o);
+        for (unsigned long long i = o; i < o + 32 && i < len; ++i)
+            n += std::snprintf(b + n, sizeof(b) - static_cast<std::size_t>(n), "%s%02X", (i % 8) ? "" : " ", buf[i]);
+        a->log(b);
+    }
+}
+void ItemDump(const std::string& arg) {
+    HMODULE title = hostinput::TitleModule();
+    if (!title) title = hostinput::ScanForTitle();
+    const shvi_api* a = shvi::api();
+    if (!title) { a->log("trainer: itemdump: no game image"); return; }
+    for (const char* q = arg.c_str(); *q;) {
+        char* e = nullptr;
+        const std::uint32_t h = static_cast<std::uint32_t>(std::strtoul(q, &e, 16));
+        if (e == q) break;
+        q = *e == ',' ? e + 1 : e;
+        std::uint8_t buf[0xC0] = {};
+        const int r = SehItemDump(reinterpret_cast<std::uint8_t*>(title), h, buf, sizeof(buf));
+        std::string line;
+        char b[16];
+        std::snprintf(b, sizeof(b), "%08X r%d:", h, r);
+        line = b;
+        for (int i = 0; i < static_cast<int>(sizeof(buf)); ++i) {
+            std::snprintf(b, sizeof(b), "%s%02X", i % 8 ? "" : " ", buf[i]);
+            line += b;
+        }
+        a->log(("trainer: itemdump " + line).c_str());
+    }
 }
 
 // Commands for a test run: shvi\trainer_cmd.txt, one "<feature id> [on|off|number]" per line, read and deleted
@@ -408,24 +638,36 @@ struct CommandFile {
             for (std::string& line : lines) {
                 while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
                 if (line.empty() || line[0] == '#') continue;
-                char id[96] = {}, arg[64] = {};
+                char id[96] = {}, arg[2048] = {};
                 if (line.rfind("call ", 0) == 0) queue.emplace_back("call", line);
-                else if (std::sscanf(line.c_str(), "%95s %63s", id, arg) >= 1) queue.emplace_back(id, arg);
+                else if (line.rfind("memdump ", 0) == 0) queue.emplace_back("memdump", line);
+                else if (std::sscanf(line.c_str(), "%95s %2047s", id, arg) >= 1) queue.emplace_back(id, arg);
             }
-            std::remove(path.c_str());
+            // Where the folder does not let us delete it (D:\GTA6\shvi gave Users no delete right, 2026-12-14), it is
+            // emptied instead: else the same lines ran again every half second.
+            if (std::remove(path.c_str()) != 0)
+                if (std::FILE* f = std::fopen(path.c_str(), "wb")) std::fclose(f);
         }
         while (!queue.empty() && now >= resumeAt) {
             auto [id, arg] = queue.front();
             queue.erase(queue.begin());
             if (id == "wait") { resumeAt = now + static_cast<std::uint32_t>(std::atoi(arg.c_str())); return; }
             if (id == "call") { CallNative(t, arg); continue; }
+            if (id == "itemdump") { ItemDump(arg); continue; }
+            if (id == "memdump") { MemDump(arg); continue; }
+            if (id == "wpdump") { WeaponPartsDump(t); continue; }
+            if (id == "wptree") { ItemTree(arg); continue; }
             if (id.rfind("photos.", 0) == 0) { t.PhotoCommand(id.substr(7)); continue; }
             if (id == "menu.open") { t.menuOpenCmd_ = arg == "off" ? 0 : 1; continue; }
             if (id == "menu.theme") {
                 const int v = std::atoi(arg.c_str());
-                if (v >= 0 && v <= 3) t.settings.theme = v;
+                if (v >= 0 && v <= 4) t.settings.theme = v;
                 continue;
             }
+            if (id == "rp.wear") { t.RpWear(static_cast<std::uint32_t>(std::strtoul(arg.c_str(), nullptr, 16))); continue; }
+            if (id == "rp.clear") { t.RpClear(static_cast<std::uint32_t>(std::strtoul(arg.c_str(), nullptr, 16))); continue; }
+            if (id == "rp.story") { t.RpStory(arg == "jason"); continue; }
+            if (id == "rp.cam") { t.RpCam(arg == "on"); continue; }
             RunStep(t, id, arg, "cmd");
         }
     }
@@ -440,11 +682,11 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
     if (cur < 0 || cur >= static_cast<int>(items.size())) return;
     const ui::Item& it = items[static_cast<std::size_t>(cur)];
     const std::string image = it.imageFn ? it.imageFn() : it.image;
-    if (image.empty() || !backend.HasImage(image)) return;
+    if (image.empty() || image.rfind("outfits/", 0) == 0 || !backend.HasImage(image)) return;
     // a choice (an outfit list) is named by its value, under the row's label
     const bool choice = it.kind == ui::Item::Choice && it.ival && *it.ival >= 0 && *it.ival < static_cast<int>(it.options.size());
     const std::string name = choice ? it.options[static_cast<std::size_t>(*it.ival)] : it.label;
-    const std::string detail = choice ? it.label : it.detail;
+    const std::string detail = choice ? it.label : it.where.empty() ? it.detail : it.where;
     const float k = size > 0.0f ? size : 1.0f;
     const float w = 0.19f * k, gap = 0.010f * k, pad = 0.006f * k;
     const float picH = (w - 2 * pad) * st.aspect * (9.0f / 16.0f);
@@ -506,6 +748,7 @@ void DrawPreview(shvi::vi::EngineBackend& backend, const shvi::ui::Menu& menu, c
 // hearts rising beside it.
 // The mascot of the theme: Pride the cat (cat_NN), Bone the puppy girl (dog_NN, 2026-12-10).
 const char* g_mascot = "cat";
+float g_mascotDip = 0.0f;  // how far it is down behind the menu, of its height
 int CatFrames(shvi::vi::EngineBackend& backend) {
     static int counts[4] = {-1, -1, -1, -1};
     int& n = counts[g_mascot[0] == 'd' ? 1 : g_mascot[0] == 'y' ? 2 : g_mascot[0] == 'h' ? 3 : 0];
@@ -607,7 +850,7 @@ void DrawBannerLogo(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st,
 // by the menu like a sticker peeking over it. The cat shows its head and paw; the Bone girl down to her lap.
 float MascotH(float k) { return (g_mascot[0] == 'd' ? 0.155f : g_mascot[0] == 'y' ? 0.20f : g_mascot[0] == 'h' ? 0.19f : 0.15f) * k; }
 // Yoru: head and fists; the hooded figure of Watch Dogs: ears, hood and glowing face
-float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : g_mascot[0] == 'h' ? 0.72f : 0.84f; }
+float MascotShown() { return g_mascot[0] == 'd' ? 0.70f : g_mascot[0] == 'y' ? 0.50f : g_mascot[0] == 'h' ? 0.72f : 0.62f; }  // cat 0.84 -> 0.62: its arms sit on the menu (Malu, 2026-12-17)
 // The cat's height on screen at that menu size, 0 without a cat.
 float CatHeight(shvi::vi::EngineBackend& backend, float size) {
     const float k = size > 0.0f ? size : 1.0f;
@@ -629,7 +872,7 @@ void DrawCat(shvi::vi::EngineBackend& backend, const shvi::ui::Style& st, float 
         h = MascotH(k), w = h / st.aspect;
         x = st.x + st.width * 0.02f;
         if (g_mascot[0] == 'h') x = st.x + st.width * 0.80f - w;  // Watch Dogs: off to the right, not like the others
-        y = std::max(0.004f, st.y - h * MascotShown());
+        y = std::max(0.004f, st.y - h * MascotShown()) + h * g_mascotDip;
         char rel[32];
         // 2026-12-10: a frame still loading drew nothing, so the mascot flickered for the first seconds of a game. Every
         // frame is asked for each tick as a dot no one sees (loaded, and kept loaded), and the first stays up until
@@ -730,12 +973,14 @@ void ScriptMain(void*) {
     const ui::Style boneStyle = look.empty() ? ui::BoneStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Bone
     ui::Style watchStyle = look.empty() ? ui::WatchDogsStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Watch Dogs
     const ui::Style yoruStyle = look.empty() ? ui::YoruStyle("MaluX", "\xE2\x99\xA5") : style;    // Settings > Theme > Yoru
+    const ui::Style nightStyle = look.empty() ? ui::PrideNightStyle("MaluX", "\xE2\x99\xA5") : style;  // Settings > Theme > Pride Night
     watchStyle.maxVisible = style.maxVisible;
+    std::uint32_t pickedAt = 0, openedAt = 0, chosenAt = 0;  // when the cursor last moved, the menu opened, a row was chosen
     int drawnTheme = -1;  // none yet: the saved theme is applied on the first frame (theme 0 was never applied, 2026-12-10)
-    const ui::Style sidebarStyle = ui::SidebarStyle("MaluX");  // Settings > Experimental UI
     ui::Style drawn = style;  // `style` at the menu size of the settings
     float drawnSize = 1.0f;
     bool drawnSidebar = false;
+    int drawnStyle = 0;  // Settings > Menu style (0: the list menu above)
     vi::EngineBackend backend;
     XPad xpad;
     ui::PadInput padInput;
@@ -767,6 +1012,11 @@ void ScriptMain(void*) {
         t.SetShviDir(shviDir);
         t.SetSettingsFile(shviDir + "trainer_settings.txt");
         t.SetModsFile(shviDir + "trainer_mods.txt");
+        t.SetOptionsFile(shviDir + "trainer_options.txt");
+        t.SetPartNamesFile(shviDir + "trainer_partnames.txt");
+        t.SetPartShopsFile(shviDir + "trainer_partshops.txt");
+        t.SetCarLooksFile(shviDir + "trainer_carlooks.txt");
+        t.SetPresetsFile(shviDir + "trainer_presets.txt");
         g_input.SetExtraOpenKey(t.settings.menuKey);
 #if defined(_WIN32)
         keyhide::g_extraKey.store(t.settings.menuKey, std::memory_order_relaxed);
@@ -868,7 +1118,7 @@ void ScriptMain(void*) {
         {  // no-clip input (Kerosene's keys): WASD, Space/E up, Ctrl/Q down, Shift x4, Alt x0.25; pad left stick, triggers
             float fwd = static_cast<float>(g_forward.load() - g_back.load()), side = 0, up = 0, mult = 1;
 #ifdef _WIN32
-            if (!(t.settings.typeSearch && menu->Searching())) {
+            if (!(TypingHeld(t, *menu) && menu->Searching())) {
                 auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
                 fwd = (down('W') ? 1.0f : 0.0f) - (down('S') ? 1.0f : 0.0f);
                 side = (down('D') ? 1.0f : 0.0f) - (down('A') ? 1.0f : 0.0f);
@@ -887,7 +1137,7 @@ void ScriptMain(void*) {
 #ifdef _WIN32
             {  // flying car (WorldSmith): W / RT throttle, S / LT brake, Down / stick back climbs, Left / Right banks
                 auto k = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0 ? 1.0f : 0.0f; };
-                const bool typing = t.settings.typeSearch && menu->Searching();
+                const bool typing = TypingHeld(t, *menu) && menu->Searching();
                 const float th = typing ? 0 : std::max(k('W'), rt), br = typing ? 0 : std::max(k('S'), lt);
                 const float pull = typing ? 0 : clamp1(k(VK_DOWN) - k(VK_UP) - ly), bank = typing ? 0 : clamp1(k(VK_RIGHT) - k(VK_LEFT) + lx);
                 t.SetFlyCarInput(th, br, pull, bank);
@@ -909,6 +1159,7 @@ void ScriptMain(void*) {
         for (const auto& d : t.Overlay()) backend.Draw(d);  // Visuals (Kerosene's ESP, radar, info), under the menu
         menu->SetDock(style.dock && style.rail && style.glass);  // the icon rail replaces the root list (off)
         menu->SetTabs(style.dock && style.glass);                // Num 7 / 9, LB / RB: the page's tabs
+        menu->SetKeyNames(MenuKeyNames());                       // the numpad and the pad, not Enter / Backspace
 
         if (!autorun.empty() && trainer::Valid(t.Context().ped)) {
             if (!worldSince) {
@@ -930,8 +1181,37 @@ void ScriptMain(void*) {
         }
         if (trainer::Valid(t.Context().ped)) commands.Step(t, now);
 
+        // 2026-12-21: every key and button goes through here, so the theme can play its sound for what it did; so does the
+        // mouse of the window (2026-12-22): `act` does it and tells which key does the same
+        auto perform = [&](auto&& act) {
+            const bool wasOpen = menu->IsOpen();
+            const ui::Page* page = wasOpen ? &menu->Current() : nullptr;
+            const int row = wasOpen ? menu->Cursor() : -1;
+            const ui::Action a = act();
+            if (a == ui::Action::None) return;
+            const bool open = menu->IsOpen();
+            const bool moved = open && wasOpen && (&menu->Current() != page || menu->Cursor() != row);
+            if (moved || open != wasOpen) pickedAt = NowMs();
+            if (open && !wasOpen) openedAt = NowMs();
+            if (open && wasOpen && a == ui::Action::Select) chosenAt = NowMs();
+#if defined(_WIN32)
+            using decor::Sfx;
+            if (!look.empty() || (!open && !wasOpen)) return;
+            const auto& rows = menu->Current().Items();
+            const int at = menu->Cursor();
+            const bool off = open && !moved && at >= 0 && at < static_cast<int>(rows.size()) && rows[static_cast<std::size_t>(at)].kind == ui::Item::Toggle &&
+                             rows[static_cast<std::size_t>(at)].flag && !*rows[static_cast<std::size_t>(at)].flag;
+            const Sfx sfx = open != wasOpen ? (open ? Sfx::Open : Sfx::Close)
+                            : a == ui::Action::Select ? (off ? Sfx::Off : Sfx::Select)
+                            : a == ui::Action::Back ? Sfx::Back
+                            : a == ui::Action::Left || a == ui::Action::Right ? Sfx::Change
+                                                                             : Sfx::Move;
+            if (sfx != Sfx::Move || moved) MenuSound::Get().Play(t.settings.theme, sfx, menu->IsOpen() ? menu->Cursor() : 0, t.settings.menuSounds);
+#endif
+        };
+        auto handle = [&](ui::Action a) { perform([&] { menu->Handle(a); return a; }); };
         for (ui::Action a; (a = g_input.Pop()) != ui::Action::None;) {
-            menu->Handle(a);
+            handle(a);
             if (keyLog < 60) {  // the first key actions of a session, so a run shows the menu works from the keyboard
                 ++keyLog;
                 static const char* const kNames[] = {"none", "open", "up", "down", "left", "right", "select", "back", "tab-", "tab+", "rail"};
@@ -944,25 +1224,39 @@ void ScriptMain(void*) {
                 api()->log(b);
             }
         }
-        for (char ch; (ch = g_input.PopChar()) != 0;)
-            if (menu->IsOpen() && t.settings.typeSearch) menu->Type(ch);
+        for (char ch; (ch = g_input.PopChar()) != 0;) {
+            // a letter typed on any page without its own search opens the search with it (2026-12-15)
+            if (menu->IsOpen() && !menu->Searching() && ch != '\b' && ch != ' ' && t.SearchAllPage()) menu->OpenPage(*t.SearchAllPage());
+            if (menu->Searching()) menu->Type(ch);  // Palmline's search always types
+        }
+        if (const std::string idea = t.TakeSearchIdea(); !idea.empty() && menu->Searching())  // a word picked on the search page
+            for (const char ch : idea) menu->Type(ch);
         // controller: RB + D-pad left opens, D-pad moves, A selects, B goes back, Y the main menu
         std::vector<ui::Action> padActions;
         const std::uint16_t padNow = xpad.Buttons(now);
         padInput.Update(padNow, NowMs(), menu->IsOpen(), padActions);
 #if defined(_WIN32)
         t.Hotkeys([](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }, padNow, menu->IsOpen(),
-                  t.settings.typeSearch && menu->Searching());  // favourites run from their own keys
+                  TypingHeld(t, *menu) && menu->Searching());  // favourites run from their own keys
 #else
         t.Hotkeys(nullptr, padNow, menu->IsOpen(), false);
 #endif
+        if (t.TakeQuickOpen()) {  // Favourites > Quick menu: the menu opens on the Favourites page
+            const auto& items = menu->Root().Items();
+            for (std::size_t i = 0; i < items.size(); ++i)
+                if (items[i].page == t.FavouritesPage()) {
+                    menu->RestorePath({static_cast<int>(i), 0});
+                    break;
+                }
+            menu->SetOpen(true);
+        }
         if (padInput.AnyHeld()) lastPad = NowMs();
 #if defined(_WIN32)
         if (const int sony = xpad.sony.TakeFound())
             api()->log(sony == 2 ? "trainer: PS5 DualSense found: it drives the menu" : "trainer: PS4 DualShock 4 found: it drives the menu");
 #endif
-        for (ui::Action a : padActions) menu->Handle(a);
-        const bool typing = t.settings.typeSearch && menu->Searching();
+        for (ui::Action a : padActions) handle(a);
+        const bool typing = TypingHeld(t, *menu) && menu->Searching();
         g_input.SetTyping(typing);
 #if defined(_WIN32)
         // Settings > Keyboard: 0 the game gets every key, 1 the menu's keys stay in the menu, 2 the whole keyboard does
@@ -983,14 +1277,15 @@ void ScriptMain(void*) {
         if (typing || t.NoclipOn() || (padDriving && t.settings.pad == 0)) vi::DisableTypingControls();  // no-clip: WASD must not walk or drive
         else if (padDriving) vi::DisablePadControls();  // Settings > Controller: Keep driving
 
-        if (t.settings.sidebarUi != drawnSidebar || t.settings.theme != drawnTheme) {  // Settings > Experimental UI, Theme
+        if (t.settings.sidebarUi != drawnSidebar || t.settings.theme != drawnTheme) {  // Settings > Window with the mouse, Theme
             drawnSidebar = t.settings.sidebarUi;
             drawnTheme = t.settings.theme;
-            style = drawnSidebar ? sidebarStyle
-                    : drawnTheme == 1 ? prideStyle
+            style = drawnTheme == 1 ? prideStyle
                     : drawnTheme == 2 ? boneStyle
                     : drawnTheme == 3 ? yoruStyle
+                    : drawnTheme == 4 ? nightStyle
                                       : watchStyle;
+            if (drawnSidebar) style = ui::SidebarFrom(style);  // the same theme, in the window's measures
             // Watch Dogs: the player's hooded figure (hood_NN, animated from her picture) off to the right
             g_mascot = drawnTheme == 2 ? "dog" : drawnTheme == 3 ? "yoru" : drawnTheme == 0 ? "hood" : "cat";
             drawnSize = -1.0f;
@@ -1097,33 +1392,116 @@ void ScriptMain(void*) {
             ui::Style base = style;
             // Pride: room above the menu for the cat (it was cut by the screen's top, 2026-12-10), and only the rows
             // that still fit under it
-            const bool catRoom = !drawnSidebar && look.empty() && CatHeight(backend, drawnSize) > 0.0f;
+            const bool catRoom = look.empty() && CatHeight(backend, drawnSize) > 0.0f;
             if (catRoom) base.y = std::max(base.y, CatHeight(backend, drawnSize) * 0.86f + 0.012f);
             drawn = ui::Scaled(base, drawnSize);
-            if (catRoom) {
+            if (catRoom && !drawnSidebar) {
                 const float fixed = drawn.headerHeight + drawn.accentHeight + drawn.subHeight + drawn.footerHeight + drawn.barHeight * drawnSize +
                                     drawn.itemHeight;
                 const int fit = static_cast<int>((0.975f - drawn.y - fixed) / drawn.itemHeight);
                 drawn.maxVisible = std::clamp(fit, 4, drawn.maxVisible);
             }
         }
-        const bool cat = menu->IsOpen() && !drawnSidebar && look.empty();
-        if (cat && drawnTheme == 2) DrawBones(backend, drawn, drawnSize, NowMs());
-        if (cat && drawnTheme == 0) DrawGlitches(backend, drawn, drawnSize, NowMs());
-        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
-        ui::Submit(backend, menu->Layout(drawn));
-        if (cat) DrawCat(backend, drawn, drawnSize, NowMs(), true);   // its hearts over the menu
-        if (cat && drawnTheme == 0) DrawBannerLogo(backend, drawn, NowMs());
-        {  // Experimental UI: the mouse (the host frees the pointer and draws it while the menu asks for it)
-            const bool wantMouse = drawnSidebar && menu->IsOpen();
-            static bool hadMouse = false;
-            if (wantMouse || hadMouse) {
-                const vi::Pointer mp = vi::Mouse(wantMouse);
-                if (wantMouse && mp.valid) menu->Pointer(mp.x, mp.y, mp.left, mp.right, mp.wheel);
-                hadMouse = wantMouse;
+        const bool cat = menu->IsOpen() && look.empty();
+        // the frame's own style: the theme's dressing (theme_decor.hpp), and a short slide in when the menu opens
+        ui::Style live = drawn;
+        auto hasPicture = [&](const char* rel) { return backend.HasImage(rel); };
+        if (cat) {
+            const std::uint32_t at = NowMs(), since = at - openedAt;
+            if (since < 220u) {
+                const float left = 1.0f - static_cast<float>(since) / 220.0f;
+                live.x += (drawn.x + drawn.width * 0.5f > 0.5f ? 0.035f : -0.035f) * left * left * left;
+            }
+            live.caret = at % 1060u < 530u;
+            // the mascot comes up from behind the menu when it opens, and nods when something is chosen (only ever down
+            // from its place: its arms stay on the menu)
+            g_mascotDip = 0.0f;
+            if (since < 420u) {
+                const float left = 1.0f - static_cast<float>(since) / 420.0f;
+                g_mascotDip = 0.62f * left * left * left;
+            } else if (const std::uint32_t nod = at - chosenAt; chosenAt && nod < 300u) {
+                g_mascotDip = 0.09f * std::sin(static_cast<float>(nod) / 300.0f * 3.14159f);
+            }
+            if (backend.HasImage("themes/search")) live.searchIcon = "themes/search";
+            decor::Dress(live, drawnTheme, at, pickedAt, drawnSize, hasPicture);
+            decor::Around(live, drawnTheme, at, drawnSize, hasPicture, [&](const ui::DrawCmd& d) { backend.Draw(d); });
+        }
+        if (cat && drawnTheme == 2) DrawBones(backend, live, drawnSize, NowMs());
+        if (cat && drawnTheme == 0) DrawGlitches(backend, live, drawnSize, NowMs());
+        if (cat) DrawCat(backend, live, drawnSize, NowMs(), false);  // behind the menu: it peeks over the top edge
+        if (t.MenuDimmed() && menu->IsOpen()) {  // Settings > Blur behind the menu: the game darker behind it
+            ui::DrawCmd dim;
+            dim.kind = ui::DrawCmd::Rect;
+            dim.x = 0; dim.y = 0; dim.w = 1; dim.h = 1;
+            dim.color = {0, 0, 0, t.MenuDimAlpha()};
+            backend.Draw(dim);
+        }
+        {
+            const ui::DrawList list = menu->Layout(live);
+            ui::Submit(backend, list);
+            // what was chosen bursts out of its row: the theme's mark beside the selected row tells where that is
+            const std::uint32_t since = NowMs() - chosenAt;
+            if (cat && chosenAt && since < 750u) {
+                static float bx = 0, by = 0;
+                static std::uint32_t burstFor = 0;
+                if (burstFor != chosenAt) {
+                    burstFor = chosenAt;
+                    bx = live.x + live.width * 0.12f, by = live.y + live.headerHeight + live.subHeight + live.itemHeight;
+                    for (const auto& d : list)
+                        if (d.kind == ui::DrawCmd::Rect && d.color == live.pillLeft && d.w > live.width * 0.8f) by = d.y + d.h * 0.5f;
+                        else if (d.kind == ui::DrawCmd::Image && !live.pillImage.empty() && d.text == live.pillImage) by = d.y + d.h * 0.5f;
+                    if (drawnSidebar) std::tie(bx, by) = menu->SelectedAt(), bx += 0.02f;
+                }
+                decor::Burst(drawnTheme, since, chosenAt, bx, by, live.aspect, drawnSize, hasPicture, [&](const ui::DrawCmd& d) { backend.Draw(d); });
             }
         }
-        if (menu->IsOpen() && !drawnSidebar) DrawPreview(backend, *menu, drawn, drawnSize);
+        if (menu->IsOpen()) {  // 2026-12-16 (Malu): the picture of the row under the cursor, left of the menu
+            if (const std::string pic = menu->SelectedImage(); pic.rfind("outfits/", 0) == 0) {  // people: a tall picture; the rest in DrawPreview
+                const float w = 0.11f, h = std::min(0.42f, w * drawn.aspect * 1.45f);
+                const float x = std::max(0.005f, drawn.x - w - 0.008f), y = drawn.y;
+                ui::DrawCmd bg;
+                bg.kind = ui::DrawCmd::Rect;
+                bg.x = x - 0.003f; bg.y = y - 0.003f * drawn.aspect; bg.w = w + 0.006f; bg.h = h + 0.006f * drawn.aspect;
+                bg.color = {10, 10, 14, 210};
+                bg.radius = 0.01f;
+                backend.Draw(bg);
+                ui::DrawCmd im;
+                im.kind = ui::DrawCmd::Image;
+                im.text = pic;
+                im.x = x; im.y = y; im.w = w; im.h = h;
+                im.color = {255, 255, 255, 255};
+                im.fit = 2;  // fill, cropped: the person in the middle of the photo
+                backend.Draw(im);
+            }
+        }
+        if (cat) DrawCat(backend, live, drawnSize, NowMs(), true);   // its hearts over the menu
+        if (cat && drawnTheme == 0) {
+            ui::Style at = live;
+            if (drawnSidebar) at.width -= 0.032f * drawn.itemHeight / 0.031f;  // beside the window's close button
+            DrawBannerLogo(backend, at, NowMs());
+        }
+        if (menu->IsOpen()) DrawPreview(backend, *menu, drawn, drawnSize);
+        {  // the window's mouse: the host frees the pointer and draws it while the menu asks for it. A button still down as
+           // the menu closes (the X was clicked) stays the menu's until it is let go, so it neither shoots nor aims.
+            static bool hadMouse = false;
+            static decor::Trail trail;
+            bool wantMouse = drawnSidebar && menu->IsOpen();
+#if defined(_WIN32)
+            if (!wantMouse && hadMouse && hostinput::MouseHeld()) wantMouse = true;
+            hostinput::g_mouseGate.store(wantMouse, std::memory_order_relaxed);
+#endif
+            if (wantMouse || hadMouse) {
+                const vi::Pointer mp = vi::Mouse(wantMouse);
+                if (wantMouse && mp.valid && menu->IsOpen()) {
+                    perform([&] { return menu->Pointer(mp.x, mp.y, mp.left, mp.right, mp.wheel, NowMs()); });
+                    trail.Step(drawnTheme, NowMs(), mp.x, mp.y, drawn.aspect, drawnSize, hasPicture, [&](const ui::DrawCmd& d) { backend.Draw(d); });
+                    if (ui::DrawCmd own; decor::PointerPicture(drawnTheme, menu->Clickable(mp.x, mp.y), mp.left || mp.right, drawn.aspect, drawnSize, hasPicture, &own))
+                        backend.Draw(own);
+                }
+                hadMouse = wantMouse;
+            }
+            if (!wantMouse) trail.Clear();
+        }
         {
             const auto us = static_cast<std::uint64_t>(
                 std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - frameStart).count());
@@ -1154,6 +1532,9 @@ extern "C" SHVI_PLUGIN_EXPORT void shvi_plugin_unload() {
     photo::Stop(shvi::api());  // the present callback is in this module too
 #endif
     if (SonyPad* p = SonyPad::g_sony) p->Stop();
+#if defined(_WIN32)
+    MenuSound::Get().Stop();  // its thread runs code of this module
+#endif
 }
 
 extern "C" SHVI_PLUGIN_EXPORT int shvi_plugin_load(const shvi_api* a) {

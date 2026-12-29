@@ -1,6 +1,6 @@
 # MaluX-Menu.exe: the installer for people who have never installed a mod. The core, the menu, the native table
 # and the languages are built into it as resources; see setup.cpp.
-set(CHIEV_VERSION "0.7.0")  # not a cache entry: an old build folder kept showing 0.6.9 (2026-12-11)
+set(CHIEV_VERSION "0.7.7x")  # not a cache entry: an old build folder kept showing 0.6.9 (2026-12-11)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(setup_bin ${CMAKE_CURRENT_BINARY_DIR})
@@ -12,7 +12,8 @@ add_custom_command(OUTPUT ${lang_out}
                    COMMENT "Chiev VI setup: language files")
 
 # Windows wants four numbers: 0.5 -> 0,5,0,0 and 0.5.1 -> 0,5,1,0.
-string(REPLACE "." ";" chiev_version_parts "${CHIEV_VERSION}")
+string(REGEX MATCH "^[0-9]+([.][0-9]+)*" chiev_numeric_version "${CHIEV_VERSION}")
+string(REPLACE "." ";" chiev_version_parts "${chiev_numeric_version}")
 list(LENGTH chiev_version_parts chiev_version_count)
 while(chiev_version_count LESS 4)
   list(APPEND chiev_version_parts 0)

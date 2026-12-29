@@ -1,0 +1,68 @@
+# What each of the game's weapons looks like (Malu, 2026-12-22). hash|game name|real name ("" = keeps the game's)|Wikipedia article or cat:Commons category|? = a guess
+# Mostly gta.wiki's identifications (Dec 2026); Rockstar names none of them. make_weapon_names.py -> samples/trainer/real_weapon_names.inc.
+63701876|Duke 1922|Colt M1911A1|M1911 pistol|
+29EB8AE0|Fairview Kalinga .50|Desert Eagle .50|IMI Desert Eagle|
+362C337E|Girardi ES9|Beretta 92FS|Beretta 92|
+5875B5DC|Klose K17|Glock 17|Glock|
+9FCAD864|Schlamm DRX|Smith & Wesson M&P 2.0|Smith & Wesson M&P|
+A0F6D6A7|Scorpio Nipper .38|Taurus PT 938|cat:Taurus pistols|
+63900E61|Duke Mustang .357|Colt Python|Colt Python|
+B0942FB7|Hawk & Little .38|Smith & Wesson Model 10|Smith & Wesson Model 10|
+796A1F2A|Hawk & Little Morgan|Smith & Wesson Model 629|Smith & Wesson Model 29|
+A96D4140|Scorpio Akulus|Taurus Raging Hunter|Taurus Raging Bull|
+40C2BFB8|Wortham WCR1|Ruger LCR|Ruger LCR|
+78F78BAD|AdB PD-90|FN P90|FN P90|
+5EA6E528|BZI Vatra|Uzi|Uzi|
+3B209582|Deever Tech DSG|B&T MP9|Brügger & Thomet MP9|
+42A2194A|Schlamm DW-9|B&T APC9 Pro|Brügger & Thomet APC|
+9B877501|Vom Feuer VF5|H&K MP5|Heckler & Koch MP5|
+241C85A2|Wortham W-10|MAC-11|MAC-11|
+817F229B|Zhang Wu Type 9|TEC-9|img:TEC-9~.|
+D20C3144|AdB FRA|FN FAL|cat:FN FAL|
+298D4E30|Duke 556|Colt M4 (LE6920)|M4 carbine|
+E685E32F|Hawk & Little Mediator|Ruger PC Carbine|Ruger PC carbine|
+1CDD313E|Hillinger Heathen|Springfield Hellion (VHS-2)|img:HS Produkt VHS~VHS|
+ACBF3E81|Hillinger M306|Springfield M1A|img:Springfield Armory M1A~M1A|
+5DD5E66D|Kozlov KZ-59|AK-47|AK-47|
+B371B958|Vom Feuer VF-G1|H&K HK433|Heckler & Koch HK433|
+77080F3E|Wortham W-14|Ruger Mini-14|Ruger Mini-14|
+5694B416|Wortham W-22|Ruger 10/22|cat:Ruger 10/22|
+F238661C|Fortune & Son Moreland 850|Remington 870|img:Remington Model 870~870|
+2E40179C|Girardi AZ1200|Beretta A400|cat:Beretta shotguns|
+A4C51AAE|Girardi Super400|Benelli M4 Super 90|cat:Benelli M4|
+8A47693C|Goodwin Comshot 12|SPAS-12|Franchi SPAS-12|?
+62315124|Kozlov KVGA-12|Saiga-12|Saiga-12|
+6EE185AC|Mason & Keen Longshot|Stoeger Longfowler|img:Double-barreled shotgun~over|
+3A7F4DE1|Shrewsbury Drifter|Remington Model 1889|img:Double-barreled shotgun~.|
+F6F083A9|Fairview FF-50|Barrett M107|Barrett M82|
+2F824957|Fairview FF-SR|Barrett MRAD|Barrett MRAD|
+13A8DC79|Fortune & Son Laird 350||img:Bolt action~.|
+3DB03763|Shrewsbury SM-69|Remington 700|Remington Model 700|
+D1882243|AdB M350|FN Minimi (M249)|M249 light machine gun|
+F2FB85F4|Goodwin LMG 6||cat:M60 machine gun|
+7115D13A|Deever Tech GLR40|Milkor MGL|Milkor MGL|
+1FEF3CBD|Hauners H-AT|M72 LAW|M72 LAW|
+9A605B86|Hillinger Boomer|M79 "Pirate Gun"|cat:M79 grenade launcher|
+82ACE2D4|Flash Grenade||M84 stun grenade|
+C24E18BF|Frag Grenade||M67 grenade|
+517AB3F0|Molotov||Molotov cocktail|
+25EAE03C|Sticky Bomb||C-4 (explosive)|
+CECD88AB|Flare gun|Orion flare gun|cat:Flare guns|
+F591E1D5|Stun gun|Taser|Taser|
+29E48687|Baseball Bat||Baseball bat|
+E9578D10|Brass Knuckles||Brass knuckles|
+6B992EEE|Hunting Knife||Hunting knife|
+ED6E6008|Machete||Machete|
+25DCBACC|Pool Cue||Cue stick|
+673FE88A|Golfclub||Iron (golf)|
+DFD9E0BA|Hammer||Hammer|
+E107D85A|Pipewrench||Pipe wrench|
+F575FF13|Switchblade|Italian stiletto|cat:Switchblades|
+0208AC5F|Golf Club (golf driver)||Wood (golf)|
+2B14D923|Golf Club (golf iron)||Iron (golf)|
+1D1EABBB|Golf Club (golf putter)||Putter|
+6D3C24F6|Golf Club (golf wedge)||Wedge (golf)|
+D17E2826|Metal Detector||Metal detector|
+A6023444|Camera||Camera|
+EBA4BBDE|Flashlight||Flashlight|
+74FBF8D2|Mini golf putter||Putter|

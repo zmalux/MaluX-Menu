@@ -230,11 +230,20 @@ std::wstring ErrorText(DWORD e) {
 //   larp (larpcity/larp) 1.1.8+   larp.exe; mods in <root>\mods, <exe dir>\mods, %LOCALAPPDATA%\larp\mods
 //   VODKA (skuza-oss/vodka)       vodka.exe, started by vodka-launcher.exe; mods in <exe dir>\mods only (and
 //                                 LARP_MODS_DIR, which its launcher clears)
+//   Tequila (built on VODKA)      tequila.exe, started by tequila-launcher.exe; mods as VODKA, loaded once the title
+//                                 is mapped; its native version (native\tequila-native.exe) reads the same folder
 //   LarpCity Neo (larpcity-neo)   LarpNeo\bin\larp.exe, started by LarpNeo\LarpNeo.exe; mods in <root>\mods,
 //                                 <exe dir>\mods, %LOCALAPPDATA%\larp-neo\mods
 enum class HostKind { Larp, Vodka, Neo };
 const wchar_t* HostName(HostKind k) {
     return k == HostKind::Vodka ? L"VODKA" : k == HostKind::Neo ? L"LarpCity Neo" : L"larp";
+}
+// The same, by the names of the builds made from VODKA.
+std::wstring HostName(HostKind k, const std::wstring& exe) {
+    const std::wstring leaf = Lower(Leaf(exe));
+    if (leaf.rfind(L"tequila", 0) == 0) return L"Tequila";
+    if (leaf.rfind(L"recodex", 0) == 0) return L"RecodeX";
+    return HostName(k);
 }
 // A wide (UTF-16) copy of an ASCII string, to find wide literals in an exe (C++ hosts keep L"..." strings).
 std::string WideBytes(const char* s) {
@@ -257,12 +266,20 @@ std::wstring ResolveLarp(const std::wstring& picked) {
         if (leaf == L"vodka-launcher.exe" && IsFile(Join(Parent(p), L"vodka.exe"))) return Join(Parent(p), L"vodka.exe");
         // RecodeX (2026-12-10): VODKA renamed, RecodeX-Launcher.exe starting RecodeX.exe
         if (leaf == L"recodex-launcher.exe" && IsFile(Join(Parent(p), L"RecodeX.exe"))) return Join(Parent(p), L"RecodeX.exe");
+        if (leaf == L"tequila-launcher.exe" && IsFile(Join(Parent(p), L"tequila.exe"))) return Join(Parent(p), L"tequila.exe");
+        // Tequila's native version, native\tequila-native.exe (or its own copy native\tequila.exe): the mods are the classic one's
+        if (Lower(Leaf(Parent(p))) == L"native" && leaf.rfind(L"tequila", 0) == 0 && IsFile(Join(Parent(Parent(p)), L"tequila.exe")))
+            return Join(Parent(Parent(p)), L"tequila.exe");
         if (leaf == L"larpneo.exe" && IsFile(Join(Parent(p), L"bin\\larp.exe"))) return Join(Parent(p), L"bin\\larp.exe");
         return p;
     }
+    // The native folder uses the same mods directory as the classic host.
+    if (Lower(Leaf(p)) == L"native" && IsFile(Join(Parent(p), L"tequila.exe")) &&
+        (IsFile(Join(p, L"tequila-native.exe")) || IsFile(Join(p, L"tequila.exe"))))
+        return Join(Parent(p), L"tequila.exe");
     for (const wchar_t* rel : {L"larp.exe", L"bin\\larp.exe", L"vodka.exe", L"bin\\vodka.exe", L"target\\release\\larp.exe",
                                L"target\\release\\vodka.exe", L"release\\larp.exe", L"Larp\\bin\\larp.exe", L"LarpNeo\\bin\\larp.exe",
-                               L"larp\\target\\release\\larp.exe", L"vodka-win64\\vodka.exe", L"RecodeX.exe"})
+                               L"larp\\target\\release\\larp.exe", L"vodka-win64\\vodka.exe", L"RecodeX.exe", L"tequila.exe", L"tequila-win64\\tequila.exe"})
         if (IsFile(Join(p, rel))) return Join(p, rel);
     // 2026-12-11 (VODKA v0.5.4, LarpCity Neo Test 6): the zips are often extracted into a folder of their own name
     // (vodka-win64-v0.5.4\vodka-win64\, larpcity-neo-t6-windows-nvidia-FULL\LarpNeo\), so look up to two folders
@@ -282,7 +299,7 @@ std::wstring ResolveLarp(const std::wstring& picked) {
             do {
                 if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == L'.') continue;
                 const std::wstring sub = Join(dir, fd.cFileName);
-                for (const wchar_t* rel : {L"vodka.exe", L"RecodeX.exe", L"bin\\larp.exe", L"larp.exe"})
+                for (const wchar_t* rel : {L"vodka.exe", L"RecodeX.exe", L"tequila.exe", L"bin\\larp.exe", L"larp.exe"})
                     if (IsFile(Join(sub, rel))) { FindClose(h); return Join(sub, rel); }
                 if (next.size() < 64) next.push_back(sub);
             } while (FindNextFileW(h, &fd));
@@ -296,7 +313,7 @@ std::wstring ResolveLarp(const std::wstring& picked) {
 // LarpCity Neo by its own folder names (larp-neo, LarpNeo) in the exe, else larp.
 HostKind HostOfBytes(const std::wstring& exe, const std::string& bytes) {
     const std::wstring leaf = Lower(Leaf(exe));
-    if (leaf.rfind(L"vodka", 0) == 0 || leaf.rfind(L"recodex", 0) == 0) return HostKind::Vodka;
+    if (leaf.rfind(L"vodka", 0) == 0 || leaf.rfind(L"recodex", 0) == 0 || leaf.rfind(L"tequila", 0) == 0) return HostKind::Vodka;
     if (HasText(bytes, "LARP_MODS_DIR") && HasText(bytes, "VODKA")) return HostKind::Vodka;
     if (HasText(bytes, "larp-neo") || HasText(bytes, "LarpCity Neo")) return HostKind::Neo;
     if (Lower(Leaf(Parent(Parent(exe)))) == L"larpneo") return HostKind::Neo;
@@ -581,6 +598,7 @@ std::string NotesHash(const std::string& notes, const char* file) {
 std::vector<int> VersionParts(const std::string& v) {
     std::vector<int> out;
     std::size_t i = (!v.empty() && (v[0] == 'v' || v[0] == 'V')) ? 1 : 0;
+    if (i == 1 && i < v.size() && v[i] == '.') ++i;
     while (i < v.size() && std::isdigit(static_cast<unsigned char>(v[i]))) {
         int n = 0;
         while (i < v.size() && std::isdigit(static_cast<unsigned char>(v[i]))) n = n * 10 + (v[i++] - '0');
@@ -635,6 +653,7 @@ Release LatestRelease() {
     }
     std::string tag = JsonString(json, "tag_name", 0);
     rel.version = !tag.empty() && (tag[0] == 'v' || tag[0] == 'V') ? tag.substr(1) : tag;
+    if (!rel.version.empty() && rel.version.front() == '.') rel.version.erase(0, 1);
     if (VersionParts(tag).empty()) { rel.error = L"the latest release has no version number"; return rel; }
     rel.newer = NewerVersion(tag, Narrow(CHIEV_VERSION_W));
     // The Setup.exe asset; GitHub's "digest" of an asset comes before its download address in the same object.
@@ -722,6 +741,42 @@ struct Installer {
         if (k == Kind::Error) ++errors;
         if (sink) sink(k, t, sinkUser);
     }
+    // Mods folders of other hosts on this PC that may hold a Chiev VI core: VODKA as its own setup installs it
+    // (HKCU\Software\VODKA InstallDir, or %LOCALAPPDATA%\VODKA), the Chiev Launcher's host copies
+    // (%LOCALAPPDATA%\Chiev VI\hosts\<host>\<version>), and Clancy's shared folder.
+    std::vector<std::wstring> OtherHostMods() const {
+        std::vector<std::wstring> out;
+        wchar_t b[1024] = {};
+        DWORD n = sizeof(b);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\VODKA", L"InstallDir", RRF_RT_REG_SZ, nullptr, b, &n) == ERROR_SUCCESS && b[0])
+            out.push_back(Join(b, L"mods"));
+        out.push_back(Join(localAppData, L"VODKA\\mods"));
+        out.push_back(Join(localAppData, L"clancy\\mods"));
+        out.push_back(Join(localAppData, L"mothercore\\mods"));
+        out.push_back(Join(localAppData, L"luna\\mods"));
+        out.push_back(Join(localAppData, L"larp-neo\\mods"));
+        const std::wstring hosts = Join(localAppData, L"Chiev VI\\hosts");
+        WIN32_FIND_DATAW h{}, v{};
+        HANDLE fh = FindFirstFileW(Join(hosts, L"*").c_str(), &h);
+        if (fh == INVALID_HANDLE_VALUE) return out;
+        do {
+            if (!(h.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || h.cFileName[0] == L'.') continue;
+            const std::wstring host = Join(hosts, h.cFileName);
+            HANDLE fv = FindFirstFileW(Join(host, L"*").c_str(), &v);
+            if (fv == INVALID_HANDLE_VALUE) continue;
+            do {
+                if ((v.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && v.cFileName[0] != L'.') {
+                    const std::wstring ver = Join(host, v.cFileName);
+                    out.push_back(Join(ver, L"mods"));
+                    out.push_back(Join(ver, L"bin\\mods"));
+                }
+            } while (FindNextFileW(fv, &v));
+            FindClose(fv);
+        } while (FindNextFileW(fh, &h));
+        FindClose(fh);
+        return out;
+    }
+    // Every folder this larp reads mods from, in larp's order: <root>\mods, <exe dir>\mods, %LOCALAPPDATA%\larp\mods.
     // Every folder this layer reads mods from, in its order. larp: <root>\mods, <exe dir>\mods,
     // %LOCALAPPDATA%\larp\mods. LarpCity Neo: the same with %LOCALAPPDATA%\larp-neo\mods. VODKA: <exe dir>\mods.
     std::vector<std::wstring> ModsFolders(const std::wstring& larpExe) const {
@@ -781,7 +836,7 @@ struct Installer {
         bool running = false;
         for (BOOL ok = Process32FirstW(snap, &pe); ok && !running; ok = Process32NextW(snap, &pe)) {
             const std::wstring n = Lower(pe.szExeFile);
-            running = n == L"larp.exe" || n == L"vodka.exe" || n == L"recodex.exe" || n == L"game_scarlett_master.exe";
+            running = n == L"larp.exe" || n == L"vodka.exe" || n == L"recodex.exe" || n == L"tequila.exe" || n == L"tequila-native.exe" || n == L"game_scarlett_master.exe";
         }
         CloseHandle(snap);
         return running;
@@ -836,13 +891,24 @@ struct Installer {
         std::wstring larp = ResolveLarp(larpPicked);
         if (larp.empty()) larp = KnownLarp(game);
         const LarpKind lk = CheckLarp(larp);
-        if (lk == LarpKind::Missing) { Say(Kind::Error, L"no larp.exe / vodka.exe picked"); okAll = false; }
+        if (lk == LarpKind::Missing) { Say(Kind::Error, L"no larp.exe / vodka.exe / tequila.exe picked"); okAll = false; }
         else if (lk == LarpKind::NoLoader) {
             Say(Kind::Error, L"this exe has no mods loader: MaluX Menu needs larp 1.1.8 or newer, VODKA or LarpCity Neo (" + larp + L")");
             okAll = false;
         } else {
-            const std::wstring host = HostName(HostOf(larp));
+            const std::wstring host = HostName(HostOf(larp), larp);
             Say(Kind::Ok, host + L": " + larp);
+            if (Lower(Leaf(larp)) == L"tequila.exe") {
+                const auto root = Parent(larp);
+                if (IsFile(Join(root, L"native\\tequila-native.exe")))
+                    Say(Kind::Info, L"Tequila Classic and Native share the same mods folder.");
+                if (IsFile(Join(root, L"mods\\all-off.txt"))) {
+                    Say(Kind::Error, L"Tequila has disabled all mods. Enable mods in the launcher.");
+                    okAll = false;
+                }
+                if (IsFile(Join(root, L"native\\mods\\shvi_core.dll")))
+                    Say(Kind::Note, L"Another MaluX core exists in native mods. Use only the shared mods folder.");
+            }
             bool core = false;
             for (const auto& m : ModsFolders(larp)) {
                 if (!IsFile(Join(m, L"shvi_core.dll"))) continue;
@@ -910,7 +976,7 @@ struct Installer {
                                  larp + L")");
             return false;
         }
-        const std::wstring host = HostName(HostOf(larp));
+        const std::wstring host = HostName(HostOf(larp), larp);
         if (!Requirements(game)) {
             Say(Kind::Error, L"Nothing was installed: fix the lines marked above first.");
             return false;
@@ -952,6 +1018,19 @@ struct Installer {
                 }
                 WriteText(Join(m, L"shvi-game-dir.txt"), game);
                 Say(Kind::Ok, isMain ? L"core -> " + m : L"older core replaced in " + m);
+            }
+            // 2b. Other hosts on this PC with an older core (VODKA installed by its own setup, the Chiev Launcher's host
+            // copies, Clancy's shared mods folder): VODKA reads only the core beside vodka.exe, so an old one left
+            // there runs a new menu with an old core and most options leave the menu.
+            for (const auto& m : OtherHostMods()) {
+                const std::wstring f = Join(m, L"shvi_core.dll");
+                bool same = false;
+                for (const auto& done : ModsFolders(larp)) same = same || Lower(done) == Lower(m);
+                if (same || !IsFile(f)) continue;
+                std::string have;
+                if (ReadAll(f, have, 64ll << 20) && have.size() == coreSize && std::memcmp(have.data(), core, coreSize) == 0) continue;
+                if (const DWORD e = WriteAll(f, core, coreSize)) { Say(Kind::Note, L"could not update the older core in " + m + L": " + ErrorText(e)); continue; }
+                Say(Kind::Ok, L"older core replaced in " + m);
             }
             // Check and the next install find the game from here.
             MakeDirs(sharedMods);
@@ -1191,10 +1270,10 @@ void UpdateStatus() {
     const std::wstring exe = ResolveLarp(lp);
     const LarpKind lk = CheckLarp(exe);
     g_ui.larpOk = lk == LarpKind::Ok;
-    if (lp.empty()) SetWindowTextW(g_ui.larpStatus, L"Pick larp.exe or vodka.exe, or its folder (larp's Larp folder, the VODKA folder, LarpNeo, or a source build).");
-    else if (lk == LarpKind::Missing) SetWindowTextW(g_ui.larpStatus, L"\x2716  No larp.exe or vodka.exe there. Pick the exe itself, or the folder that has it.");
+    if (lp.empty()) SetWindowTextW(g_ui.larpStatus, L"Pick larp.exe, vodka.exe, RecodeX.exe or tequila.exe, or its folder (LarpNeo or a source build work too).");
+    else if (lk == LarpKind::Missing) SetWindowTextW(g_ui.larpStatus, L"\x2716  No larp.exe, vodka.exe, RecodeX.exe or tequila.exe there. Pick the exe itself, or the folder that has it.");
     else if (lk == LarpKind::NoLoader) SetWindowTextW(g_ui.larpStatus, L"\x2716  Too old (no mods loader). MaluX Menu needs larp 1.1.8 or newer, VODKA or LarpCity Neo.");
-    else SetWindowTextW(g_ui.larpStatus, (L"\x2714  " + std::wstring(HostName(HostOf(exe))) + L" found: " + exe).c_str());
+    else SetWindowTextW(g_ui.larpStatus, (L"\x2714  " + HostName(HostOf(exe), exe) + L" found: " + exe).c_str());
     EnableWindow(GetDlgItem(g_ui.wnd, IDC_INSTALL), g_ui.gameOk && g_ui.larpOk);
     InvalidateRect(g_ui.status, nullptr, TRUE);
     InvalidateRect(g_ui.larpStatus, nullptr, TRUE);
@@ -1208,7 +1287,7 @@ std::wstring PickPath(bool folder, const wchar_t* title) {
     dlg->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | (folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
     dlg->SetTitle(title);
     if (!folder) {
-        const COMDLG_FILTERSPEC filter[] = {{L"larp.exe, vodka.exe, RecodeX.exe", L"larp*.exe;vodka*.exe;LarpNeo.exe;RecodeX*.exe"}, {L"Programs (*.exe)", L"*.exe"}};
+        const COMDLG_FILTERSPEC filter[] = {{L"larp.exe, vodka.exe, RecodeX.exe, tequila.exe", L"larp*.exe;vodka*.exe;LarpNeo.exe;RecodeX*.exe;tequila*.exe"}, {L"Programs (*.exe)", L"*.exe"}};
         dlg->SetFileTypes(2, filter);
     }
     if (SUCCEEDED(dlg->Show(g_ui.wnd))) {
@@ -1248,7 +1327,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_ui.big = mk(16, FW_BOLD);
         Make(L"STATIC", L"MaluX Menu " CHIEV_VERSION_W, 0, 16, 12, 560, 34, -1, 0, g_ui.big);
         Make(L"STATIC",
-             L"Free mod menu for GTA VI story mode, for larp 1.1.8+, VODKA or LarpCity Neo. Point this installer at your game and at your larp; "
+             L"Free mod menu for GTA VI story mode, for larp 1.1.8+, VODKA, RecodeX, Tequila or LarpCity Neo. Point this installer at your game and at your larp; "
              L"it puts the menu in the right places. It only goes online when you press Check for updates.",
              0, 16, 50, 568, 36, -1);
         // Step 1: the game.
@@ -1257,7 +1336,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         Make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | WS_TABSTOP, 490, 115, 94, 26, IDC_BROWSE);
         g_ui.status = Make(L"STATIC", L"Looking for your game...", SS_PATHELLIPSIS, 16, 146, 568, 18, IDC_STATUS);
         // Step 2: larp.
-        Make(L"STATIC", L"2.  Your larp, VODKA or LarpCity Neo: pick larp.exe / vodka.exe, or its folder:", 0, 16, 178, 568, 18, -1, 0, g_ui.bold);
+        Make(L"STATIC", L"2.  Your larp, VODKA, RecodeX, Tequila or LarpCity Neo: pick its exe, or its folder:", 0, 16, 178, 568, 18, -1, 0, g_ui.bold);
         g_ui.larp = Make(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, 16, 198, 356, 24, IDC_LARP, WS_EX_CLIENTEDGE);
         Make(L"BUTTON", L"Pick the exe...", BS_PUSHBUTTON | WS_TABSTOP, 380, 197, 102, 26, IDC_LARPEXE);
         Make(L"BUTTON", L"Pick folder...", BS_PUSHBUTTON | WS_TABSTOP, 490, 197, 94, 26, IDC_LARPDIR);

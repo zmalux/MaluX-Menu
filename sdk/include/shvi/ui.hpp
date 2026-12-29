@@ -21,6 +21,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cmath>
 #include <cstdio>
 #include <deque>
 #include <functional>
@@ -70,7 +71,7 @@ struct DrawCmd {
     float x = 0, y = 0, w = 0, h = 0;
     Color color{};
     std::string text;  // Image: the picture, relative to the host's picture folder (vi_ui.hpp UI_DRAW_IMAGE)
-    int fit = 1;       // Image: 0 stretch, 1 whole picture inside the rect, 2 fill the rect (cropped)
+    int fit = 1;       // Image: 0 stretch, 1 whole picture inside the rect, 2 fill the rect (cropped), 3 the mouse pointer (x, y from the mouse)
     float scale = 0.35f;
     int font = 0;
     Align align = Align::Left;
@@ -168,7 +169,8 @@ struct Style {
     // and a thin bright edge; a banner on a three-stop gradient with `bannerName` centred on it (the page
     // title when empty) and `bannerTag` under it; the selected row as a gradient pill.
     bool glass = false;
-    bool sidebar = false;       // Settings > Experimental UI: a window with the main pages in a sidebar, options in cards
+    bool sidebar = false;       // Settings > Window with the mouse: the main pages in a sidebar, options in cards
+    float sideHeight = 0.0f;    // that window's height
     bool buttonBar = false;     // glass: a bar under the footer with the keys, like the game's own menus
     float barHeight = 0.030f;
     float rounding = 0.012f, tagLineScale = 0.22f;
@@ -177,6 +179,20 @@ struct Style {
     Color sheen{255, 255, 255, 34}, edgeTop{255, 255, 255, 96}, edgeBottom{255, 255, 255, 22};
     Color shadow{0, 0, 0, 70}, pillLeft{255, 45, 149, 220}, pillRight{255, 140, 66, 220}, glow{255, 45, 149, 60};
     Color ocean{45, 226, 214, 255}, ocean2{30, 150, 255, 255};
+    // 2026-12-21: the band under the banner (where you are, n / total) and its counter; a zero alpha counter uses ocean
+    Color subBar{0, 0, 0, 70}, countText{0, 0, 0, 0};
+    // 2026-12-21, glass: a theme's own dressing. panelImage is stretched over the panel; bannerArt and panelArt are drawn as
+    // given (screen coordinates), over the banner under its name and in the panel under its rows; pillImage (tinted
+    // pillLeft) takes the place of the selected row's pill; markImage sits on the panel's edge beside that row; shine 0..1
+    // is where a light crossing that row is (below 0: none). headText: section headings (zero alpha: sunset3).
+    // bannerImage: a scene over the whole banner, as three tiles <bannerImage>_0.._2 side by side.
+    std::string panelImage, pillImage, markImage, bannerImage;
+    int bannerTiles = 3;
+    DrawList panelArt, bannerArt;
+    Color markColor{255, 255, 255, 255}, headText{0, 0, 0, 0};
+    float markSize = 0.62f, shine = -1.0f;
+    std::string searchIcon;  // the magnifier of the search box
+    bool caret = true;       // the search box's text cursor, blinking
     // glass: the footer's shade and hairline, the key bar and its text, the banner name's drop shadow (dark on the
     // default glass; the light Pride theme turns them around)
     Color footerShade{0, 0, 0, 70}, footerLine{255, 255, 255, 50}, barTop{0, 0, 0, 60}, barBottom{0, 0, 0, 90};
@@ -278,6 +294,7 @@ inline Style BannerStyle(std::string name, Color accent = {47, 212, 107, 255}, C
 inline Style Scaled(Style s, float k) {
     if (!(k > 0.0f)) k = 1.0f;  // NaN, zero or negative
     k = std::clamp(k, 0.5f, 2.0f);
+    if (s.sidebar && s.sideHeight > 0.0f) k = std::min({k, (0.985f - s.y) / s.sideHeight, 0.97f / s.width});  // the whole window stays on screen
     if (k > 1.0f) {
         // The rows that still fit above 98% of the screen's height. Besides the rows the menu has its
         // header, then the Vi look one line of "k / n" and hint, the others a stripe, a sub-header, a
@@ -296,7 +313,7 @@ inline Style Scaled(Style s, float k) {
                      &s.separatorHeight, &s.panelFade, &s.tabHeight, &s.tabPad, &s.tabGap, &s.tabSkew, &s.tabScale,
                      &s.sectionScale, &s.valueInset, &s.switchW, &s.switchH, &s.switchGap, &s.sliderW, &s.sliderH, &s.numberW,
                      &s.arrowGap, &s.countGap, &s.scrollGap, &s.scrollWidth, &s.counterGap, &s.counterScale, &s.rounding,
-                     &s.tagLineScale})
+                     &s.tagLineScale, &s.sideHeight})
         *v *= k;
     if (rightSide) s.x = right - s.width;
     s.tabY = s.y + (s.tabY - s.y) * k;                   // the tabs keep their place under the title
@@ -393,6 +410,9 @@ inline Style PrideStyle(std::string name, std::string tag = "MOD MENU") {
     s.barTop = {240, 236, 250, 210};
     s.barBottom = {226, 220, 242, 235};
     s.barText = {96, 84, 130, 255};
+    s.subBar = {164, 118, 236, 34};
+    s.countText = {140, 96, 220, 255};
+    s.headText = {188, 74, 146, 255};
     return s;
 }
 // Settings > Theme > Bone (2026-12-10): the puppy girl's colours: a warm cream panel, chocolate-brown hair to orange
@@ -426,6 +446,9 @@ inline Style BoneStyle(std::string name, std::string tag = "MOD MENU") {
     s.barTop = {250, 238, 222, 210};
     s.barBottom = {240, 224, 204, 235};
     s.barText = {120, 84, 60, 255};
+    s.subBar = {150, 92, 58, 30};
+    s.countText = {150, 92, 58, 255};
+    s.headText = {190, 92, 34, 255};
     return s;
 }
 // Settings > Theme > Watch Dogs (2026-12-10, the default): a hacker look: black smoked glass, white text, a white
@@ -464,6 +487,9 @@ inline Style WatchDogsStyle(std::string name, std::string tag = "MOD MENU") {
     s.barTop = {12, 12, 16, 220};
     s.barBottom = {4, 4, 6, 235};
     s.barText = {170, 170, 182, 255};
+    s.subBar = {0, 0, 0, 70};
+    s.countText = {0, 0, 0, 0};       // the neon ocean
+    s.headText = {0, 220, 255, 255};  // sunset3 is near black here: the headings could not be read (2026-12-22)
     return s;
 }
 // Settings > Theme > Yoru (2026-12-10): the player's Yoru drawing: a white paper panel, black ink banner and selected
@@ -501,19 +527,58 @@ inline Style YoruStyle(std::string name, std::string tag = "MOD MENU") {
     s.barTop = {246, 246, 248, 215};
     s.barBottom = {232, 232, 236, 235};
     s.barText = {70, 70, 76, 255};
+    s.subBar = {0, 0, 0, 20};
+    s.countText = {205, 30, 45, 255};
+    s.headText = {190, 24, 38, 255};
     return s;
 }
-// Settings > Experimental UI (2026-12-09): a dark window in the middle of the screen, the main pages listed in a sidebar
-// under group headings, the open page's options in cards (one per section) in two columns, a search box on top.
-inline Style SidebarStyle(std::string name) {
-    Style s = ViceGlassStyle(std::move(name));  // the list menu's colours and glass
-    s.glass = false;
-    s.buttonBar = false;
+// Settings > Theme > Pride Night (2026-12-21): Pride's pink, purple and blue on a dark plum glass panel, light text.
+inline Style PrideNightStyle(std::string name, std::string tag = "MOD MENU") {
+    Style s = PrideStyle(std::move(name), std::move(tag));
+    s.glassTop = {30, 22, 44, 238};
+    s.glassBottom = {16, 12, 26, 246};
+    s.sheen = {255, 255, 255, 22};
+    s.edgeTop = {242, 150, 200, 190};
+    s.edgeBottom = {118, 182, 246, 140};
+    s.shadow = {0, 0, 0, 120};
+    s.text = {240, 234, 250, 255};
+    s.textDim = {160, 148, 186, 255};
+    s.subText = {226, 190, 240, 255};
+    s.hint = {186, 174, 210, 255};
+    s.switchOff = {255, 255, 255, 40};
+    s.footerShade = {0, 0, 0, 60};
+    s.footerLine = {242, 150, 200, 80};
+    s.barTop = {28, 20, 40, 220};
+    s.barBottom = {14, 10, 22, 235};
+    s.barText = {220, 200, 240, 255};
+    s.subBar = {164, 118, 236, 46};
+    s.countText = {242, 150, 200, 255};
+    s.headText = {126, 196, 255, 255};
+    return s;
+}
+// Settings > Window with the mouse (2026-12-09 as "Experimental UI"; 2026-12-22 in every theme): a theme's Style with the
+// measures of the window: the main pages in a sidebar, the open page's options beside it, a banner over both.
+inline Style SidebarFrom(Style s) {
     s.sidebar = true;
-    s.itemHeight = 0.036f;
-    s.itemScale = 0.31f;
+    s.buttonBar = false;
+    s.width = 0.56f;
+    s.x = 1.0f - 0.012f - s.width;
+    s.y = 0.020f;
+    s.sideHeight = 0.66f;
+    s.headerHeight = 0.0748f;
+    s.accentHeight = 0.003f;
+    s.itemHeight = 0.031f;
+    s.footerHeight = 0.036f;
+    s.padX = 0.0075f;
+    s.titleScale = 0.62f;
+    s.itemScale = 0.262f;
+    s.subScale = 0.235f;
+    s.tagScale = 0.185f;
+    s.hintScale = 0.215f;
+    s.tagLineScale = 0.20f;
     return s;
 }
+inline Style SidebarStyle(std::string name) { return SidebarFrom(ViceGlassStyle(std::move(name))); }
 
 enum class Action { None, Open, Up, Down, Left, Right, Select, Back, TabPrev, TabNext, Rail };
 
@@ -541,8 +606,15 @@ struct Item {
     std::function<std::string()> tagFn;    // a badge worked out when drawn (overrides `tag`); empty = none
     bool tagIcon = false;                  // the badge is a symbol (a heart) in the accent colour, without a pill
     std::string image;                     // a picture shown beside the menu while selected (vi_ui.hpp UI_DRAW_IMAGE path)
+    std::function<void()> onPick;          // a long list picked from its own page: run after the value is set (wear it)
     std::function<std::string()> imageFn;  // the same, worked out when drawn (a choice's picture follows its value)
+    std::function<std::string(int)> optionImage;  // a long list: each value's picture, on the page it opens on
     std::string icon;                      // a small picture before the label (an SVG or PNG, tinted like the text)
+    std::string words;                     // a ranked search: more words for the label (its English), folded (Page::Fold)
+    std::string where;                     // a search result: the pages it is on, in small letters under its name
+    int deep = 0;                          // a search result: this much further down (rows with a code for a name)
+    std::uint32_t id = 0;                  // Page::Id()
+    bool searchBox = false;                // drawn as an empty text field: the way into the search
     std::string Badge() const { return tagFn ? tagFn() : tag; }
     bool Selectable() const { return kind != Section; }
 };
@@ -588,6 +660,20 @@ public:
         if (!items_.empty()) items_.back().dim = d;
         return *this;
     }
+    // Small letters under the row's name (a vehicle's name in the game under its real one).
+    Page& Under(std::string text) {
+        if (!items_.empty()) items_.back().where = std::move(text);
+        return *this;
+    }
+    // Other words the search finds the row by, and a number the page's owner knows the row by.
+    Page& AlsoFind(const std::string& text) {
+        if (!items_.empty()) items_.back().words = Fold(text);
+        return *this;
+    }
+    Page& Id(std::uint32_t id) {
+        if (!items_.empty()) items_.back().id = id;
+        return *this;
+    }
     Page& Detail(std::string text) {
         if (!items_.empty()) items_.back().detail = std::move(text);
         return *this;
@@ -628,11 +714,25 @@ public:
 
     // A page the user narrows by typing (Menu::Type): it then shows the rows whose label or detail
     // holds every typed word (case ignored), each under its section heading.
+    // The last row's action once a value is picked from the list's own page (a long list opens one on Select).
+    Page& SearchBox() {
+        if (!items_.empty()) items_.back().searchBox = true;
+        return *this;
+    }
+    Page& OptionImages(std::function<std::string(int)> f) {
+        if (!items_.empty()) items_.back().optionImage = std::move(f);
+        return *this;
+    }
+    Page& OnPick(std::function<void()> f) {
+        if (!items_.empty()) items_.back().onPick = std::move(f);
+        return *this;
+    }
     Page& Searchable(bool on = true) {
         searchable_ = on;
         return *this;
     }
     bool IsSearchable() const { return searchable_; }
+    bool IsRanked() const { return ranked_; }
     // Flat: the dock lists the whole page under its headings, no tabs (a catalog). Searchable pages are flat too.
     Page& Flat(bool on = true) {
         flat_ = on;
@@ -648,6 +748,7 @@ public:
         }
         filter_ = std::move(f);
         items_.clear();
+        if (ranked_ && filter_.find_first_not_of(' ') != std::string::npos) { RankedFilter(); return; }
         const Item* section = nullptr;
         for (const Item& it : all_) {
             if (it.kind == Item::Section) {
@@ -718,11 +819,12 @@ public:
         items_.push_back(std::move(i));
         return *this;
     }
-    Page& Submenu(std::string label, Page& target) {
+    Page& Submenu(std::string label, Page& target, std::function<void()> opening = nullptr) {
         Item i;
         i.kind = Item::Submenu;
         i.label = Tr(label);
         i.page = &target;
+        i.onSelect = std::move(opening);
         items_.push_back(std::move(i));
         return *this;
     }
@@ -733,10 +835,154 @@ private:
             if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
         return s;
     }
+    // Ranked search, first ported from Palmline (Raxu14 and contributors, GPL-3.0-or-later; core/src/menu.rs), reworked
+    // 2026-12-22 (Malu: "car" found "carregar" first): the hits come best first. A whole word beats the start of a word,
+    // the name beats its other words (English, the page it is on), a word also finds its synonyms, accents do not matter,
+    // and one wrong letter is forgiven when nothing else is found.
+public:
+    Page& RankedSearch(bool on = true) {
+        ranked_ = on;
+        return Searchable(on);
+    }
+    // What the ranked search looks through in place of the page's own rows (which then are what it shows before a letter
+    // is typed). Asked for at the first letter: `f` may walk the whole menu.
+    Page& Index(std::function<std::vector<Item>()> f) {
+        indexFn_ = std::move(f);
+        index_.clear();
+        return *this;
+    }
+    std::size_t IndexSize() const { return index_.size(); }
+    Page& Words(std::string w) {
+        if (!items_.empty()) items_.back().words = Fold(w);
+        return *this;
+    }
+    // Lower case without accents (Latin letters in UTF-8): "Pol\xC3\xADcia" and "policia" are the same word.
+    static std::string Fold(const std::string& s) {
+        static const char kPlain[] = "aaaaaaaceeeeiiiidnooooo ouuuuytsaaaaaaaceeeeiiiidnooooo ouuuuyty";  // U+00C0..U+00FF
+        static_assert(sizeof(kPlain) == 65);
+        std::string out;
+        out.reserve(s.size());
+        for (std::size_t i = 0; i < s.size(); ++i) {
+            const unsigned char c = static_cast<unsigned char>(s[i]);
+            if (c == 0xC3 && i + 1 < s.size() && (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80)
+                out += kPlain[static_cast<unsigned char>(s[++i]) & 0x3F];
+            else out += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : static_cast<char>(c);
+        }
+        return out;
+    }
+private:
+    static bool WordChar(char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || (static_cast<unsigned char>(c) & 0x80); }
+    // How `w` is in `hay` (both folded): 3 a whole word, 2 the start of a word, 1 inside a word, 0 not there.
+    static int WordHit(const std::string& hay, const std::string& w) {
+        int best = 0;
+        for (std::size_t at = hay.find(w); at != std::string::npos && best < 3; at = hay.find(w, at + 1)) {
+            const bool starts = at == 0 || !WordChar(hay[at - 1]);
+            const bool ends = at + w.size() >= hay.size() || !WordChar(hay[at + w.size()]);
+            best = std::max(best, starts ? (ends ? 3 : 2) : 1);
+        }
+        return best;
+    }
+    static bool OneWrong(const std::string& hay, const std::string& w) {  // a word of hay starts like w but for one letter
+        for (std::size_t at = 0; at < hay.size(); ++at) {
+            if (!WordChar(hay[at]) || (at && WordChar(hay[at - 1]))) continue;
+            std::size_t i = 0;
+            while (i < w.size() && at + i < hay.size() && hay[at + i] == w[i]) ++i;
+            auto rest = [&](std::size_t h, std::size_t q) { return hay.compare(h, w.size() - q, w, q, std::string::npos) == 0; };
+            if (i == w.size() || at + i > hay.size()) return true;
+            if (at + i + 1 <= hay.size() && (rest(at + i + 1, i + 1) || rest(at + i + 1, i))) return true;  // another letter, one missing
+            if (rest(at + i, i + 1)) return true;                                                          // one too many
+            if (i + 1 < w.size() && at + i + 1 < hay.size() && hay[at + i] == w[i + 1] && hay[at + i + 1] == w[i] && rest(at + i + 2, i + 2))
+                return true;  // two swapped
+        }
+        return false;
+    }
+    static const std::vector<const char*>* Synonyms(const std::string& w) {
+        static const std::vector<std::vector<const char*>> kGroups = {
+            {"carro", "car", "cars", "carros", "veiculo", "veiculos", "vehicle", "vehicles"}, {"dinheiro", "money", "grana", "cash"},
+            {"policia", "police", "procurado", "wanted", "cop", "cops", "estrelas", "stars"}, {"arma", "armas", "weapon", "weapons", "gun"},
+            {"roupa", "roupas", "outfit", "outfits", "skin", "visual"}, {"vida", "saude", "health", "heal", "curar"},
+            {"imortal", "imortalidade", "invencivel", "god", "invincible", "deus"}, {"teleporte", "teletransporte", "teleportar", "teleport", "tp", "waypoint"},
+            {"voar", "fly", "noclip", "no-clip"}, {"clima", "weather", "chuva"}, {"hora", "horario", "time", "clock"}, {"municao", "ammo", "bala", "balas"},
+            {"moto", "motos", "motorcycle", "bike"}, {"tunar", "tunagem", "tuning", "tune", "upgrade", "upgrades", "pecas"},
+            {"cor", "cores", "color", "colour", "pintura", "paint"}, {"animacao", "animacoes", "animation", "emote", "emotes"},
+            {"criar", "spawn", "gerar"}, {"rastreador", "tracker"}, {"velocidade", "speed", "rapido"}, {"pular", "pulo", "jump"},
+            {"missao", "missoes", "mission"}, {"seguranca", "segurancas", "bodyguard", "guarda"}, {"tema", "theme"}, {"som", "sons", "sound", "sounds"},
+            {"helicoptero", "helicopter", "heli"}, {"aviao", "avioes", "plane", "planes"}, {"barco", "barcos", "boat", "boats"}};
+        for (const auto& g : kGroups)
+            for (const char* m : g)
+                if (w == m) return &g;
+        return nullptr;
+    }
+    // The row's distance from the query, 0 the closest; -1: not a hit. loose: one wrong letter is forgiven.
+    static int Rank(const std::string& label, const std::string& more, const std::string& where, const std::vector<std::string>& words, bool loose) {
+        int total = 0;
+        for (const std::string& w : words) {
+            int best = 1000;
+            const int in = WordHit(label, w);
+            if (in == 3) best = 10;
+            else if (in == 2) best = 25;
+            if (in >= 2 && label.compare(0, w.size(), w) == 0) best -= 5;  // the name starts with it
+            if (const auto* g = Synonyms(w); g && best > 20)
+                for (const char* m : *g) {
+                    if (WordHit(label, m) == 3) best = std::min(best, 20);
+                    else if (WordHit(more, m) == 3) best = std::min(best, 45);
+                    else if (WordHit(where, m) == 3) best = std::min(best, 60);
+                }
+            if (WordHit(more, w) >= 2) best = std::min(best, 40);
+            if (WordHit(where, w) >= 2) best = std::min(best, 55);
+            if (w.size() >= 4 && in == 1) best = std::min(best, 70);
+            if (loose && w.size() >= 4 && best == 1000 && OneWrong(label + " " + more, w)) best = 90;
+            if (best == 1000) return -1;
+            total += best;
+        }
+        return total;
+    }
+    void RankedFilter() {
+        std::vector<std::string> words;
+        {
+            const std::string q = Fold(filter_);
+            for (std::size_t i = 0; i < q.size();) {
+                while (i < q.size() && q[i] == ' ') ++i;
+                std::size_t j = q.find(' ', i);
+                if (j == std::string::npos) j = q.size();
+                if (j > i) words.push_back(q.substr(i, j - i));
+                i = j;
+            }
+        }
+        if (indexFn_ && index_.empty()) index_ = indexFn_();
+        const std::vector<Item>& from = indexFn_ ? index_ : all_;
+        std::vector<std::pair<int, const Item*>> hits;
+        for (int loose = 0; loose < 2 && hits.empty(); ++loose) {
+            std::string section;
+            for (const Item& it : from) {
+                if (it.kind == Item::Section) { section = Fold(it.label); continue; }
+                const std::string label = Fold(it.label);
+                const int r = Rank(label, it.words, it.where.empty() ? section : Fold(it.where), words, loose != 0);
+                if (r >= 0) hits.emplace_back((r + it.deep) * 100 + static_cast<int>(std::min<std::size_t>(label.size(), 99)), &it);  // ties: the shorter name
+            }
+        }
+        std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        // at most five from one page first, so a page with hundreds of like names does not hide the others; then the rest
+        constexpr std::size_t kMost = 40;
+        std::vector<const Item*> later;
+        std::vector<std::pair<const std::string*, int>> from5;
+        for (const auto& h : hits) {
+            if (items_.size() >= kMost) break;
+            auto at = std::find_if(from5.begin(), from5.end(), [&](const auto& w) { return *w.first == h.second->where; });
+            if (at == from5.end()) at = from5.insert(from5.end(), {&h.second->where, 0});
+            if (!h.second->where.empty() && ++at->second > 5) later.push_back(h.second);
+            else items_.push_back(*h.second);
+        }
+        for (std::size_t i = 0; i < later.size() && items_.size() < kMost; ++i) items_.push_back(*later[i]);
+        if (hits.empty()) {
+            Button("Nothing found", nullptr);
+            Hint("Try another word, or fewer letters.").Dim();
+        }
+    }
     static bool Matches(const Item& it, const std::string& filter) {
-        const std::string hay = Lower(it.label + " " + it.detail);
+        const std::string hay = Fold(it.label + " " + it.detail) + " " + it.words;
         std::size_t i = 0;
-        const std::string f = Lower(filter);
+        const std::string f = Fold(filter);
         while (i < f.size()) {
             while (i < f.size() && f[i] == ' ') ++i;
             std::size_t j = f.find(' ', i);
@@ -748,8 +994,10 @@ private:
     }
     std::string title_;
     std::vector<Item> items_;
-    bool searchable_ = false, filtered_ = false, flat_ = false;
+    bool searchable_ = false, filtered_ = false, flat_ = false, ranked_ = false;
     std::string filter_;
+    std::function<std::vector<Item>()> indexFn_;  // Index()
+    std::vector<Item> index_;
     std::vector<Item> all_;  // every row of a searchable page, once a filter was set
 };
 
@@ -776,8 +1024,22 @@ inline std::string ValueText(const Item& i, bool selected = false) {
     case Item::Button: return i.detail;
     default: return "";
     }
+    if (i.kind == Item::Choice && i.options.size() > 6) return selected ? v + "   [Enter]" : v;  // a long list: Enter shows all of it
     return selected ? "<  " + v + "  >" : v;
 }
+
+// The key names the menu shows in its hints and in the glass style's key bar: English, translated when drawn (Tr).
+// The defaults name Enter, Backspace and the arrows; a plugin whose menu runs on other keys sets its own.
+struct KeyNames {
+    std::string toggle = "Enter  switch on / off";
+    std::string change = "Left / Right  change";
+    std::string open = "Enter  open      Backspace  back";
+    std::string run = "Enter  run";
+    std::string rail = "Up / Down  choose      Enter  open";
+    std::string barSelect = "A / Enter  Select";
+    std::string barBack = "B / Backspace  Back";
+    std::string barChange = "\xE2\x97\x80 \xE2\x96\xB6  Change";
+};
 
 class Menu {
 public:
@@ -795,6 +1057,15 @@ public:
     void SetOpen(bool open) { open_ = open; }
     const Page& Current() const { return *stack_.back().page; }
     int Cursor() const { return stack_.back().cursor; }
+    // The picture of the row under the cursor (a car, an outfit...), or "" (2026-12-16: drawn beside the menu).
+    std::string SelectedImage() const {
+        if (!open_ || stack_.empty()) return {};
+        const auto& items = Current().Items();
+        const int c = Cursor();
+        if (c < 0 || c >= static_cast<int>(items.size())) return {};
+        const Item& it = items[static_cast<std::size_t>(c)];
+        return it.imageFn ? it.imageFn() : it.image;
+    }
     // First row shown. The window moves only as far as needed to keep the cursor in view (and the
     // section heading right above it, when there is one).
     int ScrollTop(const Style& st) const {
@@ -846,12 +1117,28 @@ public:
         return s;
     }
 
+    // Opens `p` on top of the current page with an empty search (typing anywhere opens the search of every option).
+    void OpenPage(const Page& p) {
+        if (!open_ || stack_.back().page == &p) return;
+        const_cast<Page&>(p).SetFilter(std::string());
+        stack_.push_back({&p, p.Items().empty() ? 0 : Settle(p, 0, +1)});
+    }
     // A typed character (letter, digit, space) for a searchable page; ignored elsewhere.
     void Type(char c) {
         if (!open_) return;
         Frame& f = stack_.back();
         auto* p = const_cast<Page*>(f.page);  // pages are owned (non-const) by this menu
-        if (!p->IsSearchable() || p->Filter().size() >= 30) return;
+        if (!p->IsSearchable()) return;
+        if (c == '\b') {  // Backspace while typing: erases the last letter (nothing when there is none)
+            if (p->Filter().empty()) return;
+            std::string s = p->Filter();
+            s.pop_back();
+            p->SetFilter(std::move(s));
+            f.cursor = Settle(*p, 0, +1);
+            f.top = 0;
+            return;
+        }
+        if (p->Filter().size() >= 30) return;
         if (c == ' ' && (p->Filter().empty() || p->Filter().back() == ' ')) return;
         p->SetFilter(p->Filter() + c);
         f.cursor = Settle(*p, 0, +1);
@@ -859,15 +1146,24 @@ public:
     }
     // True while a searchable page is open: typed keys belong to the menu, not the game.
     bool Searching() const { return open_ && Current().IsSearchable(); }
+    // What a page's sub-header shows while letters are typed into its search: "Search: ban_" (empty when nothing is).
+    static std::string SearchLine(const Page& p) {
+        if (!p.IsSearchable() || p.Filter().empty()) return {};
+        return Tr("Search") + ": " + p.Filter() + "_";
+    }
 
     // Dock (the icon rail): the root list is not shown. Opening shows the rail's page; Back from it (or Rail) puts the
     // cursor on the rail, where Up / Down pick a page (its contents shown) and Enter / Right open it.
     void SetDock(bool on) { dock_ = on; }
     // Tabs: TabPrev / TabNext jump between the sections of the page (the dock's tabs).
     void SetTabs(bool on) { tabs_ = on; }
+    // The keys named in the hints and the key bar (KeyNames).
+    void SetKeyNames(KeyNames k) { keys_ = std::move(k); }
+    const KeyNames& Keys() const { return keys_; }
     bool Dock() const { return dock_; }
     bool OnRail() const { return dock_ && open_ && stack_.size() == 1; }
     void Handle(Action a) {
+        hovering_ = false;  // the keys lead now: the mouse lights nothing up until it moves
         if (a == Action::Open) {
             open_ = !open_;
             if (open_ && dock_ && stack_.size() == 1) EnterRoot();
@@ -888,11 +1184,11 @@ public:
             return;
         }
         Frame& f = stack_.back();
-        if (a == Action::Back && f.page->IsSearchable() && !f.page->Filter().empty()) {  // Backspace erases first
+        // Back (Numpad 0, B) on a page with a typed search empties the whole search first; the next Back leaves the
+        // page. Backspace erases letter by letter (Type '\b').
+        if (a == Action::Back && f.page->IsSearchable() && !f.page->Filter().empty()) {
             auto* p = const_cast<Page*>(f.page);
-            std::string s = p->Filter();
-            s.pop_back();
-            p->SetFilter(std::move(s));
+            p->SetFilter(std::string());
             f.cursor = Settle(*p, 0, +1);
             f.top = 0;
             return;
@@ -1189,21 +1485,75 @@ public:
         return out;
     }
 
-    // Settings > Experimental UI: the sidebar window (2026-12-09). The list menu's glass look (same colours, same
-    // see-through gradient, the pink-orange pill), 30% smaller than the first try and held at the top left. Pages whose
-    // rows carry pictures (cars, weapons) are a gallery of tiles. Every row, tile and page is a mouse target (Pointer).
-    struct Hit { float x, y, w, h; int kind, index; };  // kind 0: a main page in the sidebar, 1: a row or tile
+    // Settings > Window with the mouse: the main pages in a sidebar, the open page's options in cards or, where the rows
+    // carry pictures (cars, weapons, clothes), in a gallery of tiles. 2026-12-22 (Malu): it wears the list menu's themes
+    // (banner scene, panel, icons, pill, mark), and every control has its own place to click: < and > beside a value, a
+    // track to drag, the search box, back and close. SidebarFrom gives a theme's Style the window's measures.
+    // Hit kinds: 0 a main page, 1 a row or tile, 2 a page number, 3 / 4 one step down / up, 5 a value's track, 6 the
+    // search box, 7 back, 8 close.
+    struct Hit { float x, y, w, h; int kind, index; };
+
+public:
+    // The mouse is over something of the window that a click works on (the pointer shows it).
+    bool Clickable(float x, float y) const {
+        for (const Hit& h : hits_)
+            if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return true;
+        return false;
+    }
+
+private:
     mutable std::vector<Hit> hits_;
-    mutable bool hitsOnRoot_ = false;
-    float lastPx_ = -1, lastPy_ = -1;
-    bool lastLeft_ = false, lastRight_ = false;
+    mutable std::vector<int> pageFirst_;  // the first row of each page of cards or tiles
+    mutable int pageNow_ = 0;
+    mutable float selX_ = 0, selY_ = 0;  // where the selected row is, for what bursts out of it
+    float lastPx_ = -1, lastPy_ = -1, dragX_ = 0, dragW_ = 1, dragValue_ = 0;
+    bool lastLeft_ = false, lastRight_ = false, hovering_ = false;
+    int hoverKind_ = -1, hoverIndex_ = -1, dragIndex_ = -1, holdKind_ = -1, holdIndex_ = -1;
+    const Page* dragPage_ = nullptr;
+    std::uint32_t holdSince_ = 0, holdLast_ = 0;
+
+    static bool Slides(const Item& it) {
+        return (it.kind == Item::Int && it.ival && it.imax > it.imin) || (it.kind == Item::Float && it.fval && it.fmax > it.fmin);
+    }
+    static float SlideAt(const Item& it) {  // where the value is on its track, 0..1
+        const float v = it.kind == Item::Int ? static_cast<float>(*it.ival - it.imin) / static_cast<float>(it.imax - it.imin)
+                                             : (*it.fval - it.fmin) / (it.fmax - it.fmin);
+        return std::clamp(v, 0.0f, 1.0f);
+    }
+    // The value at `f` (0..1) of the track, on one of its steps.
+    static float SlideValue(const Item& it, float f) {
+        const float lo = it.kind == Item::Int ? static_cast<float>(it.imin) : it.fmin, hi = it.kind == Item::Int ? static_cast<float>(it.imax) : it.fmax;
+        const float step = it.kind == Item::Int ? static_cast<float>(std::max(1, it.istep)) : it.fstep > 0 ? it.fstep : (hi - lo) / 100.0f;
+        return std::clamp(lo + std::round((std::clamp(f, 0.0f, 1.0f) * (hi - lo)) / step) * step, lo, hi);
+    }
+    // The page beside the sidebar: the open one, or on the main menu the one under the sidebar's cursor.
+    const Page& Shown() const {
+        if (stack_.size() == 1) {
+            const auto& roots = stack_.front().page->Items();
+            const int rc = stack_.front().cursor;
+            if (rc >= 0 && rc < static_cast<int>(roots.size()) && roots[static_cast<std::size_t>(rc)].page) return *roots[static_cast<std::size_t>(rc)].page;
+        }
+        return *stack_.back().page;
+    }
+    static bool Gallery(const Page& p) {
+        int pictured = 0, rows = 0;
+        for (const Item& it : p.Items())
+            if (it.Selectable()) { ++rows; pictured += it.image.empty() ? 0 : 1; }
+        return rows > 0 && pictured * 2 >= rows;
+    }
 
     DrawList LayoutSidebar(const Style& st) const {
         DrawList out;
         hits_.clear();
+        pageFirst_.clear();
+        pageNow_ = 0;
         if (!open_ || stack_.empty()) return out;
-        const float k = 0.7f * (st.itemHeight > 0 ? st.itemHeight / 0.036f : 1.0f);  // 30% smaller; Menu size scales it
-        const float ax = 1.0f / st.aspect;
+        const float z = st.itemHeight > 0 ? st.itemHeight / 0.031f : 1.0f, ax = 1.0f / st.aspect, r = st.rounding, pad = st.padX;
+        const bool light = st.text.r < 128;  // dark text: a light panel
+        auto alpha = [](Color c, int a) { c.a = static_cast<std::uint8_t>(std::clamp(a, 0, 255)); return c; };
+        const Color card = light ? Color{255, 255, 255, 120} : Color{255, 255, 255, 13}, line = alpha(st.text, light ? 30 : 20),
+                    faint = alpha(st.text, light ? 22 : 26), head = st.headText.a ? st.headText : st.sunset3,
+                    key = st.countText.a ? st.countText : st.ocean;
         auto box = [&](float x, float y, float w, float h, Color a, Color b = {}, std::uint32_t mode = rect::Solid, float rounding = 0) {
             DrawCmd d;
             d.kind = DrawCmd::Rect;
@@ -1223,327 +1573,610 @@ public:
             d.x = x; d.y = y; d.scale = scale; d.font = face; d.color = c; d.align = al;
             out.push_back(std::move(d));
         };
-        auto image = [&](const std::string& path, float x, float y, float w, float h) {
+        auto picture = [&](const std::string& rel, float x, float y, float w, float h, Color c, int fit = 0, float rounding = 0) {
             DrawCmd d;
             d.kind = DrawCmd::Image;
-            d.text = path;
-            d.x = x; d.y = y; d.w = w; d.h = h; d.color = {255, 255, 255, 255}; d.fit = 1;
+            d.text = rel;
+            d.x = x; d.y = y; d.w = w; d.h = h; d.color = c; d.fit = fit; d.radius = rounding;
             out.push_back(std::move(d));
         };
         auto mid = [&](float y, float h, float scale) { return y + (h - scale * st.textHeight) * 0.5f; };
-        auto pill = [&](float x, float y, float w, float h) {  // the list menu's selected row: a glow, then the pink-orange pill
-            box(x - 0.002f * ax, y - 0.002f, w + 0.004f * ax, h + 0.004f, st.glow, {}, rect::Solid, h * 0.5f + 0.002f);
-            box(x, y, w, h, st.pillLeft, st.pillRight, rect::Horizontal, h * 0.5f);
-            box(x, y, w, h * 0.5f, Color{255, 255, 255, 50}, Color{255, 255, 255, 0}, rect::Vertical | rect::Top, h * 0.5f);
+        auto hovered = [&](int kind, int index) { return hovering_ && hoverKind_ == kind && hoverIndex_ == index; };
+        // the theme's selected pill: its glow, its own picture (Yoru's brush stroke) or gradient, the light crossing it
+        auto pill = [&](float x, float y, float w, float h, bool shine, float round = -1.0f) {
+            const float pr = round >= 0 ? round : h * 0.5f;
+            box(x - 0.002f * ax * 2, y - 0.002f, w + 0.004f * ax * 2, h + 0.004f, st.glow, {}, rect::Solid, pr + 0.002f);
+            if (!st.pillImage.empty() && round < 0) {
+                picture(st.pillImage, x - w * 0.012f, y - h * 0.08f, w * 1.024f, h * 1.16f, st.pillLeft);
+            } else {
+                box(x, y, w, h, st.pillLeft, st.pillRight, rect::Horizontal, pr);
+                box(x, y, w, h * 0.5f, Color{255, 255, 255, 50}, Color{255, 255, 255, 0}, rect::Vertical | rect::Top, pr);
+            }
+            if (shine && st.shine >= 0.0f && st.shine <= 1.0f) {
+                const float lw = w * 0.16f, in = pr * ax, lx = x + in + (w - 2 * in - 2 * lw) * st.shine;
+                const auto a = static_cast<std::uint8_t>(95.0f * std::min(1.0f, std::min(st.shine, 1.0f - st.shine) * 5.0f));
+                box(lx, y, lw, h, Color{255, 255, 255, 0}, Color{255, 255, 255, a}, rect::Horizontal);
+                box(lx + lw, y, lw, h, Color{255, 255, 255, a}, Color{255, 255, 255, 0}, rect::Horizontal);
+            }
         };
-        const Color card{255, 255, 255, 12}, line{255, 255, 255, 18};
-        const float itemScale = st.itemScale * k;  // item text, 30% smaller
-        // the window: top right whatever its size
-        const float ww = 0.49f * k / 0.7f, wx = 1.0f - 0.012f - ww, wy = 0.020f, wh = 0.56f * k / 0.7f, sw = 0.088f * k / 0.7f, pad = 0.009f * k / 0.7f;
-        const float r = st.rounding;
-        box(wx + 0.003f, wy + 0.006f, ww, wh, st.shadow, {}, rect::Solid, r);
+        auto mark = [&](float x, float cy, float h) {  // the theme's mark on the selected row's edge
+            selX_ = x, selY_ = cy;
+            if (st.markImage.empty()) return;
+            const float mh = h * st.markSize, mw = mh * ax;
+            picture(st.markImage, x - mw * 0.62f, cy - mh * 0.5f, mw, mh, st.markColor);
+        };
+
+        // ---- the window
+        const float wx = st.x, wy = st.y, ww = st.width, wh = st.sideHeight, bh = st.headerHeight, sw = 0.122f * z, fh = st.footerHeight;
+        const float bodyTop = wy + bh + st.accentHeight, bottom = wy + wh, fy = bottom - fh;
+        for (int i = 3; i >= 1; --i) {
+            const float e = 0.0045f * static_cast<float>(i);
+            box(wx - e * ax, wy - e + 0.006f, ww + 2 * e * ax, wh + 2 * e, alpha(st.shadow, st.shadow.a / (i + 1)), {}, rect::Solid, r + e);
+        }
         box(wx, wy, ww, wh, st.glassTop, st.glassBottom, rect::Vertical, r);
-        box(wx, wy, sw, wh, Color{0, 0, 0, 40}, Color{0, 0, 0, 70}, rect::Vertical | rect::TopLeft | rect::BottomLeft, r);
-        box(wx + sw, wy + pad, 0.0008f, wh - 2 * pad, line);
-        box(wx, wy, ww, 0.0035f, st.sunset1, st.sunset3, rect::Horizontal | rect::Top, r);  // the banner's stripe
-        text(st.bannerName, wx + sw * 0.5f, wy + 0.016f * k / 0.7f, 0.42f * k, font::Display, Color{255, 255, 255, 255}, Align::Center);
-        // the sidebar: the main pages under group headings, the open one on the pill
+        if (!st.panelImage.empty()) picture(st.panelImage, wx, wy, ww, wh, Color{255, 255, 255, 255}, 0, r);
+        for (const DrawCmd& d : st.panelArt)
+            if (d.y >= bodyTop && d.y + d.h <= bottom && d.x >= wx && d.x + d.w <= wx + ww) out.push_back(d);
+        box(wx, bodyTop, sw, bottom - bodyTop, light ? Color{255, 255, 255, 80} : Color{0, 0, 0, 56}, light ? Color{255, 255, 255, 40} : Color{0, 0, 0, 84},
+            rect::Vertical | rect::BottomLeft, r);
+        box(wx + sw, bodyTop, 0.0008f, bottom - bodyTop, line);
+
+        // ---- the banner: the theme's scene behind the name, and the close button
+        box(wx, wy, ww * 0.5f + 0.0008f, bh, st.sunset1, st.sunset2, rect::Horizontal | rect::TopLeft, r);
+        box(wx + ww * 0.5f, wy, ww * 0.5f, bh, st.sunset2, st.sunset3, rect::Horizontal | rect::TopRight, r);
+        box(wx, wy, ww, bh * 0.55f, Color{255, 255, 255, 70}, Color{255, 255, 255, 0}, rect::Vertical | rect::Top, r);
+        box(wx, wy + bh * 0.55f, ww, bh * 0.45f, Color{0, 0, 0, 0}, Color{0, 0, 0, 55}, rect::Vertical);
+        const int nt = std::max(1, st.bannerTiles);
+        for (int i = 0; i < nt && !st.bannerImage.empty(); ++i)
+            picture(st.bannerImage + "_" + std::to_string(i), wx + ww * static_cast<float>(i) / static_cast<float>(nt), wy, ww / static_cast<float>(nt) + (i + 1 < nt ? 0.0004f : 0.0f), bh,  // no seam
+                    Color{255, 255, 255, 255});
+        for (const DrawCmd& d : st.bannerArt)
+            if (d.y >= wy && d.y + d.h <= wy + bh && d.x >= wx && d.x + d.w <= wx + ww) out.push_back(d);
+        {
+            const float nameH = st.titleScale * st.textHeight, tagH = st.bannerTag.empty() ? 0.0f : st.tagLineScale * st.textHeight;
+            const float ny = wy + (bh - nameH - tagH * 1.1f) * 0.5f, cx = wx + ww * 0.5f;
+            text(st.bannerName, cx + 0.0012f, ny + 0.0016f, st.titleScale, st.titleFont, st.titleShadow, Align::Center);
+            text(st.bannerName, cx, ny, st.titleScale, st.titleFont, st.title, Align::Center);
+            if (tagH > 0) text(st.bannerTag, cx, ny + nameH + tagH * 0.1f, st.tagLineScale, st.boldFont, Color{255, 255, 255, 215}, Align::Center);
+            const float ch = 0.028f * z, cw = ch * ax, x = wx + ww - pad - cw, y = wy + (bh - ch) * 0.5f, cs = 0.30f * z;
+            box(x, y, cw, ch, hovered(8, 0) ? Color{214, 40, 62, 235} : Color{0, 0, 0, 90}, {}, rect::Solid, ch * 0.5f);
+            box(x, y, cw, ch, Color{255, 255, 255, 130}, Color{255, 255, 255, 50}, rect::Outline, ch * 0.5f);
+            text("\xC3\x97", x + cw * 0.5f, mid(y, ch, cs) - ch * 0.03f, cs, st.boldFont, Color{255, 255, 255, 255}, Align::Center);
+            hits_.push_back({x - 0.003f, y - 0.005f, cw + 0.006f, ch + 0.010f, 8, 0});
+        }
+        box(wx, wy + bh, ww, st.accentHeight, st.ocean, st.ocean2, rect::Horizontal);
+
+        // ---- the sidebar: every main page, a thin line between the kinds of pages
         const bool onRoot = stack_.size() == 1;
-        hitsOnRoot_ = onRoot;
         const Page& root = *stack_.front().page;
         const int rootCur = stack_.front().cursor;
-        auto group = [](const std::string& label) -> const char* {
-            if (label == "Player") return "PLAYER";
-            if (label == "Vehicles") return "VEHICLES";
-            if (label == "Spawn") return "WORLD";
-            if (label == "Settings" || label == "Beta test") return "OTHERS";
-            return nullptr;
-        };
-        float sy = wy + 0.058f * k / 0.7f;
-        const float srh = 0.030f * k / 0.7f, headH = 0.020f * k / 0.7f;
         const auto& roots = root.Items();
-        for (int i = 0; i < static_cast<int>(roots.size()); ++i) {
-            const Item& it = roots[static_cast<std::size_t>(i)];
-            if (it.kind != Item::Submenu) continue;
-            if (const char* g = group(it.label)) {
-                sy += 0.004f * k;
-                text(Tr(g), wx + pad, mid(sy, headH, 0.19f * k), 0.19f * k, font::Bold, st.sunset3, Align::Left);
-                sy += headH;
+        auto splits = [](const std::string& label) {
+            for (const char* s : {"Player", "Vehicles", "World", "Settings"})
+                if (label == Tr(s)) return true;
+            return false;
+        };
+        {
+            int count = 0, gaps = 0;
+            for (const Item& it : roots)
+                if (it.Selectable()) { ++count; gaps += splits(it.label) ? 1 : 0; }
+            const float gap = 0.007f * z, y0 = bodyTop + 0.007f * z, room = fy - y0 - 0.004f * z;
+            const float rh = std::min(0.036f * z, (room - gap * static_cast<float>(gaps)) / static_cast<float>(std::max(1, count)));
+            float y = y0;
+            for (int i = 0; i < static_cast<int>(roots.size()); ++i) {
+                const Item& it = roots[static_cast<std::size_t>(i)];
+                if (!it.Selectable()) continue;
+                if (splits(it.label)) {
+                    box(wx + pad, y + gap * 0.5f, sw - 2 * pad, 0.0009f, line);
+                    y += gap;
+                }
+                const bool lit = i == rootCur;
+                const float px = wx + pad * 0.5f, pw = sw - pad, ph = rh * 0.86f, py = y + (rh - ph) * 0.5f, s = st.itemScale;
+                if (lit && onRoot) {
+                    pill(px, py, pw, ph, true);
+                } else if (lit) {  // inside a page: which one it is, quieter than the selected row
+                    box(px, py, pw, ph, alpha(key, 40), {}, rect::Solid, ph * 0.5f);
+                    box(px, py, pw, ph, alpha(key, 150), alpha(key, 60), rect::Outline, ph * 0.5f);
+                } else if (hovered(0, i)) {
+                    box(px, py, pw, ph, faint, {}, rect::Solid, ph * 0.5f);
+                }
+                if (lit && onRoot) mark(px, y + rh * 0.5f, rh);
+                const Color c = lit && onRoot ? st.textSelected : st.text;
+                float lx = px + pad;
+                lx += PushIcon(out, it, lx, y + rh * 0.5f, rh, st, c);
+                text(FitText(it.label, px + pw - pad * 0.6f - lx, s, lit ? st.boldFont : st.font, st), lx, mid(y, rh, s), s, lit ? st.boldFont : st.font, c, Align::Left);
+                hits_.push_back({px, y, pw, rh, 0, i});
+                y += rh;
             }
-            if (sy + srh > wy + wh - pad) break;
-            const bool lit = i == rootCur;
-            const float px = wx + pad * 0.6f, pw = sw - pad * 1.2f, ph = srh * 0.82f, py = sy + (srh - ph) * 0.5f;
-            if (lit) pill(px, py, pw, ph);
-            text(FitText(Tr(it.label), pw - pad * 1.5f, itemScale, st.font, st), px + pad, mid(sy, srh, itemScale), itemScale,
-                 lit ? st.boldFont : st.font, lit ? st.textSelected : st.text, Align::Left);
-            hits_.push_back({px, sy, pw, srh, 0, i});
-            sy += srh;
         }
-        // the content: on the main menu, the page under the sidebar's cursor; else the open page
-        const Page* pp = stack_.back().page;
-        if (onRoot && rootCur >= 0 && rootCur < static_cast<int>(roots.size()) && roots[static_cast<std::size_t>(rootCur)].page)
-            pp = roots[static_cast<std::size_t>(rootCur)].page;
-        const Page& p = *pp;
-        const int cur = onRoot ? -1 : stack_.back().cursor;
-        const float cx0 = wx + sw + pad * 1.4f, cx1 = wx + ww - pad * 1.4f;
-        // the search box and the page's name
-        const float sbH = 0.026f * k / 0.7f, sbY = wy + pad * 1.2f, sbW = (cx1 - cx0) * 0.45f;
-        box(cx0, sbY, sbW, sbH, Color{255, 255, 255, 18}, {}, rect::Solid, sbH * 0.5f);
-        const bool searching = !p.Filter().empty();
-        const float ss = 0.22f * k / 0.7f;
-        text(searching ? p.Filter() : Tr(p.IsSearchable() ? "Type to search" : "Search option"), cx0 + pad, mid(sbY, sbH, ss), ss, st.font,
-             searching ? st.text : st.textDim, Align::Left);
-        float ty = sbY + sbH + 0.010f * k / 0.7f;
-        const std::string title = onRoot && rootCur >= 0 && rootCur < static_cast<int>(roots.size()) ? roots[static_cast<std::size_t>(rootCur)].label
-                                                                                                       : p.Title();
-        const float ts = 0.30f * k / 0.7f;
-        text(Tr(title), cx0, mid(ty, 0.024f * k / 0.7f, ts), ts, st.boldFont, Color{255, 255, 255, 255}, Align::Left);
-        ty += 0.030f * k / 0.7f;
-        const float areaTop = ty, areaBottom = wy + wh - 0.034f * k / 0.7f;
+
+        // ---- over the content: back, the page's name, and the search box
+        const Page& p = Shown();
         const auto& items = p.Items();
-        const int n = static_cast<int>(items.size());
-        // a gallery when most rows carry a picture (cars, weapons)
-        int pictured = 0, rows = 0;
-        for (const Item& it : items)
-            if (it.Selectable()) { ++rows; pictured += it.image.empty() ? 0 : 1; }
-        if (rows > 0 && pictured * 2 >= rows) {
-            const int cols = 4;
-            const float gap = 0.008f * k / 0.7f, tw = (cx1 - cx0 - gap * (cols - 1)) / cols;
-            const float picH = (tw - 2 * 0.004f) * st.aspect * (9.0f / 16.0f), nameH = 0.022f * k / 0.7f, th = picH + nameH + 0.010f;
-            // rows of tiles under each section's heading (weapons: Pistols, Rifles, ...)
+        const int n = static_cast<int>(items.size()), cur = onRoot ? -1 : stack_.back().cursor;
+        const float cx0 = wx + sw + pad * 1.2f, cx1 = wx + ww - pad * 1.2f, hy = bodyTop + 0.009f * z, hh = 0.030f * z;
+        const float sbW = (cx1 - cx0) * 0.40f, sbX = cx1 - sbW;
+        {
+            float tx = cx0;
+            if (!onRoot) {
+                const float bw = hh * ax * 1.25f;
+                if (hovered(7, 0)) pill(tx, hy, bw, hh, false, hh * 0.5f);
+                else box(tx, hy, bw, hh, faint, {}, rect::Solid, hh * 0.5f);
+                const float s = st.itemScale * 1.25f;
+                text("\xE2\x80\xB9", tx + bw * 0.5f, mid(hy, hh, s) - hh * 0.05f, s, st.boldFont, hovered(7, 0) ? st.textSelected : st.text, Align::Center);
+                hits_.push_back({tx - 0.002f, hy - 0.004f, bw + 0.004f, hh + 0.008f, 7, 0});
+                tx += bw + pad * 0.8f;
+            }
+            int total = 0;
+            for (const Item& it : items) total += it.Selectable() ? 1 : 0;
+            const std::string count = std::to_string(onRoot ? total : Position().first) + (onRoot ? "" : " / " + std::to_string(total));
+            const float s = st.itemScale * 1.18f, cs = st.subScale, cw = TextWidth(count, cs, st.boldFont, st);
+            std::string where = p.Title();
+            if (stack_.size() > 2) where = stack_[stack_.size() - 2].page->Title() + "  \xE2\x80\xBA  " + where;
+            const float room = sbX - pad * 1.5f - cw - tx;
+            if (TextWidth(where, s, st.boldFont, st) > room) where = p.Title();
+            where = FitText(where, room, s, st.boldFont, st);
+            text(where, tx, mid(hy, hh, s), s, st.boldFont, st.text, Align::Left);
+            text(count, tx + TextWidth(where, s, st.boldFont, st) + pad * 0.7f, mid(hy, hh, cs) + hh * 0.04f, cs, st.boldFont, key, Align::Left);
+
+            const bool on = p.IsSearchable() && !onRoot;
+            box(sbX, hy, sbW, hh, light ? Color{255, 255, 255, 150} : alpha(st.text, hovered(6, 0) ? 30 : 16), {}, rect::Solid, hh * 0.5f);
+            box(sbX, hy, sbW, hh, alpha(key, on || hovered(6, 0) ? 230 : 120), alpha(key, on || hovered(6, 0) ? 140 : 60), rect::Outline, hh * 0.5f);
+            float ix = sbX + hh * 0.42f * ax;
+            if (!st.searchIcon.empty()) {
+                const float ih = hh * 0.58f;
+                picture(st.searchIcon, ix, hy + (hh - ih) * 0.5f, ih * ax, ih, key);
+                ix += ih * ax + pad * 0.4f;
+            }
+            const float ss = st.subScale, sroom = sbX + sbW - ix - pad * 0.6f;
+            const bool typed = !p.Filter().empty() && !onRoot;
+            text(FitText(typed ? p.Filter() : Tr("Type what you are looking for"), sroom, ss, st.boldFont, st), ix, mid(hy, hh, ss), ss, st.boldFont,
+                 typed ? st.text : alpha(st.text, 130), Align::Left);
+            const float car = typed ? ix + TextWidth(p.Filter(), ss, st.boldFont, st) + 0.001f : ix - 0.0012f;
+            if (on && st.caret && car < sbX + sbW - 0.004f) box(car, hy + hh * 0.22f, 0.0009f, hh * 0.56f, key);
+            hits_.push_back({sbX, hy, sbW, hh, 6, 0});
+        }
+
+        // ---- the options, on pages: what does not fit goes on page 2, 3...
+        const float areaTop = hy + hh + 0.010f * z, fullBottom = fy - 0.006f * z, tabH = 0.030f * z, itemScale = st.itemScale;
+        float areaBottom = fullBottom;
+        int pageCount = 1, pageNow = 0;
+        if (n == 0)
+            text(Tr("Nothing here yet"), cx0, mid(areaTop, 0.03f, itemScale), itemScale, st.font, st.textDim, Align::Left);
+        if (Gallery(p)) {
+            bool people = false;
+            for (const Item& it : items)
+                if (it.image.rfind("outfits/", 0) == 0) { people = true; break; }
+            const int cols = 5;
+            const float gap = 0.0065f * z, tw = (cx1 - cx0 - gap * static_cast<float>(cols - 1)) / static_cast<float>(cols), in = 0.0028f * z;
+            const float picH = (tw - 2 * in) * st.aspect * (people ? 1.05f : 0.56f), nameH = 0.023f * z, th = picH + nameH + in * st.aspect, vgap = gap * st.aspect * 0.75f;
             struct Row { std::string head; std::vector<int> tiles; };
             std::vector<Row> lines;
-            std::vector<int> tiles;
             {
-                std::string head;
+                std::string title;
                 bool open = false;
                 for (int i = 0; i < n; ++i) {
                     const Item& it = items[static_cast<std::size_t>(i)];
-                    if (it.kind == Item::Section) { head = it.label; open = false; continue; }
-                    if (!it.Selectable()) continue;
-                    tiles.push_back(i);
-                    if (!head.empty() && !open) { lines.push_back({head, {}}); head.clear(); }
+                    if (it.kind == Item::Section) { title = it.label; open = false; continue; }
+                    if (!title.empty() && !open) { lines.push_back({title, {}}); title.clear(); }
                     if (!open || lines.back().tiles.size() >= static_cast<std::size_t>(cols)) lines.push_back({"", {}});
                     open = true;
                     lines.back().tiles.push_back(i);
                 }
             }
-            const float headH = 0.026f * k / 0.7f;
-            auto lineH = [&](const Row& l) { return l.tiles.empty() ? headH : th + gap; };
+            const float headH = 0.026f * z;
+            auto lineH = [&](const Row& l) { return l.tiles.empty() ? headH : th + vgap; };
+            const int nl = static_cast<int>(lines.size());
             int curLine = 0;
-            for (int l = 0; l < static_cast<int>(lines.size()); ++l)
+            for (int l = 0; l < nl; ++l)
                 for (int t : lines[static_cast<std::size_t>(l)].tiles)
                     if (t == cur) curLine = l;
-            if (curLine > 0 && lines[static_cast<std::size_t>(curLine - 1)].tiles.empty()) --curLine;  // keep its heading in view
-            int first = 0;
-            {
+            auto split = [&](float area) {  // the first line of each page; a heading never ends a page
+                std::vector<int> starts{0};
                 float h = 0;
-                for (int l = curLine; l >= 0; --l) {
-                    h += lineH(lines[static_cast<std::size_t>(l)]);
-                    if (h > areaBottom - areaTop + gap) break;
-                    first = l;
+                for (int l = 0; l < nl; ++l) {
+                    const float lh = lineH(lines[static_cast<std::size_t>(l)]);
+                    if (h > 0 && h + lh > area + vgap + 0.001f) {
+                        int first = l;
+                        if (first - 1 > starts.back() && lines[static_cast<std::size_t>(first - 1)].tiles.empty()) --first;
+                        starts.push_back(first);
+                        h = 0;
+                        for (int j = first; j < l; ++j) h += lineH(lines[static_cast<std::size_t>(j)]);
+                    }
+                    h += lh;
                 }
+                return starts;
+            };
+            std::vector<int> starts = split(areaBottom - areaTop);
+            if (starts.size() > 1) { areaBottom = fullBottom - tabH; starts = split(areaBottom - areaTop); }
+            pageCount = static_cast<int>(starts.size());
+            for (int i = 0; i < pageCount; ++i) {
+                if (starts[static_cast<std::size_t>(i)] <= curLine) pageNow = i;
+                int first = -1;
+                for (int l = starts[static_cast<std::size_t>(i)]; l < nl && first < 0; ++l)
+                    if (!lines[static_cast<std::size_t>(l)].tiles.empty()) first = lines[static_cast<std::size_t>(l)].tiles.front();
+                pageFirst_.push_back(first);
             }
-            float yy = areaTop;
-            const float hs3 = st.subScale * k / 0.7f * 0.9f;
-            for (int l = first; l < static_cast<int>(lines.size()); ++l) {
+            const int from = starts[static_cast<std::size_t>(pageNow)], to = pageNow + 1 < pageCount ? starts[static_cast<std::size_t>(pageNow + 1)] : nl;
+            float y = areaTop;
+            for (int l = from; l < to; ++l) {
                 const Row& row = lines[static_cast<std::size_t>(l)];
-                if (yy + lineH(row) > areaBottom + gap + 0.001f) break;
                 if (row.tiles.empty()) {
-                    text(Tr(row.head), cx0, mid(yy, headH, hs3), hs3, st.boldFont, st.sunset3, Align::Left);
-                    yy += headH;
+                    text(FitText(row.head, cx1 - cx0, st.subScale, st.boldFont, st), cx0, mid(y, headH, st.subScale), st.subScale, st.boldFont, head, Align::Left);
+                    y += headH;
                     continue;
                 }
                 for (std::size_t c = 0; c < row.tiles.size(); ++c) {
                     const int idx = row.tiles[c];
                     const Item& it = items[static_cast<std::size_t>(idx)];
-                    const float x = cx0 + static_cast<float>(c) * (tw + gap), y = yy;
-                    const bool sel = idx == cur;
-                    if (sel) {
-                        box(x - 0.002f * ax, y - 0.002f, tw + 0.004f * ax, th + 0.004f, st.glow, {}, rect::Solid, 0.010f);
-                        box(x, y, tw, th, st.pillLeft, st.pillRight, rect::Horizontal, 0.008f);
-                    } else {
-                        box(x, y, tw, th, card, {}, rect::Solid, 0.008f);
+                    const float x = cx0 + static_cast<float>(c) * (tw + gap), tr = 0.009f * z;
+                    const bool sel = idx == cur, hov = hovered(1, idx);
+                    if (sel) pill(x, y, tw, th, true, tr);
+                    else {
+                        box(x, y, tw, th, card, {}, rect::Solid, tr);
+                        if (hov) box(x, y, tw, th, key, alpha(key, 120), rect::Outline, tr);
                     }
-                    box(x + 0.004f, y + 0.004f, tw - 0.008f, picH, Color{0, 0, 0, 90}, {}, rect::Solid, 0.006f);
-                    if (!it.image.empty()) image(it.image, x + 0.004f, y + 0.004f, tw - 0.008f, picH);
-                    const float ns = itemScale * 0.92f;
-                    text(FitText(Tr(it.label), tw - 0.012f, ns, st.boldFont, st), x + tw * 0.5f, mid(y + picH + 0.006f, nameH, ns), ns, st.boldFont,
-                         sel ? st.textSelected : st.text, Align::Center);
-                    if (const std::string b = it.Badge(); !b.empty() && it.tagIcon)
-                        text(b, x + tw - 0.008f, y + 0.008f, ns, st.boldFont, st.sunset1, Align::Right);
+                    const float py = y + in * st.aspect * 0.9f, ph = picH - in * st.aspect * 0.4f;
+                    box(x + in, py, tw - 2 * in, ph, light ? Color{255, 255, 255, 130} : Color{0, 0, 0, 80}, {}, rect::Solid, tr * 0.7f);
+                    if (!it.image.empty()) picture(it.image, x + in, py, tw - 2 * in, ph, Color{255, 255, 255, 255}, people ? 2 : 1, tr * 0.7f);
+                    else if (!it.icon.empty()) {
+                        const float ih = ph * 0.42f;
+                        picture(it.icon, x + (tw - ih * ax) * 0.5f, py + (ph - ih) * 0.5f, ih * ax, ih, sel ? st.textSelected : st.textDim, 1);
+                    }
+                    const float ns = itemScale * 0.86f;
+                    text(FitText(it.label, tw - 0.006f, ns, st.boldFont, st), x + tw * 0.5f, mid(y + th - nameH, nameH, ns), ns, st.boldFont, sel ? st.textSelected : st.text,
+                         Align::Center);
+                    if (const std::string b = it.Badge(); !b.empty()) {
+                        const float bs = st.tagScale, bhh = 0.017f * z, bw = TextWidth(Tr(b), bs, st.boldFont, st) + 0.007f * z;
+                        if (it.tagIcon) text(b, x + tw - in * 2, py + 0.003f, ns, st.boldFont, st.accent, Align::Right);
+                        else if (bw < tw - 2 * in) {
+                            box(x + tw - in * 1.5f - bw, py + 0.003f, bw, bhh, alpha(st.sunset2, 225), {}, rect::Solid, bhh * 0.5f);
+                            text(Tr(b), x + tw - in * 1.5f - bw * 0.5f, mid(py + 0.003f, bhh, bs), bs, st.boldFont, Color{255, 255, 255, 255}, Align::Center);
+                        }
+                    }
+                    if (sel) mark(x, y + th * 0.5f, st.itemHeight * 1.1f);
                     hits_.push_back({x, y, tw, th, 1, idx});
                 }
-                yy += th + gap;
+                y += th + vgap;
             }
-            if (tiles.empty())
-                text(Tr("Nothing here yet"), cx0, mid(areaTop, 0.03f, itemScale), itemScale, st.font, st.textDim, Align::Left);
         } else {
-            // cards: one per section, placed in the shorter of two columns
-            struct Card { std::string head; int first, end; int col; float y, h; };
-            std::vector<Card> cards;
+            // cards: one per section, each in the shorter of two columns
+            struct Card { std::string head; int first, end, col, page; float y, h; };
+            struct Sec { std::string head; int first, end; };
+            std::vector<Sec> secs;
             {
                 int start = 0;
-                std::string head;
+                std::string title;
                 for (int i = 0; i <= n; ++i) {
                     const bool sec = i < n && items[static_cast<std::size_t>(i)].kind == Item::Section;
-                    if (i == n || sec) {
-                        if (i > start) cards.push_back({head, start, i, 0, 0, 0});
-                        if (sec) { head = items[static_cast<std::size_t>(i)].label; start = i + 1; }
+                    if (i != n && !sec) continue;
+                    if (i > start) secs.push_back({title, start, i});
+                    if (sec) { title = items[static_cast<std::size_t>(i)].label; start = i + 1; }
+                }
+            }
+            const float colGap = 0.009f * z, colW = (cx1 - cx0 - colGap) * 0.5f, rh = st.itemHeight, cardHead = 0.024f * z, cardGap = 0.009f * z;
+            std::vector<Card> cards;
+            auto place = [&](float area) {  // a long section is cut in parts that fit
+                cards.clear();
+                const int maxRows = std::max(1, static_cast<int>((area - cardHead) / rh));
+                for (const Sec& sc : secs)
+                    for (int s0 = sc.first; s0 < sc.end; s0 += maxRows) cards.push_back({s0 == sc.first ? sc.head : "", s0, std::min(sc.end, s0 + maxRows), 0, 0, 0, 0});
+                // one section without a heading that fits in two halves: side by side, not one long column
+                if (secs.size() == 1 && cards.size() == 1 && cards[0].end - cards[0].first > 7) {
+                    const int half = cards[0].first + (cards[0].end - cards[0].first + 1) / 2;
+                    cards.push_back({"", half, cards[0].end, 0, 0, 0, 0});
+                    cards[0].end = half;
+                }
+                float colY[2] = {0, 0};
+                int page = 0;
+                for (std::size_t i = 0; i < cards.size(); ++i) {
+                    Card& c = cards[i];
+                    const bool more = c.head.empty() && i > 0 && c.first == cards[i - 1].end && !cards[i - 1].head.empty();  // level with the part before
+                    c.h = (c.head.empty() && !more ? 0.0f : cardHead) + rh * static_cast<float>(c.end - c.first);
+                    int col = colY[1] < colY[0] - 0.001f ? 1 : 0;
+                    if (colY[col] > 0 && colY[col] + c.h > area + 0.001f) {
+                        if (colY[1 - col] + c.h <= area + 0.001f) col = 1 - col;
+                        else { ++page; colY[0] = colY[1] = 0; col = 0; }
                     }
+                    c.col = col, c.page = page, c.y = colY[col];
+                    colY[col] += c.h + cardGap;
                 }
-            }
-            const float colGap = 0.009f * k / 0.7f, colW = (cx1 - cx0 - colGap) * 0.5f, rh = st.itemHeight * k,
-                        cardHead = 0.022f * k / 0.7f, cardGap = 0.010f * k / 0.7f;
-            float colY[2] = {0, 0};
-            for (Card& c : cards) {
-                c.col = colY[1] < colY[0] - 0.001f ? 1 : 0;
-                c.h = (c.head.empty() ? 0.0f : cardHead) + rh * static_cast<float>(c.end - c.first);
-                c.y = colY[c.col];
-                colY[c.col] += c.h + cardGap;
-            }
-            float offset = 0;  // scroll so the cursor's row is in view
-            for (const Card& c : cards)
-                if (cur >= c.first && cur < c.end) {
-                    const float ry = c.y + (c.head.empty() ? 0.0f : cardHead) + rh * static_cast<float>(cur - c.first);
-                    if (ry + rh > areaBottom - areaTop) offset = ry + rh - (areaBottom - areaTop);
-                }
-            const float hs = st.subScale * k / 0.7f * 0.85f;
+                return page + 1;
+            };
+            pageCount = place(areaBottom - areaTop);
+            if (pageCount > 1) { areaBottom = fullBottom - tabH; pageCount = place(areaBottom - areaTop); }
+            pageFirst_.assign(static_cast<std::size_t>(pageCount), -1);
             for (const Card& c : cards) {
-                const float x = cx0 + static_cast<float>(c.col) * (colW + colGap);
-                float y = areaTop + c.y - offset;
-                if (!c.head.empty()) {
-                    if (y >= areaTop - 0.001f && y + cardHead <= areaBottom)
-                        text(FitText(Tr(c.head), colW, hs, st.boldFont, st), x, mid(y, cardHead, hs), hs, st.boldFont, st.sunset3, Align::Left);
-                    y += cardHead;
-                }
-                const float bodyH = rh * static_cast<float>(c.end - c.first);
-                const bool whole = y >= areaTop - 0.001f && y + bodyH <= areaBottom + 0.001f;
-                if (whole) box(x, y, colW, bodyH, card, {}, rect::Solid, 0.007f);
+                if (cur >= c.first && cur < c.end) pageNow = c.page;
+                int& pf = pageFirst_[static_cast<std::size_t>(c.page)];
+                if (pf < 0) pf = c.first;
+            }
+            for (const Card& c : cards) {
+                if (c.page != pageNow) continue;
+                const float x = cx0 + static_cast<float>(c.col) * (colW + colGap), bodyH = rh * static_cast<float>(c.end - c.first);
+                float y = areaTop + c.y + (c.h - bodyH);
+                if (!c.head.empty())
+                    text(FitText(c.head, colW, st.subScale, st.boldFont, st), x + pad * 0.3f, mid(y - cardHead, cardHead, st.subScale), st.subScale, st.boldFont, head, Align::Left);
+                box(x, y, colW, bodyH, card, {}, rect::Solid, 0.009f * z);
+                if (light) box(x, y, colW, bodyH, line, alpha(line, line.a / 2), rect::Outline, 0.009f * z);
                 for (int i = c.first; i < c.end; ++i, y += rh) {
-                    if (y < areaTop - 0.001f || y + rh > areaBottom + 0.001f) continue;
                     const Item& it = items[static_cast<std::size_t>(i)];
-                    const bool sel = i == cur;
-                    if (!whole) box(x, y, colW, rh, card);
-                    if (i > c.first && !sel) box(x + 0.006f, y, colW - 0.012f, 0.0008f, line);
-                    if (sel) pill(x + 0.002f, y + rh * 0.08f, colW - 0.004f, rh * 0.84f);
+                    const bool sel = i == cur, over = hovering_ && hoverIndex_ == i && hoverKind_ != 0 && hoverKind_ != 2;
+                    if (i > c.first && !sel && i - 1 != cur) box(x + pad, y, colW - 2 * pad, 0.0008f, line);
+                    if (sel) pill(x + 0.002f, y + rh * 0.06f, colW - 0.004f, rh * 0.88f, true);
+                    else if (over) box(x + 0.002f, y + rh * 0.06f, colW - 0.004f, rh * 0.88f, faint, {}, rect::Solid, rh * 0.44f);
+                    if (sel) mark(x + 0.002f, y + rh * 0.5f, rh);
                     const Color tc = sel ? st.textSelected : (it.dim ? st.textDim : st.text);
-                    float right = x + colW - 0.008f;
-                    const float vs = itemScale * 0.85f;
-                    switch (it.kind) {
-                        case Item::Toggle: {  // the list menu's switch: ocean when on
-                            const float th = rh * 0.46f, tw = th * 1.9f * ax, kh = th * 0.74f, kw = kh * ax, kp = (th - kh) * 0.5f;
-                            const bool on = it.flag && *it.flag;
-                            const float tx = right - tw, tyy = y + (rh - th) * 0.5f;
-                            if (on) box(tx, tyy, tw, th, st.ocean, st.ocean2, rect::Horizontal, th * 0.5f);
-                            else box(tx, tyy, tw, th, Color{255, 255, 255, 38}, {}, rect::Solid, th * 0.5f);
-                            box(on ? tx + tw - kw - kp * ax : tx + kp * ax, tyy + kp, kw, kh, st.knob, Color{220, 220, 230, 255}, rect::Vertical,
-                                kh * 0.5f);
-                            right = tx - 0.006f;
-                            break;
+                    float right = x + colW - pad;
+                    const float vs = itemScale * 0.92f;
+                    std::string under = it.where;  // in small letters under the name: a search result's page, or a value too long to stand beside it
+                    const bool values = it.kind == Item::Int || it.kind == Item::Float || (it.kind == Item::Choice && it.options.size() <= 6);
+                    if (it.kind == Item::Toggle) {
+                        const float th = rh * 0.52f, tw = th * 1.9f * ax, kh = th * 0.74f, kw = kh * ax, kp = (th - kh) * 0.5f, tx = right - tw, ty = y + (rh - th) * 0.5f;
+                        const bool on = it.flag && *it.flag, ink = light && !sel;
+                        if (on) box(tx, ty, tw, th, st.ocean, st.ocean2, rect::Horizontal, th * 0.5f);
+                        else box(tx, ty, tw, th, ink ? alpha(st.text, 46) : alpha(sel ? st.textSelected : st.text, 50), {}, rect::Solid, th * 0.5f);
+                        box(tx, ty, tw, th, ink && !on ? alpha(st.text, 120) : Color{255, 255, 255, 110}, ink && !on ? alpha(st.text, 60) : Color{255, 255, 255, 30}, rect::Outline, th * 0.5f);
+                        box(on ? tx + tw - kw - kp * ax : tx + kp * ax, ty + kp, kw, kh, st.knob, Color{220, 220, 230, 255}, rect::Vertical, kh * 0.5f);
+                        right = tx - pad * 0.7f;
+                    } else if (values) {  // <  value  >, each arrow a button of its own
+                        const bool dragged = dragIndex_ == i && dragPage_ == &p;
+                        std::string v;
+                        if (dragged) {
+                            char b[48];
+                            std::snprintf(b, sizeof(b), "%.*f", it.kind == Item::Int ? 0 : it.precision, static_cast<double>(dragValue_));
+                            v = b;
+                        } else v = ValueText(it);
+                        if (it.kind == Item::Choice && under.empty() &&
+                            TextWidth(v, vs, st.boldFont, st) + TextWidth(it.label, itemScale, st.boldFont, st) > colW - 6.0f * pad - 2.0f * rh * ax) {
+                            under = v;
+                            v.clear();
                         }
-                        case Item::Button: {
-                            const std::string b = Tr("Run");
-                            const float bw = TextWidth(b, vs, st.boldFont, st) + 0.012f, bh = rh * 0.60f;
-                            box(right - bw, y + (rh - bh) * 0.5f, bw, bh, Color{255, 255, 255, static_cast<std::uint8_t>(sel ? 60 : 26)}, {}, rect::Solid, bh * 0.5f);
-                            text(b, right - bw * 0.5f, mid(y, rh, vs), vs, st.boldFont, tc, Align::Center);
-                            right -= bw + 0.006f;
-                            break;
+                        v = FitText(v, colW * 0.40f, vs, st.boldFont, st);
+                        const float ah = rh * 0.62f, aw = ah * ax * 1.15f, ay = y + (rh - ah) * 0.5f, vw = under == it.where ? std::max(TextWidth(v, vs, st.boldFont, st), 0.016f * z) : 0.0f;
+                        auto arrow = [&](int kind, float bx) {
+                            const bool h = hovered(kind, i);
+                            box(bx, ay, aw, ah, alpha(sel ? st.textSelected : st.text, h ? 90 : 28), {}, rect::Solid, ah * 0.5f);
+                            text(kind == 3 ? "\xE2\x80\xB9" : "\xE2\x80\xBA", bx + aw * 0.5f, mid(ay, ah, itemScale) - ah * 0.05f, itemScale, st.boldFont, tc, Align::Center);
+                            hits_.push_back({bx - 0.0015f, y, aw + 0.003f, Slides(it) ? rh * 0.80f : rh, kind, i});
+                        };
+                        arrow(4, right - aw);
+                        text(v, right - aw - pad * 0.5f - vw * 0.5f, mid(y, rh, vs), vs, st.boldFont, tc, Align::Center);
+                        arrow(3, right - 2 * aw - pad - vw);
+                        right -= 2 * aw + pad * 1.6f + vw;
+                        if (Slides(it)) {  // the value's track, under the row: click or drag it
+                            const float lx = x + pad * 1.2f, lw = colW - 2.4f * pad, lh = 0.0030f * z, ly = y + rh * 0.88f - lh * 0.5f;
+                            const float range = it.kind == Item::Int ? static_cast<float>(it.imax - it.imin) : it.fmax - it.fmin;
+                            const float f = dragged ? (dragValue_ - (it.kind == Item::Int ? static_cast<float>(it.imin) : it.fmin)) / range : SlideAt(it);
+                            box(lx, ly, lw, lh, alpha(sel ? st.textSelected : st.text, 44), {}, rect::Solid, lh * 0.5f);
+                            if (f > 0.004f) box(lx, ly, lw * f, lh, st.ocean, st.ocean2, rect::Horizontal, lh * 0.5f);
+                            if (sel || over || dragged) {
+                                const float dh = 0.0095f * z, dw = dh * ax;
+                                box(lx + lw * f - dw * 0.5f, ly + (lh - dh) * 0.5f, dw, dh, st.knob, alpha(st.ocean, 255), rect::Vertical, dh * 0.5f);
+                            }
+                            hits_.push_back({lx, y + rh * 0.74f, lw, rh * 0.26f, 5, i});
                         }
-                        case Item::Submenu: {
-                            text("\xE2\x80\xBA", right, mid(y, rh, itemScale), itemScale, st.boldFont, sel ? st.textSelected : st.textDim, Align::Right);
-                            right -= 0.010f;
-                            break;
+                    } else {
+                        std::string v = it.kind == Item::Submenu ? "\xE2\x80\xBA" : it.kind == Item::Button ? it.detail : it.ival && !it.options.empty() ? it.options[static_cast<std::size_t>(std::clamp(*it.ival, 0, static_cast<int>(it.options.size()) - 1))] + "  \xE2\x80\xBA" : "";
+                        if (it.kind != Item::Submenu && under.empty() && TextWidth(v, vs, st.boldFont, st) + TextWidth(it.label, itemScale, st.boldFont, st) > colW - 4.0f * pad) {
+                            under = v;
+                            v = it.kind == Item::Choice ? "\xE2\x80\xBA" : "";
+                            if (it.kind == Item::Choice) under.resize(under.size() - 5);
                         }
-                        default: {
-                            const std::string v = std::string(sel ? "\xE2\x80\xB9  " : "") + ValueText(it, sel) + (sel ? "  \xE2\x80\xBA" : "");
-                            text(v, right, mid(y, rh, vs), vs, st.boldFont, sel ? st.textSelected : st.textDim, Align::Right);
-                            right -= TextWidth(v, vs, st.boldFont, st) + 0.006f;
-                            break;
-                        }
+                        if (it.kind == Item::Button && v.empty() && (sel || over)) v = Tr("Run");
+                        const float s = it.kind == Item::Submenu ? itemScale * 1.15f : vs;
+                        v = FitText(v, colW * 0.45f, s, st.boldFont, st);
+                        if (!v.empty()) text(v, right, mid(y, rh, s), s, st.boldFont, sel ? st.textSelected : it.kind == Item::Choice ? tc : st.textDim, Align::Right);
+                        if (!v.empty()) right -= TextWidth(v, s, st.boldFont, st) + pad * 0.7f;
                     }
-                    text(FitText(Tr(it.label), right - x - 0.014f, itemScale, st.font, st), x + 0.008f, mid(y, rh, itemScale), itemScale,
-                         sel ? st.boldFont : st.font, tc, Align::Left);
+                    if (const std::string b = it.Badge(); !b.empty() && it.tagIcon) {
+                        const float bw = TextWidth(b, itemScale, st.boldFont, st);
+                        text(b, right - bw, mid(y, rh, itemScale), itemScale, st.boldFont, sel ? st.textSelected : st.accent, Align::Left);
+                        right -= bw + pad * 0.5f;
+                    } else if (!b.empty()) {
+                        const std::string tag = FitText(Tr(b), colW * 0.30f, st.tagScale, st.boldFont, st);
+                        const float bw = TextWidth(tag, st.tagScale, st.boldFont, st) + 0.007f * z, bhh = rh * 0.56f, by = y + (rh - bhh) * 0.5f;
+                        box(right - bw, by, bw, bhh, it.tagColor, {}, rect::Solid, bhh * 0.5f);
+                        text(tag, right - bw * 0.5f, mid(by, bhh, st.tagScale), st.tagScale, st.boldFont,
+                             it.tagColor.a < 128 ? tc : Color{255, 255, 255, 255}, Align::Center);
+                        right -= bw + pad * 0.5f;
+                    }
+                    float lx = x + pad;
+                    lx += PushIcon(out, it, lx, y + rh * 0.5f, rh, st, tc);
+                    const int face = sel ? st.boldFont : st.font;
+                    if (under.empty()) {
+                        text(FitText(it.label, right - lx, itemScale, face, st), lx, mid(y, rh, itemScale), itemScale, face, tc, Align::Left);
+                    } else {
+                        const float ls = itemScale * 0.88f, ws = itemScale * 0.72f, y1 = y + (rh - (ls + ws) * st.textHeight * 0.94f) * 0.5f;
+                        text(FitText(it.label, right - lx, ls, face, st), lx, y1, ls, face, tc, Align::Left);
+                        text(FitText(under, right - lx, ws, st.font, st), lx, y1 + ls * st.textHeight * 0.92f, ws, st.font, sel ? alpha(st.textSelected, 215) : it.where.empty() ? key : st.hint, Align::Left);
+                    }
                     hits_.push_back({x, y, colW, rh, 1, i});
                 }
             }
         }
-        // the selected option's hint, and the keys
+        pageNow_ = pageNow;
+        if (pageCount > 1) {  // <  1  2  3 ... 9  >: a click opens that page, the wheel turns them
+            const float ps = itemScale * 0.92f, nh = tabH * 0.80f, ny = fullBottom - nh, gap = 0.0035f * z;
+            std::vector<int> nums;  // -1: a gap in the numbers
+            for (int i = 0; i < pageCount; ++i) {
+                if (i == 0 || i == pageCount - 1 || std::abs(i - pageNow) <= 2 || pageCount <= 9) nums.push_back(i);
+                else if (nums.back() != -1) nums.push_back(-1);
+            }
+            struct Tab { std::string s; int page; float w; };
+            std::vector<Tab> tabs{{"\xE2\x80\xB9", std::max(0, pageNow - 1), 0}};
+            for (int i : nums) tabs.push_back({i < 0 ? "..." : std::to_string(i + 1), i, 0});
+            tabs.push_back({"\xE2\x80\xBA", std::min(pageCount - 1, pageNow + 1), 0});
+            float total = -gap;
+            for (Tab& t : tabs) total += (t.w = std::max(nh * ax * 1.35f, TextWidth(t.s, ps, st.boldFont, st) + 0.010f * z)) + gap;
+            float bx = (cx0 + cx1 - total) * 0.5f;
+            for (std::size_t i = 0; i < tabs.size(); ++i) {
+                const Tab& t = tabs[i];
+                const bool end = i == 0 || i + 1 == tabs.size(), now = !end && t.page == pageNow;
+                const int to = t.page < 0 ? -1 : pageFirst_[static_cast<std::size_t>(t.page)];
+                if (now) pill(bx, ny, t.w, nh, false, nh * 0.5f);
+                else if (t.page >= 0) box(bx, ny, t.w, nh, alpha(st.text, hovered(2, to) ? 60 : 24), {}, rect::Solid, nh * 0.5f);
+                text(t.s, bx + t.w * 0.5f, mid(ny, nh, ps), ps, st.boldFont, now ? st.textSelected : st.text, Align::Center);
+                if (t.page >= 0 && !now) hits_.push_back({bx - gap * 0.5f, ny - 0.003f, t.w + gap, nh + 0.006f, 2, to});
+                bx += t.w + gap;
+            }
+        }
+
+        // ---- the footer: what the selected option does, over two lines when long; how to go back
+        box(wx, fy, ww, fh, alpha(st.footerShade, 0), st.footerShade, rect::Vertical | rect::Bottom, r);
+        box(wx + sw + pad, fy, ww - sw - 2 * pad, 0.0010f, alpha(st.footerLine, 0), st.footerLine, rect::Horizontal);
         std::string hint = onRoot ? Tr("Click a page, or Up / Down and Enter") : std::string();
-        if (!onRoot && cur >= 0 && cur < n) hint = items[static_cast<std::size_t>(cur)].hint;
-        const float fy = wy + wh - 0.030f * k / 0.7f, fh = 0.030f * k / 0.7f, hs2 = st.hintScale * k / 0.7f * 0.85f;
-        box(wx + sw + pad, fy, ww - sw - 2 * pad, 0.0008f, line);
-        if (!hint.empty())
-            text(FitText(hint, (cx1 - cx0) * 0.62f, hs2, st.font, st), cx0, mid(fy, fh, hs2), hs2, st.font, st.hint, Align::Left);
-        text(Tr("Click / A  Select") + "    " + Tr("Right-click / B  Back"), cx1, mid(fy, fh, hs2), hs2, st.boldFont,
-             Color{255, 255, 255, 190}, Align::Right);
+        if (cur >= 0 && cur < n) {
+            const Item& it = items[static_cast<std::size_t>(cur)];
+            hint = it.hint;
+            if (hint.empty())
+                hint = it.kind == Item::Toggle ? Tr(keys_.toggle) : it.kind == Item::Submenu ? Tr(keys_.open) : it.kind == Item::Button ? Tr(keys_.run) : Tr(keys_.change);
+        }
+        const float room = cx1 - cx0;
+        float hs = st.hintScale;
+        if (TextWidth(hint, hs, st.font, st) <= room) {
+            text(hint, cx0, mid(fy, fh, hs), hs, st.font, st.hint, Align::Left);
+        } else {
+            hs *= 0.90f;
+            const float lh = hs * st.textHeight, y0 = fy + (fh - 2.0f * lh) * 0.5f;
+            std::size_t cut = 0;
+            for (std::size_t sp = hint.find(' '); sp != std::string::npos && TextWidth(hint.substr(0, sp), hs, st.font, st) <= room; sp = hint.find(' ', sp + 1)) cut = sp;
+            if (!cut) cut = hint.size();
+            text(hint.substr(0, cut), cx0, y0, hs, st.font, st.hint, Align::Left);
+            if (cut < hint.size()) text(FitText(hint.substr(cut + 1), room, hs, st.font, st), cx0, y0 + lh, hs, st.font, st.hint, Align::Left);
+        }
+        const float ks = st.hintScale * 0.88f;
+        text(FitText(Tr("Right-click / B  Back"), sw - pad, ks, st.boldFont, st), wx + sw * 0.5f, mid(fy, fh, ks), ks, st.boldFont, st.barText, Align::Center);
         box(wx, wy, ww, wh, st.edgeTop, st.edgeBottom, rect::Outline, r);  // the glass edge over everything
         return out;
     }
+    // On the main menu the page beside the sidebar is only shown: a click in it opens it first.
+    bool EnterShown() {
+        if (stack_.size() > 1) return true;
+        const auto& roots = stack_.front().page->Items();
+        const int rc = stack_.front().cursor;
+        if (rc < 0 || rc >= static_cast<int>(roots.size())) return false;
+        Activate(roots[static_cast<std::size_t>(rc)]);
+        return stack_.size() > 1;
+    }
 
 public:
-    // The mouse, for the sidebar window (Settings > Experimental UI): x, y in screen fractions; left and right held.
-    // Moving over a row or tile selects it; a left click runs it (a value goes one step up), a right click goes back
-    // (on a value: one step down). A click on a main page in the sidebar opens it. The wheel moves the selection:
-    // a row of tiles in a gallery, a row in the cards, a page in the sidebar (wheel > 0: away from the user, up).
-    void Pointer(float x, float y, bool left, bool right, int wheel = 0) {
-        if (!open_ || stack_.empty()) return;
-        if (wheel != 0) {
-            bool overSidebar = false;
-            for (const Hit& h : hits_)
-                if (h.kind == 0 && x >= h.x && x < h.x + h.w && y >= h.y - 0.05f && y < h.y + h.h + 0.05f) overSidebar = true;
-            if (overSidebar && stack_.size() > 1) stack_.resize(1);
-            int step = 1;
-            if (!overSidebar && stack_.size() > 1) {
-                int pictured = 0, rows = 0;
-                for (const Item& it : stack_.back().page->Items())
-                    if (it.Selectable()) { ++rows; pictured += it.image.empty() ? 0 : 1; }
-                if (rows > 0 && pictured * 2 >= rows) step = 4;  // the gallery's columns
-            }
-            const Action a = wheel > 0 ? Action::Up : Action::Down;
-            for (int i = 0; i < std::abs(wheel) * step; ++i) Handle(a);
-        }
-        const bool moved = x != lastPx_ || y != lastPy_;
-        const bool click = left && !lastLeft_, rclick = right && !lastRight_;
+    // Where the selected row of the window is on screen (its left edge, its middle).
+    std::pair<float, float> SelectedAt() const { return {selX_, selY_}; }
+    // The mouse, for the window: x, y in screen fractions; left and right held; wheel > 0 away from the user; `now` in ms
+    // (an arrow held down repeats). Moving over a row selects it; over the sidebar it only lights the page up, so crossing
+    // it does not change what is open. A left click runs, a right click goes back, the wheel turns the pages. Returns what
+    // was done as the key that does the same (Up: the cursor moved), so the caller can play its sound.
+    Action Pointer(float x, float y, bool left, bool right, int wheel = 0, std::uint32_t now = 0) {
+        if (!open_ || stack_.empty()) { lastLeft_ = left, lastRight_ = right, dragIndex_ = -1; return Action::None; }
+        const bool moved = x != lastPx_ || y != lastPy_, click = left && !lastLeft_, rclick = right && !lastRight_;
         lastPx_ = x; lastPy_ = y; lastLeft_ = left; lastRight_ = right;
+        if (dragIndex_ >= 0) {  // a track held: the value follows, and is set when the button is let go
+            const auto& items = stack_.back().page->Items();
+            if (dragPage_ != stack_.back().page || dragIndex_ >= static_cast<int>(items.size()) || !Slides(items[static_cast<std::size_t>(dragIndex_)])) {
+                dragIndex_ = -1;
+                return Action::None;
+            }
+            const Item& it = items[static_cast<std::size_t>(dragIndex_)];
+            dragValue_ = SlideValue(it, (x - dragX_) / dragW_);
+            if (left) return Action::None;
+            dragIndex_ = -1;
+            if (it.kind == Item::Int) *it.ival = static_cast<int>(std::lround(dragValue_));
+            else *it.fval = dragValue_;
+            Changed(it);
+            return Action::Right;
+        }
+        if (wheel != 0 && pageFirst_.size() > 1) {
+            const int to = std::clamp(pageNow_ + (wheel > 0 ? -1 : 1), 0, static_cast<int>(pageFirst_.size()) - 1);
+            const int row = pageFirst_[static_cast<std::size_t>(to)];
+            if (to == pageNow_ || row < 0 || !EnterShown()) return Action::None;
+            stack_.back().cursor = Settle(*stack_.back().page, row, +1);
+            hovering_ = false;
+            return Action::Up;
+        }
         const Hit* hit = nullptr;
         for (const Hit& h : hits_)
             if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { hit = &h; break; }
-        if (!hit) {
-            if (rclick && stack_.size() > 1) stack_.pop_back();
-            return;
+        if (moved || click || rclick) hovering_ = true;
+        hoverKind_ = hit ? hit->kind : -1;
+        hoverIndex_ = hit ? hit->index : -1;
+        if (!left) holdKind_ = -1;
+        if (rclick) {
+            if (stack_.size() < 2) return Action::None;  // the main menu stays: closing it is the X, or F4
+            Handle(Action::Back);
+            return Action::Back;
         }
+        if (!hit) return Action::None;
         const Hit h = *hit;
-        if (h.kind == 0) {  // a main page
-            if (moved && stack_.size() == 1) stack_.front().cursor = h.index;
-            if (click) {
-                stack_.resize(1);
-                stack_.front().cursor = h.index;
-                const auto& roots = stack_.front().page->Items();
-                if (h.index >= 0 && h.index < static_cast<int>(roots.size())) Activate(roots[static_cast<std::size_t>(h.index)]);
-            }
-            return;
-        }
-        if (hitsOnRoot_) {  // the content of the page under the sidebar's cursor: a click opens it first
-            if (!click && !rclick) return;
+        if (h.kind == 0) {
+            if (!click) return Action::None;
+            stack_.resize(1);
+            stack_.front().cursor = h.index;
             const auto& roots = stack_.front().page->Items();
-            const int rc = stack_.front().cursor;
-            if (rc < 0 || rc >= static_cast<int>(roots.size())) return;
-            Activate(roots[static_cast<std::size_t>(rc)]);
-            if (stack_.size() < 2) return;
+            if (h.index >= 0 && h.index < static_cast<int>(roots.size())) Activate(roots[static_cast<std::size_t>(h.index)]);
+            return Action::Select;
         }
+        if (h.kind == 8) {
+            if (!click) return Action::None;
+            open_ = false;
+            return Action::Open;
+        }
+        if (h.kind == 7) {
+            if (!click) return Action::None;
+            Handle(Action::Back);
+            return Action::Back;
+        }
+        if (h.kind == 6) {  // the search box: this list's own search, or the search of the whole menu
+            if (!click) return Action::None;
+            if (Shown().IsSearchable()) return EnterShown() ? Action::Select : Action::None;
+            const auto& roots = stack_.front().page->Items();
+            for (std::size_t i = 0; i < roots.size(); ++i)
+                if (roots[i].searchBox) {
+                    stack_.resize(1);
+                    stack_.front().cursor = static_cast<int>(i);
+                    Activate(roots[i]);
+                    return Action::Select;
+                }
+            return Action::None;
+        }
+        if (h.kind == 2) {
+            if (!click || h.index < 0 || !EnterShown()) return Action::None;
+            stack_.back().cursor = Settle(*stack_.back().page, h.index, +1);
+            return Action::Up;
+        }
+        // a row or tile, or something on it
+        const bool hold = left && !click && (h.kind == 3 || h.kind == 4) && holdKind_ == h.kind && holdIndex_ == h.index;
+        if (stack_.size() == 1 && !click) return Action::None;
+        if (!EnterShown()) return Action::None;
         Frame& f = stack_.back();
         const auto& items = f.page->Items();
-        if (h.index < 0 || h.index >= static_cast<int>(items.size())) return;
-        if (moved || click || rclick) f.cursor = h.index;
+        if (h.index < 0 || h.index >= static_cast<int>(items.size())) return Action::None;
+        const bool other = (moved || click) && f.cursor != h.index;
+        if (other) f.cursor = h.index;
         const Item& it = items[static_cast<std::size_t>(h.index)];
-        if (click) {
-            if (it.kind == Item::Int || it.kind == Item::Float || it.kind == Item::Choice) Adjust(it, +1);
-            else Activate(it);
-        } else if (rclick) {
-            if (it.kind == Item::Int || it.kind == Item::Float || it.kind == Item::Choice) Adjust(it, -1);
-            else if (stack_.size() > 1) stack_.pop_back();
+        if (h.kind == 5 && click) {
+            const float px = h.x, pw = h.w;
+            dragPage_ = f.page, dragIndex_ = h.index, dragX_ = px, dragW_ = pw > 0 ? pw : 1.0f;
+            dragValue_ = SlideValue(it, (x - dragX_) / dragW_);
+            return Action::None;
         }
+        if (click && (h.kind == 3 || h.kind == 4)) {
+            holdKind_ = h.kind, holdIndex_ = h.index, holdSince_ = holdLast_ = now;
+            Adjust(it, h.kind == 3 ? -1 : +1);
+            return h.kind == 3 ? Action::Left : Action::Right;
+        }
+        if (hold && Slides(it) && now - holdSince_ > 420u && now - holdLast_ > 70u) {
+            holdLast_ = now;
+            Adjust(it, h.kind == 3 ? -1 : +1);
+            return h.kind == 3 ? Action::Left : Action::Right;
+        }
+        if (click && h.kind == 1) {
+            if (it.kind == Item::Choice && it.options.size() <= 6) { Adjust(it, +1); return Action::Right; }
+            if (it.kind == Item::Int || it.kind == Item::Float) return Action::None;  // its arrows and its track change it
+            Activate(it);
+            return Action::Select;
+        }
+        return other ? Action::Up : Action::None;
     }
 
     DrawList Layout(const Style& st) const {
@@ -1614,12 +2247,13 @@ public:
         std::string count = std::to_string(k) + " / " + std::to_string(total);
         float countW = TextWidth(count, st.subScale, st.font, st);
         text(count, xr, mid(y, st.subHeight, st.subScale), st.subScale, st.font, st.counterText, Align::Right);
-        std::string where = stack_.size() > 1 || st.rootCaption.empty() ? Breadcrumb() : Tr(st.rootCaption);
-        if (banner)
+        const std::string typed = SearchLine(p);  // the letters typed into this page's search, in place of the path
+        std::string where = !typed.empty() ? typed : stack_.size() > 1 || st.rootCaption.empty() ? Breadcrumb() : Tr(st.rootCaption);
+        if (banner && typed.empty())
             for (char& c : where)
                 if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
         text(FitText(where, st.width - 3 * st.padX - countW, st.subScale, st.boldFont, st), st.x + st.padX,
-             mid(y, st.subHeight, st.subScale), st.subScale, st.boldFont, st.subText, Align::Left);
+             mid(y, st.subHeight, st.subScale), st.subScale, st.boldFont, typed.empty() ? st.subText : st.text, Align::Left);
         y += st.subHeight;
         if (st.separatorHeight > 0.0f) {
             rect(st.x, y, st.width, st.separatorHeight, st.separator);
@@ -1713,13 +2347,15 @@ public:
             hint = it.hint;
             if (hint.empty()) {
                 switch (it.kind) {
-                case Item::Toggle: hint = Tr("Enter  switch on / off"); break;
-                case Item::Int: case Item::Float: case Item::Choice: hint = Tr("Left / Right  change"); break;
-                case Item::Submenu: hint = Tr("Enter  open      Backspace  back"); break;
-                case Item::Button: hint = Tr("Enter  run"); break;
+                case Item::Toggle: hint = Tr(keys_.toggle); break;
+                case Item::Int: case Item::Float: case Item::Choice: hint = Tr(keys_.change); break;
+                case Item::Submenu: hint = Tr(keys_.open); break;
+                case Item::Button: hint = Tr(keys_.run); break;
                 default: break;
                 }
             }
+            if (it.kind == Item::Choice && it.options.size() > 6)  // 2026-12-16: tell that Enter lists them all
+                hint = Tr("Enter: see the whole list and pick (type to search)") + (it.hint.empty() ? "" : "  " + it.hint);
         }
         if (banner) {
             // the footer names the menu and the position; the hint goes to a box below, under an accent line
@@ -1859,6 +2495,18 @@ public:
                  rect::Solid, r + e);
         }
         box(x, st.y, w, H, st.glassTop, st.glassBottom, rect::Vertical, r);
+        if (!st.panelImage.empty()) {
+            DrawCmd d;
+            d.kind = DrawCmd::Image;
+            d.text = st.panelImage;
+            d.fit = 0;
+            d.x = x, d.y = st.y, d.w = w, d.h = H;
+            d.radius = r;
+            d.color = {255, 255, 255, 255};
+            out.push_back(std::move(d));
+        }
+        for (const DrawCmd& d : st.panelArt)
+            if (d.y >= bodyTop && d.y + d.h <= bottom && d.x >= x && d.x + d.w <= x + w) out.push_back(d);
         box(x, st.y, w, H * 0.45f, st.sheen, alpha(st.sheen, 0), rect::Vertical | rect::Top, r);
 
         // banner: the sunset in two halves, a light sheen on top and a little depth at the bottom
@@ -1867,6 +2515,17 @@ public:
         box(x + half, st.y, w - half, bh, st.sunset2, st.sunset3, rect::Horizontal | rect::TopRight, r);
         box(x, st.y, w, bh * 0.55f, Color{255, 255, 255, 70}, Color{255, 255, 255, 0}, rect::Vertical | rect::Top, r);
         box(x, st.y + bh * 0.55f, w, bh * 0.45f, Color{0, 0, 0, 0}, Color{0, 0, 0, 55}, rect::Vertical);
+        for (int k = 0; k < 3 && !st.bannerImage.empty(); ++k) {
+            DrawCmd d;
+            d.kind = DrawCmd::Image;
+            d.text = st.bannerImage + "_" + std::to_string(k);
+            d.fit = 0;
+            d.x = x + w * static_cast<float>(k) / 3.0f, d.y = st.y, d.w = w / 3.0f, d.h = bh;
+            d.color = {255, 255, 255, 255};
+            out.push_back(std::move(d));
+        }
+        for (const DrawCmd& d : st.bannerArt)
+            if (d.y >= st.y && d.y + d.h <= st.y + bh && d.x >= x && d.x + d.w <= x + w) out.push_back(d);
         const std::string name = st.bannerName.empty() ? p.Title() : st.bannerName;
         const bool tagLine = !st.bannerTag.empty();
         const float nameH = st.titleScale * st.textHeight, tagH = tagLine ? st.tagLineScale * st.textHeight : 0.0f;
@@ -1881,14 +2540,36 @@ public:
         box(x, st.y + bh, w, st.accentHeight, st.ocean, st.ocean2, rect::Horizontal);
 
         // sub-header: where we are, and the position in the page
-        box(x, bodyTop, w, st.subHeight, Color{0, 0, 0, 70});
+        box(x, bodyTop, w, st.subHeight, st.subBar);
         auto [k, total] = Position();
         if (onRail) k = Cursor() + 1, total = static_cast<int>(pages_.front()->Items().size());
         std::string count = std::to_string(k) + " / " + std::to_string(total);
         float countW = TextWidth(count, st.subScale, st.boldFont, st);
         const float xr = x + w - st.padX;
-        text(count, xr, mid(bodyTop, st.subHeight, st.subScale), st.subScale, st.boldFont, st.ocean, Align::Right);
-        if (activeTab >= 0) {
+        text(count, xr, mid(bodyTop, st.subHeight, st.subScale), st.subScale, st.boldFont, st.countText.a ? st.countText : st.ocean, Align::Right);
+        const std::string typed = onRail ? std::string() : SearchLine(p);  // the typed search, in place of the tabs or the path
+        if (!onRail && (p.IsRanked() || !typed.empty())) {  // 2026-12-22: a search box, with its magnifier and text cursor
+            const float bx = x + st.padX * 0.5f, bw = w - 2.0f * st.padX - countW, fh = st.subHeight * 0.80f, by = bodyTop + (st.subHeight - fh) * 0.5f;
+            const Color line = st.countText.a ? st.countText : st.ocean;
+            box(bx, by, bw, fh, alpha(st.text, 16), {}, rect::Solid, fh * 0.5f);
+            box(bx, by, bw, fh, alpha(line, 210), alpha(line, 110), rect::Outline, fh * 0.5f);
+            float tx = bx + fh * 0.42f * ax;
+            if (!st.searchIcon.empty()) {
+                DrawCmd d;
+                d.kind = DrawCmd::Image;
+                d.text = st.searchIcon;
+                d.h = fh * 0.62f, d.w = d.h * ax;
+                d.x = tx, d.y = by + (fh - d.h) * 0.5f;
+                d.color = line;
+                tx += d.w + st.padX * 0.4f;
+                out.push_back(std::move(d));
+            }
+            const float room = bx + bw - tx - st.padX * 0.6f, ty = mid(by, fh, st.subScale);
+            const std::string shownText = FitText(p.Filter().empty() ? Tr("Type what you are looking for") : p.Filter(), room, st.subScale, st.boldFont, st);
+            text(shownText, tx, ty, st.subScale, st.boldFont, p.Filter().empty() ? alpha(st.text, 130) : st.text, Align::Left);
+            const float cx = p.Filter().empty() ? tx - 0.0012f : tx + TextWidth(p.Filter(), st.subScale, st.boldFont, st) + 0.001f;
+            if (st.caret && cx < bx + bw - 0.004f) box(cx, by + fh * 0.2f, 0.0009f, fh * 0.6f, line);
+        } else if (activeTab >= 0) {
             // tabs: pills from the left; when they don't fit, the run around the active one
             const float room = w - 3 * st.padX - countW, ph = st.subHeight * 0.74f, py = bodyTop + (st.subHeight - ph) * 0.5f;
             std::vector<float> tw;
@@ -1929,11 +2610,11 @@ public:
             if (it.kind == Item::Section) {
                 std::string label = FitText(it.label, rowW * 0.6f, st.subScale, st.boldFont, st);
                 float ly = mid(ry, st.itemHeight, st.subScale) + st.itemHeight * 0.08f;
-                text(label, x + st.padX, ly, st.subScale, st.boldFont, st.sunset3, Align::Left);
+                text(label, x + st.padX, ly, st.subScale, st.boldFont, st.headText.a ? st.headText : st.sunset3, Align::Left);
                 float lx = x + st.padX * 1.8f + TextWidth(label, st.subScale, st.boldFont, st);
                 if (xv > lx)
-                    box(lx, ly + st.subScale * st.textHeight * 0.55f, xv - lx, 0.0012f, Color{255, 255, 255, 60},
-                         Color{255, 255, 255, 0}, rect::Horizontal);
+                    box(lx, ly + st.subScale * st.textHeight * 0.55f, xv - lx, 0.0012f, st.headText.a ? alpha(st.headText, 90) : Color{255, 255, 255, 60},
+                         st.headText.a ? alpha(st.headText, 0) : Color{255, 255, 255, 0}, rect::Horizontal);
                 continue;
             }
             bool sel = idx == cur;
@@ -1941,12 +2622,42 @@ public:
                 const float mx = 0.0035f, my = st.itemHeight * 0.09f, pr = (st.itemHeight - 2 * my) * 0.5f;
                 box(x + mx - 0.002f * ax * 2, ry + my - 0.002f, rowW - 2 * mx + 0.004f * ax * 2, st.itemHeight - 2 * my + 0.004f,
                      st.glow, {}, rect::Solid, pr + 0.002f);
-                box(x + mx, ry + my, rowW - 2 * mx, st.itemHeight - 2 * my, st.pillLeft, st.pillRight, rect::Horizontal, pr);
-                box(x + mx, ry + my, rowW - 2 * mx, (st.itemHeight - 2 * my) * 0.5f, Color{255, 255, 255, 50},
-                     Color{255, 255, 255, 0}, rect::Vertical | rect::Top, pr);
+                const float px = x + mx, pw = rowW - 2 * mx, py = ry + my, ph = st.itemHeight - 2 * my;
+                auto picture = [&](const std::string& rel, float ix, float iy, float iw, float ih, Color c) {
+                    DrawCmd d;
+                    d.kind = DrawCmd::Image;
+                    d.text = rel;
+                    d.fit = 0;
+                    d.x = ix, d.y = iy, d.w = iw, d.h = ih;
+                    d.color = c;
+                    out.push_back(std::move(d));
+                };
+                if (!st.pillImage.empty()) {
+                    picture(st.pillImage, x + 0.001f, ry - st.itemHeight * 0.03f, rowW - 0.002f, st.itemHeight * 1.06f, st.pillLeft);
+                } else {
+                    box(px, py, pw, ph, st.pillLeft, st.pillRight, rect::Horizontal, pr);
+                    box(px, py, pw, ph * 0.5f, Color{255, 255, 255, 50}, Color{255, 255, 255, 0}, rect::Vertical | rect::Top, pr);
+                }
+                if (st.shine >= 0.0f && st.shine <= 1.0f) {  // a soft light crossing the row, kept inside its round ends
+                    const float sw = pw * 0.16f, in = pr * ax, sx = px + in + (pw - 2 * in - 2 * sw) * st.shine;
+                    const int a = static_cast<int>(95.0f * std::min(1.0f, std::min(st.shine, 1.0f - st.shine) * 5.0f));
+                    box(sx, py, sw, ph, Color{255, 255, 255, 0}, Color{255, 255, 255, static_cast<std::uint8_t>(a)}, rect::Horizontal);
+                    box(sx + sw, py, sw, ph, Color{255, 255, 255, static_cast<std::uint8_t>(a)}, Color{255, 255, 255, 0}, rect::Horizontal);
+                }
+                if (!st.markImage.empty()) {
+                    const float mh = st.itemHeight * st.markSize, mw = mh * ax;
+                    picture(st.markImage, x - mw * 0.72f, ry + (st.itemHeight - mh) * 0.5f, mw, mh, st.markColor);
+                }
             }
             Color tc = sel ? st.textSelected : (it.dim ? st.textDim : st.text);
             float ty = mid(ry, st.itemHeight, st.itemScale);
+            if (it.searchBox && !sel) {
+                const float bh2 = st.itemHeight * 0.80f, by = ry + (st.itemHeight - bh2) * 0.5f, bx = x + st.padX * 0.5f, bw = rowW - st.padX;
+                const Color line = st.countText.a ? st.countText : st.ocean;
+                box(bx, by, bw, bh2, alpha(st.text, 14), {}, rect::Solid, bh2 * 0.5f);
+                box(bx, by, bw, bh2, alpha(line, 190), alpha(line, 90), rect::Outline, bh2 * 0.5f);
+                tc = alpha(st.text, 170);
+            }
 
             float right = xv;
             if (it.kind == Item::Toggle) {
@@ -1982,8 +2693,12 @@ public:
                     right -= vw + st.padX;
                 }
             }
-            if (!it.tag.empty()) {
-                const std::string tag = Tr(it.tag);
+            if (const std::string badge = it.Badge(); !badge.empty() && it.tagIcon) {  // a symbol (a favourite's heart), no pill
+                const float tw = TextWidth(badge, st.itemScale, st.boldFont, st);
+                text(badge, right - tw, ty, st.itemScale, st.boldFont, sel ? st.textSelected : st.accent, Align::Left);
+                right -= tw + st.padX * 0.6f;
+            } else if (!badge.empty()) {
+                const std::string tag = FitText(Tr(badge), rowW * 0.35f, st.tagScale, st.boldFont, st);
                 const float tw = TextWidth(tag, st.tagScale, st.boldFont, st), padx = 0.0035f;
                 const float th = st.itemHeight * 0.56f, tyy = ry + (st.itemHeight - th) * 0.5f;
                 const float bx = right - tw - 2 * padx;
@@ -1995,8 +2710,16 @@ public:
             }
             const float labelX = x + st.padX + (sel ? 0.0025f : 0.0f) +
                                  PushIcon(out, it, x + st.padX + (sel ? 0.0025f : 0.0f), ry + st.itemHeight * 0.5f, st.itemHeight, st, tc);
-            text(FitText(it.label, right - labelX, st.itemScale, sel ? st.boldFont : st.font, st), labelX, ty, st.itemScale,
-                 sel ? st.boldFont : st.font, tc, Align::Left);
+            const int face = sel ? st.boldFont : st.font;
+            if (it.where.empty()) {
+                text(FitText(it.label, right - labelX, st.itemScale, face, st), labelX, ty, st.itemScale, face, tc, Align::Left);
+            } else {  // a search result: its name, and under it in small letters the pages it is on
+                const float ls = st.itemScale * 0.88f, ws = st.itemScale * 0.62f;
+                const float y0 = ry + (st.itemHeight - (ls + ws) * st.textHeight * 0.94f) * 0.5f;
+                text(FitText(it.label, right - labelX, ls, face, st), labelX, y0, ls, face, tc, Align::Left);
+                text(FitText(it.where, right - labelX, ws, st.font, st), labelX, y0 + ls * st.textHeight * 0.92f, ws, st.font,
+                     sel ? alpha(st.textSelected, 215) : st.hint, Align::Left);
+            }
         }
         if (scroll) {
             float trackH = fy - listTop - 0.006f, tx = x + w - scrollW - 0.0025f;
@@ -2012,29 +2735,46 @@ public:
         box(x + st.padX, fy, w - 2 * st.padX, 0.0012f, alpha(st.footerLine, 0), st.footerLine, rect::Horizontal);
         std::string hint;
         if (onRail) {
-            hint = Tr("Up / Down  choose      Enter  open");
+            hint = Tr(keys_.rail);
         } else if (cur >= 0 && cur < n) {
             const Item& it = items[static_cast<std::size_t>(cur)];
             hint = it.hint;
             if (hint.empty()) {
                 switch (it.kind) {
-                case Item::Toggle: hint = Tr("Enter  switch on / off"); break;
-                case Item::Int: case Item::Float: case Item::Choice: hint = Tr("Left / Right  change"); break;
-                case Item::Submenu: hint = Tr("Enter  open      Backspace  back"); break;
-                case Item::Button: hint = Tr("Enter  run"); break;
+                case Item::Toggle: hint = Tr(keys_.toggle); break;
+                case Item::Int: case Item::Float: case Item::Choice: hint = Tr(keys_.change); break;
+                case Item::Submenu: hint = Tr(keys_.open); break;
+                case Item::Button: hint = Tr(keys_.run); break;
                 default: break;
                 }
             }
+            if (it.kind == Item::Choice && it.options.size() > 6)  // 2026-12-16: tell that Enter lists them all
+                hint = Tr("Enter: see the whole list and pick (type to search)") + (it.hint.empty() ? "" : "  " + it.hint);
         }
         if (activeTab >= 0 && !onRail) hint += Tr("      Num 7 / 9  tabs");
-        if (!hint.empty())
-            text(FitText(hint, w - 2 * st.padX, st.hintScale, st.font, st), x + st.padX, mid(fy, st.footerHeight, st.hintScale),
-                 st.hintScale, st.font, st.hint, Align::Left);
+        if (!hint.empty()) {
+            const float room = w - 2 * st.padX;
+            if (TextWidth(hint, st.hintScale, st.font, st) <= room) {
+                text(hint, x + st.padX, mid(fy, st.footerHeight, st.hintScale), st.hintScale, st.font, st.hint, Align::Left);
+            } else {  // 2026-12-21: a long hint on two smaller lines, not cut with "..."
+                const float hs = st.hintScale * 0.86f, lh = hs * st.textHeight;
+                std::size_t cut = 0;
+                for (std::size_t sp = hint.find(' '); sp != std::string::npos; sp = hint.find(' ', sp + 1)) {
+                    if (TextWidth(hint.substr(0, sp), hs, st.font, st) > room) break;
+                    cut = sp;
+                }
+                if (!cut) cut = hint.size();
+                const float y0 = fy + (st.footerHeight - 2.0f * lh) * 0.5f;
+                text(hint.substr(0, cut), x + st.padX, y0, hs, st.font, st.hint, Align::Left);
+                if (cut < hint.size())
+                    text(FitText(hint.substr(cut + 1), room, hs, st.font, st), x + st.padX, y0 + lh, hs, st.font, st.hint, Align::Left);
+            }
+        }
 
         if (st.buttonBar) {  // the keys, like the game's own menus
             const float by = fy + st.footerHeight;
             box(x, by, w, st.barHeight, st.barTop, st.barBottom, rect::Vertical | rect::Bottom, r);
-            const std::string keys = Tr("A / Enter  Select") + "      " + Tr("B / Backspace  Back") + "      " + Tr("\xE2\x86\x90 \xE2\x86\x92  Change");
+            const std::string keys = Tr(keys_.barSelect) + "      " + Tr(keys_.barBack) + "      " + Tr(keys_.barChange);
             const float ks = st.hintScale * 0.92f;
             text(FitText(keys, w - 2 * st.padX, ks, st.boldFont, st), x + w * 0.5f, mid(by, st.barHeight, ks), ks, st.boldFont,
                  st.barText, Align::Center);
@@ -2076,6 +2816,7 @@ private:
             if (it.fval) { *it.fval = std::clamp(*it.fval + static_cast<float>(dir) * it.fstep, it.fmin, it.fmax); Changed(it); }
             break;
         case Item::Choice:
+            if (it.ival && it.options.size() > 6) { OpenPick(it); break; }  // 2026-12-16 (Malu): a long list opens, no stepping
             if (it.ival && !it.options.empty()) {
                 int m = static_cast<int>(it.options.size());
                 *it.ival = ((*it.ival + dir) % m + m) % m;
@@ -2116,10 +2857,32 @@ private:
         case Item::Button: Changed(it); break;
         case Item::Toggle: Adjust(it, +1); break;
         case Item::Submenu:
+            if (it.onSelect) it.onSelect();  // fills the page before it opens (a weapon's parts page, 2026-12-11)
             if (it.page) stack_.push_back({it.page, it.page->Items().empty() ? 0 : Settle(*it.page, 0, +1)});
             break;
-        default: break;  // sliders/choices change with Left/Right
+        case Item::Choice:  // a long list (outfits, items...): Select opens all its values on one searchable page
+            if (it.ival && it.options.size() > 6) OpenPick(it);
+            break;
+        default: break;  // sliders change with Left/Right
         }
+    }
+    std::unique_ptr<Page> pick_;  // the page a long list was opened on
+    void OpenPick(const Item& it) {
+        pick_ = std::make_unique<Page>(it.label);
+        pick_->Searchable();
+        int* iv = it.ival;
+        const int cur = std::clamp(*iv, 0, static_cast<int>(it.options.size()) - 1);
+        for (std::size_t k = 0; k < it.options.size(); ++k) {
+            pick_->Button(it.options[k], [this, iv, k, cb = it.onSelect, pk = it.onPick] {
+                *iv = static_cast<int>(k);
+                if (cb) cb();
+                if (pk) pk();
+                if (stack_.size() > 1 && stack_.back().page == pick_.get()) stack_.pop_back();
+            });
+            if (static_cast<int>(k) == cur) pick_->Tag("*", Color{120, 230, 160, 255});
+            if (it.optionImage) pick_->Image(it.optionImage(static_cast<int>(k)));
+        }
+        stack_.push_back({pick_.get(), cur});
     }
 
     // Opens the root cursor's page (the dock never shows the root list itself).
@@ -2135,6 +2898,7 @@ private:
     std::vector<std::unique_ptr<Page>> pages_;
     std::vector<Frame> stack_;
     bool open_ = false, dock_ = false, tabs_ = false;
+    KeyNames keys_;
 };
 
 // Virtual-key codes (winuser.h values; spelled out so this header needs no <windows.h>).
@@ -2293,6 +3057,15 @@ public:
             q->openLastDown_.store(now, std::memory_order_relaxed);
             if (was && now - last < 500) return;
         }
+        // Select and Back count once per press too: a held Numpad 5 ran a button again at every Windows repeat (one
+        // press saved four car looks, 2026-12-13). The moving keys keep their repeat, to scroll.
+        if (const Action once = q->map_.Map(key); (once == Action::Select || once == Action::Back) && key < 256) {
+            const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            const bool was = q->onceHeld_[key].exchange(isDown != 0, std::memory_order_relaxed);
+            if (!isDown) return;
+            const long long last = q->onceLastDown_[key].exchange(now, std::memory_order_relaxed);
+            if (was && now - last < 500) return;  // a repeat (a key-up lost in the background frees it after 0.5 s)
+        }
         if (!isDown) return;
         // letters, top-row digits and space also go to the typed-text queue (Menu::Type)
         char ch = 0;
@@ -2302,10 +3075,10 @@ public:
         Action a = q->map_.Map(key);
         // a second open key chosen by the player (trainer_settings.txt menu_key), as well as the map's
         if (a == Action::None && key && key == q->extraOpen_.load(std::memory_order_relaxed)) a = Action::Open;
-        // on a page with a search, the numpad's digits type digits instead of moving (arrows, Enter and
-        // Backspace still move): typing "1800" there used to toggle favourites and spawn cars
-        if (key >= 0x60 && key <= 0x69 && q->typing_.load(std::memory_order_relaxed)) {
-            ch = static_cast<char>('0' + (key - 0x60));
+        // on a page with a search the numpad keeps moving the menu (Numpad 0 goes back): digits are typed with the
+        // keyboard's top row. Backspace erases the last typed letter (Menu::Type '\b')
+        if (key == 0x08 && q->typing_.load(std::memory_order_relaxed)) {
+            ch = '\b';
             a = Action::None;
         }
         std::lock_guard lock(q->mu_);
@@ -2341,6 +3114,8 @@ private:
     std::deque<char> chars_;
     std::atomic<bool> typing_{false}, openHeld_{false};
     std::atomic<long long> openLastDown_{0};
+    std::atomic<bool> onceHeld_[256]{};
+    std::atomic<long long> onceLastDown_[256]{};
     std::atomic<std::uint32_t> extraOpen_{0};
 };
 

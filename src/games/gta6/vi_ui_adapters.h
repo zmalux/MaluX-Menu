@@ -62,11 +62,27 @@ inline constexpr std::array<std::uint32_t, 22> kPadMenuControls{{
     Joaat("INPUT_VEH_HORN"),
 }};
 
-// Held back while a menu has the pointer: only the weapon wheel's next / previous (the mouse wheel scrolls the
-// menu). Look, shoot and aim are not: larp lets go of mouse look itself (shvi_menu_wants_pointer), and a
-// controller's sticks and triggers keep working.
-inline constexpr std::array<std::uint32_t, 2> kMouseControls{{
+// Held back while a menu has the pointer: the weapon wheel's next / previous (the mouse wheel turns the menu's pages), the
+// camera look (2026-12-13: on VODKA the camera turned with the cursor; larp lets go of mouse look itself), and everything a
+// click does: shooting, aiming and hitting, on foot and from any seat (2026-12-22). VODKA and RecodeX feed the vehicle ones
+// from the mouse's buttons themselves, past the pad. A name this build lacks disables nothing.
+inline constexpr std::array<std::uint32_t, 31> kMouseControls{{
     Joaat("INPUT_WEAPON_WHEEL_NEXT"), Joaat("INPUT_WEAPON_WHEEL_PREV"),
+    Joaat("INPUT_LOOK_LR"),           Joaat("INPUT_LOOK_UD"),
+    Joaat("INPUT_LOOK_LEFT_ONLY"),    Joaat("INPUT_LOOK_RIGHT_ONLY"),
+    Joaat("INPUT_LOOK_UP_ONLY"),      Joaat("INPUT_LOOK_DOWN_ONLY"),
+    Joaat("INPUT_ATTACK"),            Joaat("INPUT_ATTACK2"),
+    Joaat("INPUT_AIM"),               Joaat("INPUT_MELEE_ATTACK"),
+    Joaat("INPUT_MELEE_ATTACK1"),     Joaat("INPUT_MELEE_ATTACK2"),
+    Joaat("INPUT_MELEE_ATTACK_LIGHT"), Joaat("INPUT_MELEE_ATTACK_HEAVY"),
+    Joaat("INPUT_MELEE_ATTACK_ALTERNATE"), Joaat("INPUT_MELEE_BLOCK"),
+    Joaat("INPUT_VEH_ATTACK"),        Joaat("INPUT_VEH_ATTACK2"),
+    Joaat("INPUT_VEH_AIM"),           Joaat("INPUT_VEH_CAR_AIM"),
+    Joaat("INPUT_VEH_CAR_ATTACK"),    Joaat("INPUT_VEH_BOAT_AIM"),
+    Joaat("INPUT_VEH_BOAT_ATTACK"),   Joaat("INPUT_VEH_FLY_ATTACK"),
+    Joaat("INPUT_VEH_PLANE_ATTACK"),  Joaat("INPUT_VEH_PASSENGER_AIM"),
+    Joaat("INPUT_VEH_PASSENGER_ATTACK"), Joaat("INPUT_VEH_SELECT_NEXT_WEAPON"),
+    Joaat("INPUT_VEH_SELECT_PREV_WEAPON"),
 }};
 
 // Calls DISABLE_CONTROL_ACTION(group, control, disableRelated) the way the VM does:

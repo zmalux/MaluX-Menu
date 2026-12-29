@@ -60,9 +60,40 @@ static std::vector<TestCase>& Tests() { static std::vector<TestCase> t; return t
 using namespace shvi;
 
 // ------------------------------------------------------------------ joaat
+TEST(tequila_native_layout) {
+    TitleLayout title{1794606036, 0xb06d000, 0x1000, 0x5f3f966};
+    constexpr std::uintptr_t base = 0x140000000ull;
+    pe::Module m{{base, 0xb073000}, {
+        {".text", {base + title.textRva, title.textSize}, IMAGE_SCN_MEM_EXECUTE},
+        {".pcdata", {base + title.sizeOfImage, 0x4b54}, IMAGE_SCN_MEM_READ},
+        {".pctext", {base + 0xb072000, 6}, IMAGE_SCN_MEM_EXECUTE}
+    }};
+    CHECK(IsTequilaNative(m, title.timeDateStamp, title));
+    CHECK(!IsTequilaNative(m, title.timeDateStamp + 1, title));
+    m.image.size = title.sizeOfImage;
+    CHECK(IsTequilaNative(m, title.timeDateStamp, title));
+    --m.image.size;
+    CHECK(!IsTequilaNative(m, title.timeDateStamp, title));
+    ++m.image.size;
+    ++m.sections[0].range.size;
+    CHECK(!IsTequilaNative(m, title.timeDateStamp, title));
+    --m.sections[0].range.size;
+    ++m.sections[1].range.begin;
+    CHECK(!IsTequilaNative(m, title.timeDateStamp, title));
+    --m.sections[1].range.begin;
+    m.sections.pop_back();
+    CHECK(!IsTequilaNative(m, title.timeDateStamp, title));
+    m.sections.pop_back();
+    CHECK(!IsTequilaNative(m, title.timeDateStamp, title));
+}
+
 TEST(larp_mods_start_helpers) {
     CHECK(IsLarpImageName(L"larp-image-0123456789abcdef.dll"));
     CHECK(IsLarpImageName(L"LARP-IMAGE-0123.dll"));
+    CHECK(IsLarpImageName(L"clancy-image-b99f876b74d4a77f.dll"));
+    CHECK(IsLarpImageName(L"mothercore-image-b99f876b74d4a77f.dll"));
+    CHECK(IsLarpImageName(L"victory-image-b99f876b74d4a77f.dll"));
+    CHECK(!IsLarpImageName(L"game_scarlett_master.exe"));
     CHECK(!IsLarpImageName(L"larp-imag.dll"));
     CHECK(!IsLarpImageName(L"shvi_core.dll"));
     CHECK(IsLarpImageName(L"darner-image-0123456789abcdef-p01234567.dll"));
@@ -731,10 +762,10 @@ TEST(ui_search_page_filters_by_typed_words) {
     CHECK(cars.Items()[0].kind == Item::Section && m.Cursor() == 1);
     m.Handle(Action::Select);
     CHECK(spawned == 2);
-    m.Handle(Action::Back);  // erases a letter, stays on the page
+    m.Type('\b');  // Backspace erases a letter, stays on the page
     CHECK(cars.Filter() == "gr" && m.Searching());
-    m.Handle(Action::Back);
-    m.Handle(Action::Back);
+    m.Handle(Action::Back);  // Back empties the whole search, stays on the page
+    CHECK(cars.Filter().empty() && m.Searching() && cars.Items().size() == 5);
     for (char c : std::string(" bravado  ban")) m.Type(c);  // leading and doubled spaces are dropped
     CHECK(cars.Filter() == "bravado ban" && cars.Items().size() == 2 && cars.Items()[1].label == "Banshee");
     for (char c : std::string("zz")) m.Type(c);
@@ -746,8 +777,10 @@ TEST(ui_search_page_filters_by_typed_words) {
         field = field || d.text == "bravado banzz_";
     }
     CHECK(noMatch && field);
-    for (int i = 0; i < 14; ++i) m.Handle(Action::Back);  // 13 letters erased, then the page is left
-    CHECK(cars.Filter().empty() && cars.Items().size() == 5 && !m.Searching());
+    m.Handle(Action::Back);  // the whole search goes at once
+    CHECK(cars.Filter().empty() && cars.Items().size() == 5 && m.Searching());
+    m.Handle(Action::Back);  // then the page is left
+    CHECK(!m.Searching());
     CHECK(ValueText(cars.Items()[1]) == "Bravado");  // a button shows its detail on the right
 }
 
@@ -870,18 +903,92 @@ TEST(ui_button_side_action_and_live_badge) {
     CHECK(cars.Filter() == "bu" && cars.Items().size() == 1 && cars.Items()[0].label == "Bullet");
 }
 
-TEST(ui_numpad_types_digits_on_a_search_page) {
+TEST(ui_search_shows_typed_letters_and_backspace_erases) {
+    using namespace shvi::ui;
+    Menu m("TRAINER");
+    Page& cars = m.AddPage("Vehicles");
+    cars.Searchable();
+    m.Root().Submenu("Vehicles", cars);
+    cars.Section("Bravado");
+    cars.Button("Banshee", nullptr).Detail("Bravado");
+    cars.Button("Buffalo", nullptr).Detail("Bravado");
+    m.SetOpen(true);
+    m.Handle(Action::Select);
+    for (char c : std::string("ban")) m.Type(c);
+    // every list style shows what was typed (Vice Glass, Classic and Banner had no search field)
+    for (const Style& st : {ViceGlassStyle("T"), Style{}, BannerStyle("T"), ViStyle()}) {
+        bool shown = false;
+        for (const DrawCmd& d : m.Layout(st)) shown = shown || d.text.find("ban") != std::string::npos;
+        CHECK(shown);
+    }
+    CHECK(Menu::SearchLine(cars) == "Search: ban_");
+    // Backspace (typed while a search is open) erases one letter; with none left it does nothing
+    InputQueue q;
+    q.SetTyping(true);
+    InputQueue::OnKey(0x08, 1, &q);
+    CHECK(q.Pop() == Action::None && q.PopChar() == '\b');
+    m.Type('\b');
+    CHECK(cars.Filter() == "ba" && m.Searching());
+    m.Type('\b');
+    m.Type('\b');
+    m.Type('\b');
+    CHECK(cars.Filter().empty() && m.Searching() && cars.Items().size() == 3);
+    CHECK(Menu::SearchLine(cars).empty());
+    q.SetTyping(false);  // no search open: Backspace is left alone (the game's)
+    InputQueue::OnKey(0x08, 1, &q);
+    CHECK(q.PopChar() == 0);
+}
+
+TEST(ui_key_bar_and_hints_name_the_menus_own_keys) {
+    using namespace shvi::ui;
+    Menu m("TRAINER");
+    Page& sub = m.AddPage("Sub");
+    m.Root().Submenu("Sub", sub);
+    sub.Button("x", nullptr);
+    m.SetOpen(true);
+    auto has = [&](const std::string& s) {
+        for (const DrawCmd& d : m.Layout(ViceGlassStyle("T")))
+            if (d.text.find(s) != std::string::npos) return true;
+        return false;
+    };
+    CHECK(has("A / Enter  Select") && has("Enter  open"));  // the defaults
+    KeyNames k;
+    k.open = "Num 5  open      Num 0  back";
+    k.barSelect = "A / Num 5  Select";
+    k.barBack = "B / Num 0  Back";
+    k.barChange = "D-pad / Num 4 6  Change";
+    m.SetKeyNames(k);
+    CHECK(has("A / Num 5  Select") && has("B / Num 0  Back") && has("D-pad / Num 4 6  Change") && has("Num 5  open"));
+    CHECK(!has("Backspace") && !has("Enter"));
+}
+
+TEST(ui_held_select_and_back_count_once) {
+    using namespace shvi::ui;
+    InputQueue q;
+    for (int i = 0; i < 4; ++i) InputQueue::OnKey(vk::Numpad5, 1, &q);  // held: Windows repeats the key-down
+    for (int i = 0; i < 3; ++i) InputQueue::OnKey(vk::Numpad0, 1, &q);
+    for (int i = 0; i < 3; ++i) InputQueue::OnKey(vk::Numpad2, 1, &q);  // moving keys keep their repeat
+    CHECK(q.Pop() == Action::Select && q.Pop() == Action::Back);
+    CHECK(q.Pop() == Action::Down && q.Pop() == Action::Down && q.Pop() == Action::Down && q.Pop() == Action::None);
+    InputQueue::OnKey(vk::Numpad5, 0, &q);  // let go, pressed again: a new press
+    InputQueue::OnKey(vk::Numpad5, 1, &q);
+    CHECK(q.Pop() == Action::Select && q.Pop() == Action::None);
+}
+
+TEST(ui_numpad_moves_on_a_search_page) {
     using namespace shvi::ui;
     InputQueue q;
     InputQueue::OnKey(vk::Numpad8, 1, &q);  // no search open: the numpad moves
     CHECK(q.Pop() == Action::Up && q.PopChar() == 0);
     q.SetTyping(true);
-    for (std::uint32_t k : {0x61u, 0x68u, 0x60u, 0x60u}) InputQueue::OnKey(k, 1, &q);  // "1800" on the numpad
+    // a search open: the numpad still moves (it is the menu's keys), Numpad 0 goes back; digits come from the top row
+    for (std::uint32_t k : {vk::Numpad8, vk::Numpad0}) InputQueue::OnKey(k, 1, &q);
+    for (std::uint32_t k : {'1', '8', '0', '0'}) InputQueue::OnKey(k, 1, &q);  // "1800" on the top row
     InputQueue::OnKey(vk::Down, 1, &q);  // the arrows still move
     std::string typed;
     for (char c; (c = q.PopChar()) != 0;) typed += c;
     CHECK(typed == "1800");
-    CHECK(q.Pop() == Action::Down && q.Pop() == Action::None);
+    CHECK(q.Pop() == Action::Up && q.Pop() == Action::Back && q.Pop() == Action::Down && q.Pop() == Action::None);
 }
 
 TEST(ui_input_queue_keeps_typed_characters) {

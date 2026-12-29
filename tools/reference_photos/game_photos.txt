@@ -1,0 +1,34 @@
+# Pictures from the game for what tools/game_pictures does not find in the player's own files.
+# ui:<key> is a picture of the game's own ttdb_ui.ttpf that no name in the game files leads to.
+# <vehicles|weapons>|<id the menu looks for>|<file on gta.wiki>  (the police versions go by their first preset)
+vehicles|B93E52D4DD9036FF|AML205-GTAVI-FrontQuarter.png
+vehicles|2B33B0680B745963|AMLC2-GTAVI-FrontQuarter.png
+vehicles|6034E585C058FD02|Bison9001995-GTAVI-FrontQuarter.png
+vehicles|A10BB1F7EDA7D841|Streamer216C-GTAVI-FrontQuarter.png
+vehicles|7F6580222551992E|Wheelchair-GTAVI-FrontQuarter.png
+vehicles|524EE43F28963650|GooseneckTrailer-GTAVI-FrontQuarter.png
+vehicles|8AB3B730A31FA764|BoxTrailer-GTAVI-FrontQuarter-DTH.png
+vehicles|9C1EF98E53D915CF|FreightTrain-GTAVI-OfficialScreenshot-MountKalagaNationalPark06.png
+vehicles|2D3AD15FD56BCBC0|Voyager-GTAVI-FrontQuarter.png
+vehicles|1AE7FB9402B19C09|CarTrailer-GTAVI-RearQuarter-Open.png
+weapons|CECD88AB|Flasher-GTAVI-Weapon.png
+weapons|F591E1D5|Shocker-GTAVI.png
+vehicles|00000000272B583F|PoliceBison1800-GTAVI-FrontQuarter.png
+vehicles|00000000825481B7|PoliceBlast-GTAVI-FrontQuarter.png
+vehicles|00000000845C4327|PoliceBuffalo2019-GTAVI-FrontQuarter.png
+vehicles|00000000FB5578D8|PoliceBuzzard-GTAVI-FrontQuarter-VCPD.jpg
+vehicles|00000000087D0BC4|PoliceGauntletHellfire-GTAVI-FrontQuarter.png
+vehicles|00000000F6263CCA|PoliceGranger-GTAVI-FrontQuarter-VDPD.png
+vehicles|0000000082D4A58C|PoliceLandstalkerXL-GTAVI-FrontQuarter-VDPD-TRT1.png
+vehicles|0000000025A217E7|PoliceLowline-GTAVI-FrontQuarter.png
+vehicles|00000000B6213FB3|PoliceMontagne-GTAVI-FrontQuarter.png
+vehicles|000000000948AC66|PoliceRiot-GTAVI-FrontQuarter.png
+vehicles|000000008BDE041C|PoliceStanierG2-GTAVI-FrontQuarter.png
+vehicles|00000000526BC3A0|PoliceStockade-GTAVI-FrontQuarter-KCSO.png
+weapons|EBA4BBDE|ui:BA8ACBEF17BD1512
+weapons|0208AC5F|ui:7B5D1ECCE954BB67
+weapons|2B14D923|ui:64C592969CD36DA9
+weapons|6D3C24F6|ui:DDF9FCAAB86696A1
+weapons|1D1EABBB|ui:3A99760567D08B64
+vehicles|000000001E3584FF|ui:665CDE55A0FB2618
+weapons|74FBF8D2|ui:8881F24B3AC9FEC8

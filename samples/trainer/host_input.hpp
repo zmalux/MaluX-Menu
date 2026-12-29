@@ -58,6 +58,20 @@ inline constexpr int kCurrentReading = 4, kRelease = 2, kKeyCount = 14, kKeyStat
 // 0 the title's pad as it is, 1 no buttons (sticks and triggers still drive), 2 the pad at rest, 3 only the right
 // stick (the camera) left.
 inline std::atomic<int> g_padGate{0};
+// The menu's window has the mouse (2026-12-22): the layer makes the triggers, RB and R3 out of the mouse's buttons and can
+// make the right stick out of its motion, whatever g_padGate lets through. The stick rests, and so do the triggers and
+// buttons while a mouse button is down and a moment after.
+inline std::atomic<bool> g_mouseGate{false};
+inline std::atomic<unsigned long long> g_mouseHeld{0};  // GetTickCount64 when a mouse button was last seen down
+inline bool MouseHeld() {
+    for (const int vk : {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2})
+        if (GetAsyncKeyState(vk) & 0x8000) return true;
+    return false;
+}
+inline void GateMouse(GiPad& p, bool held) {
+    p.rx = p.ry = 0;
+    if (held) p.lt = p.rt = 0, p.buttons = 0;
+}
 // Asks whether the title may see a key (virtual-key code) now: nullptr lets every key through.
 inline std::atomic<bool (*)(int)> g_keyHidden{nullptr};
 
@@ -74,6 +88,11 @@ inline bool __stdcall PadDetour(void* reading, GiPad* out) {
         if (gate == 2) *out = GiPad{};
         else if (gate == 1) out->buttons = 0;
         else if (gate == 3) *out = GiPad{0, 0, 0, 0, 0, out->rx, out->ry};
+        if (g_mouseGate.load(std::memory_order_relaxed)) {
+            const unsigned long long now = GetTickCount64();
+            if (MouseHeld()) g_mouseHeld.store(now, std::memory_order_relaxed);
+            GateMouse(*out, now - g_mouseHeld.load(std::memory_order_relaxed) < 150);
+        }
     }
     return ok;
 }
@@ -283,6 +302,7 @@ inline bool PatchSlot(void** slot, void* detour, void** original) {
 // Puts the layer's methods back (the plugin is being unloaded: the detours go with it).
 inline void Restore() {
     g_padGate.store(0);
+    g_mouseGate.store(false);
     g_keyHidden.store(nullptr);
     while (g_patchedCount > 0) {
         const Patched& p = g_patched[--g_patchedCount];

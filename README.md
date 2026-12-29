@@ -1,8 +1,8 @@
 <h1 align="center">MaluX Menu</h1>
 
 <p align="center">
-  <b>A free, open-source story-mode mod menu for GTA VI on PC</b>, run by <b>RecodeX / VODKA</b>, <b>LarpCity Neo</b> or <b>larp</b>.<br>
-  Four themes with animated mascots, a menu in Portuguese, English, French, Spanish, Chinese and Arabic, keyboard and controller.<br>
+  <b>A free, open-source story-mode mod menu for GTA VI on PC</b>, run by <b>RecodeX / VODKA</b>, <b>Tequila</b>, <b>LarpCity Neo</b> or <b>larp</b>.<br>
+  Five themes with animated mascots, a menu in Portuguese, English, French, Spanish, Chinese and Arabic, keyboard and controller.<br>
   You supply your own legally obtained copy of the game.
 </p>
 
@@ -13,7 +13,7 @@
 > options on top (below), and follows Chiev VI's releases.
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.7.0-purple">
+  <img alt="version" src="https://img.shields.io/badge/version-0.7.7x-purple">
   <img alt="scope" src="https://img.shields.io/badge/scope-story%20mode%20only-green">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
@@ -24,23 +24,48 @@
 >
 > **Story mode only.** The menu switches itself off in any online mode, and there is no online feature.
 
+<p align="center">
+  <a href="https://github.com/zmalux/MaluX-Menu/releases/tag/v.0.7.7x"><b>Download v.0.7.7x</b></a> ·
+  <a href="#whats-new-in-v077x">What's new</a> · <a href="#themes">Themes</a>
+</p>
+
 ## Themes
 
-Settings > Theme. Each theme has its own colours and an animated mascot above the menu.
+<p align="center"><img src="docs/images/malux-077x-themes.png" alt="Five MaluX Menu themes with animated mascots" width="920"></p>
 
-<p align="center"><img src="docs/images/themes.jpg" alt="The four themes: Watch Dogs, Pride, MiMi, Yoru"></p>
+Choose a theme in **Settings > Theme**. Each has its own animated banner, mascot, particles, colors and cursor.
 
-| Watch Dogs | Pride | MiMi | Yoru |
-| --- | --- | --- | --- |
-| Neon on black, glitches, a hooded figure with a pulsing face, off to the side | Pink to blue, a dancing cat | Warm brown, a girl with bones floating around | White paper, black ink, red accent |
+| Theme | Appearance |
+| --- | --- |
+| **Pride** | Soft pink, violet and blue gradients, clouds, rainbow and a playful cat. |
+| **Pride Night** | Dark plum and blue glass, stars, moon and the Pride mascot. |
+| **MiMi** | Warm chocolate, cream and amber highlights with floating paws. |
+| **Yoru** | Black ink, white paper, a red sun and drifting petals. |
+| **Watch Dogs** | Black with cyan and magenta accents, city lights and an animated hooded figure. |
+
+### New mouse window
+
+A wide, mouse-driven interface with sidebar navigation, search, grouped settings and a visual vehicle grid. Keyboard and controller navigation remain available.
+
+<p align="center"><img src="docs/images/malux-077x-window.png" alt="MaluX's sidebar interface across the five themes and its visual vehicle grid" width="920"></p>
+
+### Custom cursors
+
+<p align="center"><img src="docs/images/malux-077x-cursors.png" alt="Five custom cursor styles and their hover variants" width="800"></p>
+
+### Clothing and item previews
+
+Browse garments piece by piece, filter by category and color, and save outfits. Vehicle and weapon lists show preview images and real names when available.
+
+<p align="center"><img src="docs/images/malux-077x-clothing.png" alt="Clothing categories and dress selection in the Pride theme" width="920"></p>
 
 ## What MaluX Menu adds to Chiev VI
 
 **Look and feel**
-- **Four themes** with their own colours and animated mascots drawn behind the menu: **Watch Dogs** (default: neon on
+- **Five themes** with their own colours and animated mascots drawn behind the menu: **Watch Dogs** (default: neon on
   black, a hooded figure with a breathing body, pulsing face and glitches, an animated logo in the banner, drifting
-  glitch shapes), **Pride** (pink to blue, a dancing cat), **MiMi** (warm brown, a girl with floating bones) and
-  **Yoru** (white paper, black ink, red accent). The chosen theme is kept and applied from the first frame.
+  glitch shapes), **Pride** (pink to blue, a dancing cat), **MiMi** (warm brown, a girl with floating bones),
+  **Yoru** (white paper, black ink, red accent), and **Pride Night** (dark plum glass, moon and stars). The chosen theme is kept and applied from the first frame.
 - The **MaluX** banner with its heart, startup notice in the theme's colours, OFF switches readable on light themes.
 - **Pictures beside the outfit lists:** all 353 outfits of Lucia and Jason, shipped in the installer.
 - Each **weapon row names the real gun** it looks like (Colt M1911, Desert Eagle, Glock 17, MP5, M4, AKM, Barrett M82...).
@@ -65,6 +90,16 @@ Settings > Theme. Each theme has its own colours and an animated mascot above th
   inside the folder a zip was unpacked into, and the controller gate works with RecodeX's hosted start.
 - The installer ships the crash reporter, and Uninstall removes everything it installed.
 - No path or name of the build PC inside the shipped files.
+
+## What's new in v.0.7.7x
+
+- Five themes with animated mascots and custom mouse cursors.
+- Mouse-driven sidebar window, search, keyboard and controller controls.
+- Vehicle, weapon and garment browsing with preview images and real names where available.
+- Tequila Classic and Native support. Both modes use the same mods folder.
+- Installer updates the shared core without changing saved menu settings.
+
+The Native mode's image layout and native table have been checked offline; in-game validation is still pending.
 
 ## What's new in 0.7.0
 
@@ -124,15 +159,18 @@ Options not yet confirmed in the game are marked **EXP** and stay hidden unless 
   **[VODKA](https://github.com/skuza-oss/vodka)** or RecodeX (`vodka.exe` / `RecodeX.exe`, v0.5.x) and
   **[LarpCity Neo](https://github.com/larpcity/larpcity-neo)** (`LarpNeo\bin\larp.exe`) work too: they load mods
   from a `mods` folder the same way.
-- **A keyboard with a numpad, or a controller.**
+- **Tequila**: Classic and Native renderer modes use the same `mods` folder. Native mode has been checked offline, with in-game testing pending.
+- **A keyboard, mouse or controller.**
 
 Older larp or VIctory: see [Other layers](#other-layers-older-larp-victory).
 
 ## Install
 
+For this update, download the new installer directly rather than relying on the updater in older releases.
+
 > [!TIP]
 > **Two clicks.** Download **`MaluX-Menu.exe`** from the [latest release](../../releases/latest), close the
-> game, run it, pick your game folder and your larp, VODKA or LarpNeo folder, press **Install**. Then start larp the way you always
+> game, run it, pick your game folder and your Tequila, larp, VODKA or LarpNeo folder, press **Install**. Then start your compatibility layer the way you always
 > do, load your story save and press **F4**.
 
 The installer has the menu built in. It downloads nothing and sends nothing anywhere. It checks your
@@ -146,6 +184,7 @@ Windows may show "Windows protected your PC" because the file isn't signed: clic
 <Larp>\mods\shvi_core.dll           (or <Larp>\bin\mods, or %LOCALAPPDATA%\larp\mods)
 <VODKA>\mods\shvi_core.dll          (VODKA: the folder with vodka.exe; it reads no other mods folder)
 <LarpNeo>\mods\shvi_core.dll        (LarpCity Neo: or LarpNeo\bin\mods, or %LOCALAPPDATA%\larp-neo\mods)
+<Tequila>\mods\shvi_core.dll        (Classic and Native)
 <game>\shvi\shvi_core.dll
 <game>\shvi\plugins\trainer.asi
 <game>\shvi\natives\1794606036.json

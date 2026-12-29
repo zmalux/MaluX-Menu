@@ -31,6 +31,7 @@
 #include "shvi/shvi.h"
 
 #include <windows.h>
+#include <psapi.h>
 
 #include <shellapi.h>
 
@@ -91,6 +92,12 @@ LRESULT CALLBACK HookedWndProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
     // the camera (and shoot) from WM_INPUT, so moving or clicking in the menu would move the game. DefWindowProc
     // still frees the input buffer.
     if (msg == WM_INPUT && uiwin::WantsPointer()) return DefWindowProcW(hwnd, msg, w, l);
+    // Presses too: VODKA and RecodeX also latch the buttons from these. Releases go through, so none stays held.
+    if ((msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK || msg == WM_RBUTTONDOWN || msg == WM_RBUTTONDBLCLK || msg == WM_MBUTTONDOWN ||
+         msg == WM_MBUTTONDBLCLK || msg == WM_XBUTTONDOWN || msg == WM_XBUTTONDBLCLK) &&
+        uiwin::WantsPointer())
+        return 0;
+    if (msg == WM_SETCURSOR && LOWORD(l) == HTCLIENT && uiwin::HideOsCursor()) return TRUE;  // the menu draws its own
     if (auto ev = TranslateKeyMessage(msg, w, l); ev && !g->guard.Latched()) {
         static std::atomic<int> logged{0};
         if (ev->down && logged.fetch_add(1) < 20) SHVI_LOG("keyboard: key 0x%02X down", ev->vk);
@@ -593,11 +600,12 @@ int FinishStart(std::unique_ptr<Core> core, pe::Module exe, ResolveResult rr, st
 // Proxy: the process image is the game. Hosted: the host (VIctory) calls us before title code
 // runs, so Resolve runs once here and a Retry finishes on a background thread instead of
 // blocking the host. Runner: a runner (larp) mapped the title itself and the log is open.
-enum class StartKind { Proxy, Hosted, Runner };
+enum class StartKind { Proxy, Hosted, Runner, TequilaNative };
 
 const char* StartKindName(StartKind kind) {
     switch (kind) {
     case StartKind::Hosted: return "hosted";
+    case StartKind::TequilaNative: return "Tequila Native";
     case StartKind::Runner: return "runner";
     default: return "proxy";
     }
@@ -634,8 +642,8 @@ void StartCrashReports(const HostInfo& host, StartKind kind) {
     else SHVI_LOG("crash reports: not started: %s", error.c_str());
 }
 
-int Start(HostInfo hostIn, StartKind kind) {
-    const bool hosted = kind == StartKind::Hosted;
+int Start(HostInfo hostIn, StartKind kind, DWORD originalSize = 0) {
+    const bool hosted = kind == StartKind::Hosted || kind == StartKind::TequilaNative;
     auto core = std::make_unique<Core>();
     core->host = std::move(hostIn);
     HostInfo& host = core->host;
@@ -682,6 +690,14 @@ int Start(HostInfo hostIn, StartKind kind) {
     if (!exe) {
         overlay::SetEnabled(false);
         return SHVI_E_UNSUPPORTED;
+    }
+    if (kind == StartKind::TequilaNative) {
+        // Limit only our scanner's view. Leave the host's PE headers alone.
+        exe->image.size = originalSize;
+        std::erase_if(exe->sections, [&](const pe::Section& sec) {
+            return !exe->image.Contains(sec.range.begin, sec.range.size);
+        });
+        SHVI_LOG("Tequila Native: original title layout, %lu bytes", originalSize);
     }
     std::string scanLog;
     ResolveResult rr = core->profile->Resolve(host, *exe, &scanLog);
@@ -741,9 +757,9 @@ int StartOnce(int (*start)(const void*), const void* arg) {
 }
 
 // ---------------------------------------------------------------- mods-folder start (larp, Darner)
-// larp and Darner load every DLL in their mods folders before they map the title, and call nothing
-// in them afterwards. So with no host patch we ask Windows to tell us about DLL loads, spot the
-// prepared title copy (larp-image-* / darner-image-*.dll) matching the game exe (from the command
+// larp and Darner load every DLL in their mods folders before they map the title (Tequila 0.7: once it is
+// mapped and bound, see RecordLoaded), and call nothing in them afterwards. So with no host patch we ask Windows to tell us about DLL loads, spot the
+// prepared title copy (larp-image-* / clancy-image-* / darner-image-*.dll) matching the game exe (from the command
 // line, LARP_GAME_DIR / DARNER_GAME_DIR, or shvi-game-dir.txt beside this DLL), wait for the host
 // to bind its imports, then start hosted exactly as victory_on_title_mapped would.
 // Off when SHVI_LOAD_DLLS / LARP_LOAD_DLLS / DARNER_LOAD_DLLS is set (a patched host calls us
@@ -773,6 +789,34 @@ VOID CALLBACK OnDllNotify(ULONG reason, const LoadedData* d, PVOID) {
     SetEvent(g_event);
 }
 
+// Tequila loads the mods folder after it has mapped the title: no notification comes for an image that is already
+// there, so look through the loaded modules once. Call with the notification registered (none is missed in between;
+// one seen twice does no harm) and outside the loader lock.
+void RecordLoaded() {
+    std::vector<HMODULE> mods(1024);
+    DWORD need = 0;
+    for (int tries = 0; tries < 4; ++tries) {
+        const DWORD room = static_cast<DWORD>(mods.size() * sizeof(HMODULE));
+        if (!K32EnumProcessModules(GetCurrentProcess(), mods.data(), room, &need)) return;
+        if (need <= room) break;
+        mods.resize(need / sizeof(HMODULE) + 64);
+    }
+    mods.resize(std::min<std::size_t>(mods.size(), need / sizeof(HMODULE)));
+    bool any = false;
+    for (HMODULE m : mods) {
+        wchar_t path[MAX_PATH * 2];
+        const DWORD n = GetModuleFileNameW(m, path, static_cast<DWORD>(std::size(path)));
+        if (n == 0 || n >= std::size(path)) continue;
+        std::wstring_view name(path, n);
+        if (const auto slash = name.find_last_of(L"\\/"); slash != std::wstring_view::npos) name.remove_prefix(slash + 1);
+        if (!IsLarpImageName(name)) continue;
+        AcquireSRWLockExclusive(&g_lock);
+        if (g_count < kMaxImages) g_bases[g_count++] = m, any = true;
+        ReleaseSRWLockExclusive(&g_lock);
+    }
+    if (any) SetEvent(g_event);
+}
+
 void Unregister() {
     if (!g_cookie) return;
     if (auto fn = reinterpret_cast<UnregisterFn>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "LdrUnregisterDllNotification")))
@@ -788,9 +832,7 @@ bool ReadAt(HANDLE f, std::uint64_t off, void* buf, DWORD len) {
 }
 
 // What we know of the original exe: to tell the title image from title DLLs, and when its imports are bound.
-struct TitleFile {
-    DWORD timeDateStamp = 0;
-    DWORD sizeOfImage = 0;
+struct TitleFile : TitleLayout {
     DWORD slotRva = 0;          // first IAT slot of the last import descriptor; 0 = none
     std::uint64_t slotFile = 0;  // its value in the file (unbound)
 };
@@ -821,6 +863,11 @@ bool ReadTitleFile(const std::wstring& path, TitleFile* out) {
         const auto& dir = nt.OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
         if (!secs.empty() && ReadAt(f, secOff, secs.data(), DWORD(secs.size() * sizeof(IMAGE_SECTION_HEADER))) &&
             dir.VirtualAddress && dir.Size >= sizeof(IMAGE_IMPORT_DESCRIPTOR)) {
+            for (const auto& sec : secs) {
+                if (std::memcmp(sec.Name, ".text\0\0", IMAGE_SIZEOF_SHORT_NAME) != 0) continue;
+                out->textRva = sec.VirtualAddress;
+                out->textSize = sec.Misc.VirtualSize;
+            }
             if (std::uint64_t at = toFile(dir.VirtualAddress)) {
                 IMAGE_IMPORT_DESCRIPTOR last{}, d{};
                 for (int i = 0; i < 4096 && ReadAt(f, at + i * sizeof(d), &d, sizeof(d)) && d.Name; ++i) last = d;
@@ -888,11 +935,11 @@ std::wstring TitleExePath() {
         exe = PickLarpTitleExe(args);
         for (int i = 1; exe.empty() && i < argc; ++i) {  // any existing .exe argument
             std::wstring a(argv[i]);
-            if (a.size() > 4 && _wcsicmp(a.c_str() + a.size() - 4, L".exe") == 0 && IsFile(a)) exe = a;
+            if (AnyProfileMatches(a) && IsFile(a)) exe = a;
         }
         LocalFree(argv);
     }
-    for (const wchar_t* var : {L"LARP_GAME_DIR", L"DARNER_GAME_DIR"}) {  // the host's game folder
+    for (const wchar_t* var : {L"LARP_GAME_DIR", L"CLANCY_GAME_DIR", L"MOTHERCORE_GAME_DIR", L"LUNA_GAME_DIR", L"VICTORY_GAME_DIR", L"DARNER_GAME_DIR"}) {  // the host's game folder
         if (!exe.empty()) break;
         wchar_t dir[MAX_PATH * 2];
         DWORD n = GetEnvironmentVariableW(var, dir, static_cast<DWORD>(std::size(dir)));
@@ -918,6 +965,23 @@ DWORD WINAPI Waiter(void*) {
         Unregister();
         return 0;
     }
+    // The native loader binds imports before loading mods, and uses its own
+    // import directory. The classic wait for the original IAT is inapplicable.
+    HMODULE main = GetModuleHandleW(nullptr);
+    if (auto image = pe::Module::FromLoaded(main)) {
+        auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(main);
+        auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(image->image.begin + dos->e_lfanew);
+        if (IsTequilaNative(*image, nt->FileHeader.TimeDateStamp, title)) {
+            Unregister();
+            return static_cast<DWORD>(StartOnce(
+                [](const void* p) {
+                    auto* layout = static_cast<const TitleFile*>(p);
+                    auto host = HostInfoFromTitle(GetModuleHandleW(nullptr), g_exePath);
+                    return Start(std::move(host), StartKind::TequilaNative, layout->sizeOfImage);
+                }, &title));
+        }
+    }
+    RecordLoaded();
     int seen = 0;
     for (;;) {
         WaitForSingleObject(g_event, INFINITE);
@@ -945,7 +1009,7 @@ DWORD WINAPI Waiter(void*) {
 void Arm() {
     wchar_t v[8];
     if (GetEnvironmentVariableW(L"SHVI_LOAD_DLLS", v, 8) || GetEnvironmentVariableW(L"LARP_LOAD_DLLS", v, 8) ||
-        GetEnvironmentVariableW(L"DARNER_LOAD_DLLS", v, 8))
+        GetEnvironmentVariableW(L"DARNER_LOAD_DLLS", v, 8) || GetEnvironmentVariableW(L"VICTORY_LOAD_DLLS", v, 8))
         return;
     if (GetEnvironmentVariableW(L"SHVI_NO_MODS_START", v, 8) && v[0] == L'1') return;
     // A proxy start (the game exe is the process image) needs none of this.

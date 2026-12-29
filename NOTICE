@@ -71,6 +71,9 @@ Other credits
   clothes in place (src/games/gta6/vi_kerosene.h), police car versions by
   preset, weather and rain/snow timecycle settings, and the 166 weather types
   (samples/trainer/trainer_weather_types.inc, Kerosene's licence in its header).
+  From Kerosene 0.11.0 src/vehmods.cpp: Vehicle Mods, paint and nitrous
+  (samples/trainer/trainer_vehmods.inc; the paint catalog from pull request #23
+  by Marek-Codex, offsets from letilav0/VISE, MIT).
   From Kerosene 0.10: the squad orders (recruit or attack the person you
   aimed at, follow, hold, ride along, keep up, after src/bodyguards.cpp),
   No ragdoll held every frame with the ragdoll blocking
@@ -83,15 +86,45 @@ Other credits
   (mzaawy #49: the widened range at image + 0x0A94B7A8), Criminal Profile,
   No Key Needed (Gamen0ut #54), Refuel and Infinite Fuel, and Play as Nearest
   NPC (woxa99 #20), in samples/trainer/trainer.hpp.
+  From Kerosene 0.11.0 (v0.7.2): Super Jump with its height and Jump Forward
+  (src/player.cpp, Gamen0ut #67), Grip (src/vehicles.cpp downforce, Gamen0ut
+  #71), Auto Drive's driving styles, road-node target, arrival, moved
+  waypoint and take-over (src/autodrive.cpp, akarakalp #94), Remember Options
+  (#59) and Key Bindings with Ctrl, Shift or Alt (#109), in
+  samples/trainer/trainer.hpp.
+  From Kerosene 0.10.1 (src/animals.cpp): Animal Controls (attack with a
+  pounce and bite, jump or hop, call, held still, birds fly toward the
+  camera), in samples/trainer/trainer.hpp.
   WorldSmith Trainer VI (https://gitlab.com/WorldSmithVI/WorldSmithTrainerVI,
   GPL-3.0-or-later): the flying car (src/flycar.rs), the teleport gun and
-  sitting in a hit vehicle (src/weapons.rs), and into the nearest train.
+  sitting in a hit vehicle (src/weapons.rs), and into the nearest train;
+  v0.7.2: the quick menu (one key or controller combination opens the menu
+  on Favourites, WorldSmith #63).
   larp-trainer (Yoshi-233, https://github.com/Yoshi-233/larp-trainer,
   GPL-3.0): hunger and fatigue (ped attributes 9 and 10), logging bench press
   and treadmill sets, clearing police attention (faction crimes), and
-  unlimited stamina by the depletion multiplier.
+  unlimited stamina by the depletion multiplier. Its Set balance for the stash
+  is what Money > Stash does, through Kerosene's wallet (below).
   Palmline (Raxu14, https://github.com/Raxu14/palmline, GPL-3.0): the Drive,
-  Chaos and Calm presets.
+  Chaos and Calm presets; its search (core/src/menu.rs rank, search_hits and
+  SYNONYMS) in sdk/include/shvi/ui.hpp RankedSearch, used by Search every option.
+  worldsmith by worldsmithh (worldsmith-prone-firing, Zyder99's edition,
+  https://github.com/Zyder99/worldsmith-prone-firing, GPL-3.0-or-later with the
+  attribution term of its NOTICE.md): Prone, from core/src/prone.rs and
+  core/src/prone_lab.rs, in samples/trainer/trainer_prone.inc.
+  Kerosene 0.10.1 src/wallet.cpp (MIT; it credits KillianG/gta6-mod-sdk
+  src/game/wallet.cpp, MIT, and letilav0/VISE vise-menu, MIT): wallet, bank
+  and stash through the game's own inventory code, in
+  src/games/gta6/vi_wallet.h.
+  lightbar (keiranross, https://github.com/keiranross/lightbar, GPL-3.0):
+  the siren in stages (tap: lights, lights and siren, off).
+  ViceNativeELS (paulohenriquekavasouza,
+  https://github.com/paulohenriquekavasouza/ViceNativeELS, MIT, Copyright (c)
+  2026 paulohenriquekavasouza): emergency lights, siren, light patterns and
+  siren blip.
+  Open All Interiors V1 (AvixWinner, https://github.com/AvixWinner/open-all-interiors,
+  GPL-3.0): the interior list and teleport, unlocking story places and doors,
+  and weapons usable indoors (samples/trainer/trainer_interiors.inc).
   From Kerosene 0.9 (MIT): Defend you (src/bodyguards.cpp scanFoes), the
   detached freecam in its no-clip mode, Ghost observer and Move player to
   camera (src/freecam.cpp), the ESP boxes, health bars, tracers, off-screen
@@ -121,6 +154,8 @@ Other credits
   group as default, config flags, combat attributes, buddy link, loyalty
   kept every second) and bringing the other protagonist before a switch,
   in samples/trainer/trainer.hpp.
+  From VISE's Graphics helpers (animpostfx_play / animpostfx_stop): the
+  blur behind the menu (StepMenuBlur in samples/trainer/trainer.hpp).
   ViceHook (0x000NULL): the idea of ticking inside a game script, which the
   extra creation ticks follow (src/games/gta6/gta6_profile.cpp).
   M0 Mod Menu (GPL-3.0): the game addresses and calls for moving the player

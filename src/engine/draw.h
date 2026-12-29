@@ -51,7 +51,8 @@ using Frame = std::vector<Item>;
 // UI_DRAW_RECT_EX's flags: a gradient, and which way it runs; then the corners `radius` rounds.
 inline constexpr int kRectGradient = 1, kRectVertical = 2;
 // UI_DRAW_IMAGE's fit: stretch to the rect, whole picture inside it (letterboxed), or fill it (cropped).
-inline constexpr int kImageStretch = 0, kImageContain = 1, kImageCover = 2;
+// kImagePointer: the menu's own mouse pointer, stretched; x and y are its corner from where the mouse is as the frame is shown.
+inline constexpr int kImageStretch = 0, kImageContain = 1, kImageCover = 2, kImagePointer = 3;
 inline constexpr int kCornerTopLeft = 1 << 4, kCornerTopRight = 1 << 5, kCornerBottomLeft = 1 << 6, kCornerBottomRight = 1 << 7;
 
 class DrawList {

@@ -1,9 +1,11 @@
+#include <functional>
 #include <atomic>
 #include <thread>
 #include <chrono>
 // Trainer logic against a fake host: which natives each feature calls, with which cells, and that
 // nothing is called when the native table does not bind what a feature needs.
 #include "../samples/trainer/trainer.hpp"
+#include "../samples/trainer/theme_decor.hpp"
 
 #include <cstdio>
 #include <filesystem>
@@ -35,11 +37,14 @@ std::vector<shvi_entity_ref> g_vehicles, g_peds;
 std::uint64_t H(const char* n) { return shvi::sdk::EngineHash(n); }
 void Init(std::uint64_t h) { g_hash = h; g_args.clear(); }
 void Push(std::uint64_t v) { g_args.push_back(v); }
+// A test's own answer to a call, after g_results (it may write through pointer arguments and set g_ret).
+std::function<void(std::uint64_t, const std::vector<std::uint64_t>&)> g_onCall;
 std::uint64_t* CallFn() {
     g_calls.push_back({g_hash, g_args});
     std::memset(g_ret, 0, sizeof(g_ret));
     if (auto it = g_results.find(g_hash); it != g_results.end())
         for (std::size_t i = 0; i < it->second.size() && i < 4; ++i) g_ret[i] = it->second[i];
+    if (g_onCall) g_onCall(g_hash, g_args);
     return g_ret;
 }
 int Exists(std::uint64_t h) { return g_bound.count(h) ? 1 : 0; }
@@ -88,6 +93,7 @@ void Reset(bool bindAll) {
     g_log.clear();
     g_vehicles.clear();
     g_peds.clear();
+    g_onCall = nullptr;
     g_results[H("PLAYER_PED_ID")] = {kPed.lo, kPed.hi};
     if (bindAll)
         for (const auto& m : trainer::kNativeMeta) g_bound.insert(H(m.name));
@@ -172,7 +178,7 @@ void TestExperimentalGate() {
     CHECK(proofs->experimental);
     fx.t.settings.allowExperimental = true;
     CHECK(fx.t.Activate(*refill) && Count("_SPECIAL_ABILITY_SET_ACTIVATE") == 1);
-    CHECK(fx.t.Label(*refill).rfind("[exp] ", 0) == 0);
+    CHECK(fx.t.Label(*refill) == refill->label);  // experimental rows that are on show no badge (2026-12-12)
     // FRO Trainer: on by default, and no switch for it in Settings
     trainer::Trainer fresh;
     CHECK(fresh.settings.allowExperimental);
@@ -284,6 +290,28 @@ void TestTeleportMovesTheVehicleWhenDriving() {
     CHECK(c->args[2] == PackXY(10.0f, 20.0f) && c->args[3] == F(30.0f));
 }
 
+// The engine teleport takes the car along: its "keep vehicle" flag is on only in a car, and the heading is the car's.
+void TestEngineTeleportKeepsTheCar() {
+    Fixture fx;
+    g_results[H("IS_WAYPOINT_ACTIVE")] = {1};
+    g_results[H("_GET_WAYPOINT_COORDS")] = {PackXY(100.0f, -200.0f), F(0.0f)};
+    g_results[H("GET_ENTITY_COORDS")] = {PackXY(1.0f, 2.0f), F(44.0f)};
+    g_results[H("GET_PLAYER_INDEX")] = {7};
+    fx.t.Activate("tp.waypoint");
+    const Call* e = Last("START_PLAYER_TELEPORT");
+    CHECK(e && e->args.size() == 10 && e->args[4] == 0);  // on foot
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    fx.Frame();
+    CHECK(fx.t.Context().inVehicle);
+    g_results[H("IS_PLAYER_TELEPORT_ACTIVE")] = {0};
+    fx.Frame(300);
+    fx.t.Activate("tp.waypoint");
+    e = Last("START_PLAYER_TELEPORT");
+    CHECK(e && e->args.size() == 10 && e->args[4] == 1);  // in a car: the car comes too
+    const Call* h = Last("GET_ENTITY_HEADING");
+    CHECK(h && h->args.size() >= 2 && h->args[0] == kVeh.lo && h->args[1] == kVeh.hi);
+}
+
 void TestWaypoint() {
     Fixture fx;
     g_results[H("IS_WAYPOINT_ACTIVE")] = {0};
@@ -336,6 +364,23 @@ void TestWaypoint() {
     fx.t.Find("tp.z")->f = std::numeric_limits<float>::infinity();
     fx.t.Activate("tp.go");
     CHECK(Count("SET_ENTITY_COORDS") == moves);
+}
+
+// Go to a mission start (VISE's catalog): the player is moved to the mission's start point; no script is started.
+void TestMissionStart() {
+    Fixture fx;
+    g_results[H("GET_PLAYER_INDEX")] = {7};
+    g_results[H("GET_ENTITY_COORDS")] = {PackXY(1.0f, 2.0f), F(44.0f)};
+    trainer::Feature* m = fx.t.Find("mission.start");
+    CHECK(m && m->options.size() == 28 && m->options[2] == "Buck Me");
+    m->i = 2;
+    fx.t.Activate("mission.gostart");
+    const Call* e = Last("START_PLAYER_TELEPORT");
+    CHECK(e && e->args.size() == 10 && e->args[1] == PackXY(-2689.2f, -6149.8f) && e->args[2] == F(4.8f));
+    m->i = 99;  // out of the list: nothing moves
+    const int moves = Count("START_PLAYER_TELEPORT");
+    fx.t.Activate("mission.gostart");
+    CHECK(Count("START_PLAYER_TELEPORT") == moves);
 }
 
 void TestTimeAndWeather() {
@@ -472,8 +517,9 @@ void TestMenuBuilds() {
     }
     CHECK(sawPlayer && !sawCount);  // no option counts next to the pages (2026-12-09 menu plan)
     // the vehicle page comes first; without a catalog it says it is waiting for one
-    CHECK(menu.Root().Items()[0].label == "Favourites");  // favourites first (2026-12-09 menu plan), then the vehicles
-    CHECK(menu.Root().Items()[1].label == "Player");
+    CHECK(menu.Root().Items()[0].label == "Search the menu" && menu.Root().Items()[0].searchBox);  // 2026-12-22: a search box on top
+    CHECK(menu.Root().Items()[1].label == "Favourites");
+    CHECK(menu.Root().Items()[2].label == "Player");
     {  // Spawn vehicle is the first row of Vehicles (17 pages down to 8)
         const shvi::ui::Page* veh = nullptr;
         for (const auto& it : menu.Root().Items())
@@ -482,7 +528,8 @@ void TestMenuBuilds() {
         CHECK(veh && veh->Items()[0].page->Items().size() == 1 && veh->Items()[0].page->Items()[0].dim);
     }
     // open the Player page (Body and gym on top since 2026-12-11, then a section heading) and toggle its first option
-    menu.Handle(shvi::ui::Action::Down);
+    menu.Handle(shvi::ui::Action::Down);  // Favourites
+    menu.Handle(shvi::ui::Action::Down);  // Player
     menu.Handle(shvi::ui::Action::Select);
     CHECK(menu.Current().Items()[0].label == "Body and gym" && menu.Current().Items()[1].kind == shvi::ui::Item::Section &&
           menu.Cursor() == 0);
@@ -645,6 +692,34 @@ void TestFirstPersonEntry() {
 #endif
 }
 
+// 2026-12-15: settings from before 2026-12-09 (no show_experimental line) keep every option; newer files keep their choice.
+void TestExperimentalKeptForOldSettings() {
+    const std::string file = (std::filesystem::temp_directory_path() / "fro_trainer_settings_exp_test.txt").string();
+    auto write = [&](const char* text) {
+        std::FILE* f = std::fopen(file.c_str(), "w");
+        std::fputs(text, f);
+        std::fclose(f);
+    };
+    write("menu_size_percent 100\nlanguage en\n");
+    {
+        trainer::Trainer t;
+        t.SetSettingsFile(file);
+        CHECK(t.settings.showExperimental && t.settings.experimentalNoticed);
+    }
+    write("show_experimental 0\n");
+    {
+        trainer::Trainer t;
+        t.SetSettingsFile(file);
+        CHECK(!t.settings.showExperimental && !t.settings.experimentalNoticed);
+    }
+    std::remove(file.c_str());
+    {
+        trainer::Trainer t;  // a new install: hidden, the hint not shown yet
+        t.SetSettingsFile(file);
+        CHECK(!t.settings.showExperimental && !t.settings.experimentalNoticed);
+    }
+}
+
 void TestMenuSizeIsKept() {
     // Settings > Menu size: Right makes it 1.1, the file keeps it, a new session reads it back
     const std::string file = (std::filesystem::temp_directory_path() / "fro_trainer_settings_test.txt").string();
@@ -662,8 +737,25 @@ void TestMenuSizeIsKept() {
     CHECK(at > 0);
     while (menu.Cursor() < at) menu.Handle(shvi::ui::Action::Down);
     menu.Handle(shvi::ui::Action::Select);
-    // Language comes first, then the menu size
-    CHECK(menu.Current().Items()[0].label == "Language" && menu.Current().Items()[1].label == "Menu size" && menu.Cursor() == 0);
+    // Slow motion, the blur and its strength come first (2026-12-14), then Language and the menu size
+    {
+        const auto& set = menu.Current().Items();
+        // 2026-12-16: under a "Look" heading
+        CHECK(set.size() > 5 && set[0].label == "Look" && set[1].label == "While the menu is open" && set[2].label == "Blur behind the menu" &&
+              set[3].label == "Blur strength (%)" && set[4].label == "Language" && set[5].label == "Menu size" && menu.Cursor() == 1);
+    }
+    menu.Handle(shvi::ui::Action::Down);
+    menu.Handle(shvi::ui::Action::Down);
+    menu.Handle(shvi::ui::Action::Left);  // Blur strength: 100 -> 90, kept for the next session
+    CHECK(fx.t.settings.menuBlurStrength == 90 && fx.t.MenuDimAlpha() == 99);
+    {
+        trainer::Trainer reloaded;
+        reloaded.SetSettingsFile(file);
+        CHECK(reloaded.settings.menuBlurStrength == 90);
+    }
+    for (int i = 0; i < 20; ++i) menu.Handle(shvi::ui::Action::Left);  // stops at 10 %, never off: the toggle does that
+    CHECK(fx.t.settings.menuBlurStrength == 10);
+    menu.Handle(shvi::ui::Action::Down);
     menu.Handle(shvi::ui::Action::Down);
     menu.Handle(shvi::ui::Action::Right);
     CHECK(fx.t.settings.menuSize > 1.09f && fx.t.settings.menuSize < 1.11f);
@@ -733,6 +825,84 @@ void TestRememberMods() {
     std::remove(file.c_str());
 }
 
+void TestVehiclePresets() {
+    // shvi\trainer_presets.txt: service versions join Police & military (same name and model: one button that takes
+    // the next preset each spawn), unique and mission versions get their own searchable page; a spawn asks for the
+    // base model, then fits the preset on the new car the player sits in
+    Fixture fx;
+    const std::string file = (std::filesystem::temp_directory_path() / "fro_trainer_presets_test.txt").string();
+    {
+        std::FILE* f = std::fopen(file.c_str(), "w");
+        std::fputs("# header\n"
+                   "service\t0x00000000000000AA\t0x11111111\tBase A\tPolice A\n"
+                   "service\t0x00000000000000AA\t0x22222222\tBase A\tPolice A\n"
+                   "unique\t0x00000000000000BB\t0x33333333\tBase B\tGold B\n"
+                   "mission\t0x00000000000000BB\t0x44444444\tBase B\tBase B - mission\n"
+                   "not a preset line\n"
+                   "unique\t0x0\t0x55555555\tX\tNo model\n"
+                   "other\t0x00000000000000BB\t0x66666666\tBase B\tUnknown kind\n", f);
+        std::fclose(f);
+    }
+    fx.t.SetPresetsFile(file);
+    CHECK(fx.t.PresetCount("service") == 1 && fx.t.PresetCount("unique") == 1 && fx.t.PresetCount("mission") == 1);
+    static const char kName[] = "Velum", kMake[] = "Nagasaki";
+    for (const char* n : {"VI_VEHICLE_CATALOG", "VI_VEHICLE_CATALOG_KEY", "VI_VEHICLE_CATALOG_NAME", "VI_VEHICLE_CATALOG_MAKE",
+                          "VI_VEHICLE_CATALOG_TYPE", "VI_CHEAT_SPAWN_VEHICLE"})
+        g_bound.insert(H(n));
+    g_results[H("VI_VEHICLE_CATALOG")] = {1};
+    g_results[H("VI_VEHICLE_CATALOG_KEY")] = {0x1122334455667788ull};
+    g_results[H("VI_VEHICLE_CATALOG_NAME")] = {reinterpret_cast<std::uint64_t>(kName)};
+    g_results[H("VI_VEHICLE_CATALOG_MAKE")] = {reinterpret_cast<std::uint64_t>(kMake)};
+    g_results[H("VI_VEHICLE_CATALOG_TYPE")] = {1};
+    g_results[H("VI_CHEAT_SPAWN_VEHICLE")] = {1};
+    fx.t.Refresh();
+    shvi::ui::Menu menu("FRO TRAINER");
+    fx.t.BuildMenu(menu);
+    const shvi::ui::Page* spawn = nullptr;
+    for (const auto& it : menu.Root().Items())
+        if (it.label == "Vehicles") spawn = it.page->Items()[0].page;
+    CHECK(spawn != nullptr);
+    if (!spawn) return;
+    const shvi::ui::Page *uq = nullptr, *pm = nullptr;
+    for (const auto& it : spawn->Items()) {
+        if (it.label == "Unique vehicles") uq = it.page;
+        if (it.label == "Police & military") pm = it.page;
+    }
+    CHECK(uq && pm);
+    if (!uq || !pm) return;
+    CHECK(uq->IsSearchable() && uq->Items().size() == 4);
+    CHECK(uq->Items()[0].label == "Unique vehicles" && uq->Items()[1].label == "Gold B" && uq->Items()[1].detail == "Base B");
+    CHECK(uq->Items()[3].label == "Base B - mission");
+    const shvi::ui::Item* police = nullptr;
+    for (const auto& it : pm->Items())
+        if (it.label == "Police A") police = &it;
+    CHECK(police && police->detail == "Base A");
+
+    // Gold B: the base model is spawned, then its preset fits the car the player gets in
+    uq->Items()[1].onSelect();
+    CHECK(Count("VI_CHEAT_SPAWN_VEHICLE") == 1 && Last("VI_CHEAT_SPAWN_VEHICLE")->args[0] == 0xBBull);
+    CHECK(Count("_APPLY_VEHICLE_PRESET_BY_HASH") == 0);
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    fx.Frame();
+    fx.Frame(100);
+    CHECK(Count("_APPLY_VEHICLE_PRESET_BY_HASH") == 1 && Last("_APPLY_VEHICLE_PRESET_BY_HASH")->args.back() == 0x33333333ull);
+    fx.Frame(100);
+    CHECK(Count("_APPLY_VEHICLE_PRESET_BY_HASH") == 1);  // once
+
+    // Police A: each press takes the next of its two presets
+    auto logged = [](const char* s) {
+        for (const std::string& l : g_log)
+            if (l.find(s) != std::string::npos) return true;
+        return false;
+    };
+    police->onSelect();
+    CHECK(logged("trainer: spawning Police A (Base A), preset 0x11111111"));
+    fx.Frame(3100);
+    police->onSelect();
+    CHECK(logged("trainer: spawning Police A (Base A), preset 0x22222222"));
+    std::remove(file.c_str());
+}
+
 void TestVehicleCatalogPages() {
     // a one-model catalog (a plane): All vehicles and Planes, each searchable, Enter spawns it
     Fixture fx;
@@ -762,24 +932,28 @@ void TestVehicleCatalogPages() {
     for (std::size_t i = 0; i < menu.Root().Items().size(); ++i)
         if (menu.Root().Items()[i].label == "Vehicles") vehAt = static_cast<int>(i);
     const auto& kinds = menu.Root().Items()[static_cast<std::size_t>(vehAt)].page->Items()[0].page->Items();
-    // Favorites, All vehicles, Police & military, one page per kind present, then the spawning options (four switches,
-    // "mark as mine" and "delete my last spawned vehicle")
-    CHECK(kinds.size() == 12 && kinds[0].label == "Favorites" && kinds[0].Badge() == "0");
-    CHECK(kinds[1].label == "All vehicles" && kinds[2].label == "Police & military" && kinds[3].label == "Planes" && kinds[3].tag == "1");
-    CHECK(kinds[4].kind == Item::Section && kinds[5].kind == Item::Toggle && kinds[6].kind == Item::Toggle &&
-          kinds[7].kind == Item::Int && kinds[8].kind == Item::Toggle && kinds[9].kind == Item::Toggle && kinds[10].kind == Item::Button &&
-          kinds[11].label == "Delete my last spawned vehicle");
+    // Favorites, Saved vehicles, All vehicles, Police & military, one page per kind present, then the spawning options
+    // (four switches, "mark as mine" and "delete my last spawned vehicle")
+    CHECK(kinds.size() == 13 && kinds[0].label == "Favorites" && kinds[0].Badge() == "0");
+    CHECK(kinds[1].label == "Saved vehicles" && kinds[1].Badge() == "0");
+    CHECK(kinds[2].label == "All vehicles" && kinds[3].label == "Police & military" && kinds[4].label == "Planes" && kinds[4].tag == "1");
+    CHECK(kinds[5].kind == Item::Section && kinds[6].kind == Item::Toggle && kinds[7].kind == Item::Toggle &&
+          kinds[8].kind == Item::Int && kinds[9].kind == Item::Toggle && kinds[10].kind == Item::Toggle && kinds[11].kind == Item::Button &&
+          kinds[12].label == "Delete my last spawned vehicle");
     const shvi::ui::Page& favs = *kinds[0].page;
     CHECK(favs.IsSearchable() && favs.Items().size() == 1 && favs.Items()[0].dim);  // "No favourites yet"
-    const shvi::ui::Page& all = *kinds[1].page;
+    const shvi::ui::Page& saved = *kinds[1].page;  // "Save the car I'm in", then "No saved vehicles yet"
+    CHECK(saved.Items().size() == 2 && saved.Items()[0].label == "Save the car I'm in" && saved.Items()[1].dim);
+    const shvi::ui::Page& all = *kinds[2].page;
     CHECK(all.IsSearchable() && all.Items().size() == 2);  // the make's heading, then the plane
     CHECK(all.Items()[0].label == "Nagasaki" && all.Items()[1].label == "Velum" && all.Items()[1].detail == "Nagasaki  -  Planes");
-    CHECK(all.Items()[1].Badge().empty() && kinds[3].page->Items()[1].detail == "Nagasaki");
+    CHECK(all.Items()[1].Badge().empty() && kinds[4].page->Items()[1].detail == "Nagasaki");
 
     menu.SetOpen(true);
     while (menu.Cursor() < vehAt) menu.Handle(Action::Down);
     menu.Handle(Action::Select);  // Vehicles
     menu.Handle(Action::Select);  // Spawn vehicle
+    menu.Handle(Action::Down);
     menu.Handle(Action::Down);
     menu.Handle(Action::Select);  // All vehicles
     for (char c : std::string("velu")) menu.Type(c);
@@ -1162,7 +1336,7 @@ void TestJasonVehicleRegistration() {
     fx.t.Refresh();
     auto activate = [&] { CHECK(fx.t.Activate("veh.jasonpersonal")); };
     activate();
-    CHECK(fx.t.Status().find("Enter the vehicle") != std::string::npos);
+    CHECK(fx.t.Status().find("Get in the car") != std::string::npos);
     g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
     fx.Frame();
     activate();
@@ -1180,15 +1354,15 @@ void TestJasonVehicleRegistration() {
     activate();
     g_results[H("DECOR_GET_INT")] = {0x1234};
     fx.Frame(250);
-    CHECK(registrations == 1 && fx.t.Status().find("now this vehicle") == std::string::npos);
+    CHECK(registrations == 1 && fx.t.Status().find("your personal vehicle now") == std::string::npos);
     active = 0x1234;
     g_results[H("GET_VEHICLE_PED_IS_USING")] = {};  // Stock registration may eject the player.
     g_results[H("DOES_ENTITY_EXIST")] = {0};
     fx.Frame(250);
-    CHECK(finalizations == 0 && fx.t.Status().find("now this vehicle") == std::string::npos);
+    CHECK(finalizations == 0 && fx.t.Status().find("your personal vehicle now") == std::string::npos);
     tracked = active;  // The stock callback completed after the garage grant.
     fx.Frame(250);
-    CHECK(fx.t.Status().find("now this vehicle") != std::string::npos);
+    CHECK(fx.t.Status().find("your personal vehicle now") != std::string::npos);
     CHECK(Last("VI_GET_JASON_VEHICLE_ITEM_SERIAL")->args[0] == 0x8800);
     g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
     g_results[H("DOES_ENTITY_EXIST")] = {1};
@@ -1202,15 +1376,15 @@ void TestJasonVehicleRegistration() {
     CHECK(registrations == 1 && finalizations == 1);
     activate();
     fx.Frame(1050);
-    CHECK(registrations == 1 && finalizations == 1 && fx.t.Status().find("now this vehicle") == std::string::npos);
+    CHECK(registrations == 1 && finalizations == 1 && fx.t.Status().find("your personal vehicle now") == std::string::npos);
     tracked = active;
     fx.Frame(250);
-    CHECK(fx.t.Status().find("now this vehicle") != std::string::npos);
+    CHECK(fx.t.Status().find("your personal vehicle now") != std::string::npos);
     g_results[H("VI_GET_JASON_VEHICLE_SERVICE")] = {1};
     activate();
     g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi + 1};
     fx.Frame();
-    CHECK(registrations == 1 && fx.t.Status().find("Stay in the selected vehicle") != std::string::npos);
+    CHECK(registrations == 1 && fx.t.Status().find("Stay in the car") != std::string::npos);
     activate();
     fx.Frame(10000);
     CHECK(fx.t.Status().find("unavailable") != std::string::npos);
@@ -1225,7 +1399,7 @@ void TestJasonVehicleRegistration() {
     active = 0x1234;
     tracked = 0x89AB;  // A different story operation replaced the original official car.
     fx.Frame(1250);
-    CHECK(registrations == 3 && finalizations == 1 && fx.t.Status().find("changed during") != std::string::npos);
+    CHECK(registrations == 3 && finalizations == 1 && fx.t.Status().find("changed meanwhile") != std::string::npos);
 }
 
 void TestStatusLine() {
@@ -1287,6 +1461,8 @@ void TestLanguages() {
             sawYear = true;
         }
     CHECK(sawYear);
+    for (const auto& v : trainer::kVehicleNamesEn)  // chiev-vi#10: no social handle or sentence as a car's name
+        CHECK(v.name[0] != '@' && std::string(v.name).size() < 48);
     CHECK(trainer::Trainer::EnglishCarName(0x1234, "Albany").empty());
     // the menu through a translator
     Fixture fx;
@@ -1311,12 +1487,473 @@ void TestLanguages() {
     for (const std::string& c : trainer::Trainer::CarClassOrder()) seen->insert(c);
     shvi::ui::Translator() = nullptr;
     CHECK(seen->count("Settings") == 1 && seen->size() > 200);
+    if (const char* out = std::getenv("SHVI_DUMP_TREE")) {  // the menu as a tree, to look at its layout
+        if (std::FILE* f = std::fopen(out, "wb")) {
+            shvi::ui::Menu menu("VI TRAINER");
+            fx.t.BuildMenu(menu);
+            std::set<const shvi::ui::Page*> done;
+            std::function<void(const shvi::ui::Page&, int)> walk = [&](const shvi::ui::Page& p, int d) {
+                if (!done.insert(&p).second || d > 4) return;
+                for (const auto& it : p.Items()) {
+                    std::fprintf(f, "%*s%s%s\n", d * 2, "", it.kind == shvi::ui::Item::Section ? "== " : "", it.label.c_str());
+                    if (it.page && d < 3) walk(*it.page, d + 1);
+                }
+            };
+            walk(menu.Root(), 0);
+            std::fclose(f);
+        }
+    }
     if (const char* out = std::getenv("SHVI_DUMP_STRINGS")) {
         if (std::FILE* f = std::fopen(out, "wb")) {
             for (const std::string& s : *seen) std::fprintf(f, "%s\n", s.c_str());
             std::fclose(f);
         }
     }
+}
+
+// Change clothes and the real vehicle names (2026-12-22).
+void TestClothesAndNames() {
+    using namespace shvi::ui;
+    namespace cl = trainer::clothes;
+    CHECK(cl::Pt("Black Branded Tank Top #02") == "Regata preta de marca 2");
+    CHECK(cl::Pt("White Sneakers Shoes #10") == "T\xC3\xAAnis branco 10");
+    CHECK(cl::Pt("Black Cargo Pants #01") == "Cal\xC3\xA7" "a cargo preta 1" && cl::Pt("Beige Tube Skirt") == "Saia justa bege");
+    CHECK(cl::Pt("Black Cocktail Dress #01") == "Vestido de festa preto 1" && cl::Pt("Foo Pants").empty());
+    int garments = 0;
+    std::set<std::uint32_t> cats;
+    for (const cl::ClothKind& k : cl::kKinds)
+        for (std::uint32_t c : k.cats) if (c) CHECK(cats.insert(c).second);
+    for (const trainer::MenyooItem& it : trainer::kMenyooWardrobe) {
+        if (std::string_view(it.group) == "bags" || std::string_view(it.group) == "haircolor") continue;
+        ++garments;
+        if (cl::Pt(it.name).empty()) { std::printf("no Portuguese for '%s'\n", it.name); CHECK(false); }
+        if (!cats.count(it.category)) { std::printf("on no page: '%s'\n", it.name); CHECK(false); }
+    }
+    auto has = [](const std::vector<std::uint32_t>& v, std::uint32_t c) { return std::find(v.begin(), v.end(), c) != v.end(); };
+    CHECK(has(cl::Replaces(cl::kDress), cl::kPants) && has(cl::Replaces(cl::kPants), cl::kDress) && has(cl::Replaces(cl::kTShirt), cl::kShirt));
+    CHECK(!has(cl::Replaces(cl::kTShirt), cl::kJacket) && !has(cl::Replaces(cl::kPants), cl::kTShirt) && cl::Replaces(cl::kHat).size() == 1);
+
+    const auto* r = std::begin(trainer::kRealVehicleNames);
+    for (std::size_t i = 1; i < std::size(trainer::kRealVehicleNames); ++i) CHECK(r[i - 1].key < r[i].key);
+
+    {   // weapons: the real name first, the game's under it; the other items of a weapon are known by the name
+        Fixture w;
+        auto row = w.t.NameWeapon(0x5875B5DCu, "Klose K17");
+        CHECK(row.label == "Glock 17" && row.under == "Klose K17" && row.detail.empty());
+        CHECK(w.t.NameWeapon(0x12345678u, "Klose K17").label == "Glock 17" && w.t.NameWeapon(0x12345678u, "Foo").label == "Foo");
+        CHECK(w.t.NameWeapon(0x29E48687u, "Baseball Bat").label == "Baseball Bat" && w.t.NameWeapon(0x29E48687u, "Baseball Bat").under.empty());
+        w.t.settings.realNames = false;
+        row = w.t.NameWeapon(0x5875B5DCu, "Klose K17");
+        CHECK(row.label == "Klose K17" && row.under.empty() && row.detail == "~ Glock 17");
+        for (const trainer::RealWeaponName& r2 : trainer::kRealWeaponNames) {
+            int n = 0;
+            for (const auto& p : trainer::kWeaponPicks) n += p.hash == r2.hash && std::string(p.name) == r2.game;
+            CHECK(n == 1);
+        }
+    }
+    // the pages, in the menu
+    Fixture fx;
+    for (const char* n : {"VI_METAPED_LIST", "VI_METAPED_REMOVE"}) g_bound.insert(H(n));
+    static const char kName[] = "Cavalcade XL", kMake[] = "Albany";
+    for (const char* n : {"VI_VEHICLE_CATALOG", "VI_VEHICLE_CATALOG_KEY", "VI_VEHICLE_CATALOG_NAME", "VI_VEHICLE_CATALOG_MAKE",
+                          "VI_VEHICLE_CATALOG_TYPE", "VI_CHEAT_SPAWN_VEHICLE"})
+        g_bound.insert(H(n));
+    g_results[H("VI_VEHICLE_CATALOG")] = {1};
+    g_results[H("VI_VEHICLE_CATALOG_KEY")] = {0xE10EC77986103679ull};
+    g_results[H("VI_VEHICLE_CATALOG_NAME")] = {reinterpret_cast<std::uint64_t>(kName)};
+    g_results[H("VI_VEHICLE_CATALOG_MAKE")] = {reinterpret_cast<std::uint64_t>(kMake)};
+    g_results[H("VI_VEHICLE_CATALOG_TYPE")] = {0};
+    g_results[H("VI_GET_PLAYER_CHARACTER_HASH")] = {0xD058819Full};  // Lucia
+    g_results[H("VI_PED_EQUIP_METAPED_ITEM")] = {1};
+    g_results[H("VI_METAPED_LIST")] = {0};
+    g_results[H("VI_METAPED_REMOVE")] = {1};
+    g_results[H("_INVENTORY_GET_INVENTORY_ID_FROM_PED")] = {static_cast<std::uint64_t>(-1)};
+    fx.t.Refresh();
+    Menu menu("VI TRAINER");
+    fx.t.BuildMenu(menu);
+    std::function<const Page*(const Page&, const std::string&, int)> find = [&](const Page& p, const std::string& label, int depth) -> const Page* {
+        for (const Item& it : p.Items())
+            if (it.page && it.label == label) return it.page;
+        if (depth > 0)
+            for (const Item& it : p.Items())
+                if (it.page) if (const Page* q = find(*it.page, label, depth - 1)) return q;
+        return nullptr;
+    };
+    const Page* all = find(menu.Root(), "All vehicles", 3);
+    CHECK(all != nullptr);
+    if (all) {
+        CHECK(all->Items().size() == 2 && all->Items()[0].label == "Cadillac");
+        CHECK(all->Items()[1].label == "Cadillac Escalade-V" && all->Items()[1].where == "Albany Cavalcade XL");
+        const_cast<Page*>(all)->SetFilter("cavalcade");
+        CHECK(all->Items().size() == 2);  // found by the game's name too
+        const_cast<Page*>(all)->SetFilter("");
+    }
+    const Page* home = find(menu.Root(), "Change clothes", 2);
+    const Page* pants = home ? find(*home, "Trousers", 0) : nullptr;
+    const Page* dresses = home ? find(*home, "Dresses", 0) : nullptr;
+    CHECK(home && pants && dresses);
+    if (!home || !pants || !dresses) return;
+    menu.SetOpen(true);
+    menu.OpenPage(*home);
+    fx.Frame(50);
+    CHECK(pants->Items().empty());  // filled when opened
+    menu.OpenPage(*pants);
+    fx.Frame(50);
+    CHECK(pants->Items().size() > 400 && pants->Items()[0].label == "Take this off");
+    auto first = [](const Page& p) { for (const Item& it : p.Items()) if (it.id) return &it; return static_cast<const Item*>(nullptr); };
+    const Item* one = first(*pants);
+    CHECK(one != nullptr);
+    if (!one) return;
+    const std::uint32_t worn = one->id;
+    CHECK(one->tagFn().empty());
+    one->onSelect();
+    for (int i = 0; i < 8; ++i) fx.Frame(16);
+    CHECK(Last("VI_PED_EQUIP_METAPED_ITEM") && Last("VI_PED_EQUIP_METAPED_ITEM")->args[2] == worn);
+    CHECK(Count("VI_METAPED_REMOVE") >= 1 && first(*pants)->tagFn() == "Wearing");
+    menu.OpenPage(*dresses);
+    fx.Frame(50);
+    first(*dresses)->onSelect();
+    CHECK(first(*pants)->tagFn().empty() && first(*dresses)->tagFn() == "Wearing");  // the dress takes the trousers' place
+    for (int i = 0; i < 8; ++i) fx.Frame(16);
+    // one colour only
+    for (const Item& it : pants->Items())
+        if (it.label == "Colour") { *it.ival = 1; it.onSelect(); break; }
+    menu.OpenPage(*pants);
+    fx.Frame(50);
+    int sections = 0;
+    for (const Item& it : pants->Items()) sections += it.kind == Item::Section;
+    CHECK(sections == 1);
+    // trying on: the row the cursor rests on, once, after a moment
+    fx.t.settings.tryOn = true;
+    const int before = static_cast<int>(Count("VI_PED_EQUIP_METAPED_ITEM"));
+    while (menu.Cursor() + 1 < static_cast<int>(pants->Items().size()) && !pants->Items()[static_cast<std::size_t>(menu.Cursor())].id) menu.Handle(Action::Down);
+    fx.Frame(16);
+    menu.Handle(Action::Down);
+    fx.Frame(16);
+    CHECK(static_cast<int>(Count("VI_PED_EQUIP_METAPED_ITEM")) == before);  // still passing by
+    for (int i = 0; i < 60; ++i) fx.Frame(16);
+    CHECK(static_cast<int>(Count("VI_PED_EQUIP_METAPED_ITEM")) == before + 1);
+    std::printf("clothes: %d garments named, %zu real vehicle names\n", garments, std::size(trainer::kRealVehicleNames));
+}
+
+// The search (2026-12-22): the best hit first, accents and small mistakes forgiven, everything in the menu found.
+void TestSearch() {
+    using namespace shvi::ui;
+    CHECK(Page::Fold("Pol\xC3\xAD" "cia \xC3\x87\xC3\x83O \xC3\xBC") == "policia cao u");
+    Menu m("T");
+    Page& s = m.AddPage("Search");
+    auto item = [](const char* label, const char* where, const char* words = "") {
+        Item i;
+        i.label = label, i.where = where, i.words = words;
+        return i;
+    };
+    int asked = 0;
+    s.RankedSearch().Index([&] {
+        ++asked;
+        return std::vector<Item>{item("Carregar habilidade especial", "Jogador"), item("Esconder armas carregadas", "Armas"), item("Consertar carro", "Ve\xC3\xAD" "culos"),
+                                 item("Limpar procurado", "Pol\xC3\xAD" "cia"), item("Dinheiro m\xC3\xA1ximo", "Dinheiro", "max money"), item("Helic\xC3\xB3ptero", "Ve\xC3\xAD" "culos")};
+    });
+    s.Section("Start with a word");
+    s.Button("Car", nullptr);
+    m.Root().Submenu("Search the menu", s);
+    m.SetOpen(true);
+    m.OpenPage(s);
+    CHECK(asked == 0 && s.Items().size() == 2);  // its own rows until a letter is typed
+    auto first = [&](const char* q) {
+        s.SetFilter(q);
+        return s.Items().empty() ? std::string() : s.Items()[0].label;
+    };
+    CHECK(first("car") == "Consertar carro");  // not "Carregar"
+    CHECK(first("carro") == "Consertar carro");
+    CHECK(first("carr") == "Carregar habilidade especial" && s.Items().size() == 3);
+    CHECK(first("policia") == "Limpar procurado" && first("wanted") == "Limpar procurado");
+    CHECK(first("grana") == "Dinheiro m\xC3\xA1ximo" && first("maximo") == "Dinheiro m\xC3\xA1ximo" && first("money") == "Dinheiro m\xC3\xA1ximo");
+    CHECK(first("helicopetro") == "Helic\xC3\xB3ptero" && first("helicptero") == "Helic\xC3\xB3ptero");
+    CHECK(first("zzzz") == "Nothing found" && s.Items().size() == 1);
+    CHECK(first("") == "Start with a word" && s.Items().size() == 2 && asked == 1);
+
+    Fixture fx;  // the real menu: options, pages and clothes, each with where it is
+    Menu menu("VI TRAINER");
+    fx.t.BuildMenu(menu);
+    menu.SetOpen(true);
+    menu.OpenPage(*fx.t.SearchAllPage());
+    const auto t0 = std::chrono::steady_clock::now();
+    menu.Type('g');
+    const auto t1 = std::chrono::steady_clock::now();
+    menu.Type('o');
+    menu.Type('d');
+    const auto t2 = std::chrono::steady_clock::now();
+    std::printf("search: %zu rows, first letter %lld us, each next %lld us\n", menu.Current().IndexSize(),
+                static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count()),
+                static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count() / 2));
+    CHECK(menu.Current().IndexSize() > 300 && !menu.Current().Items().empty() && menu.Current().Items().size() <= 40);
+    bool god = false, placed = true;
+    for (const Item& it : menu.Current().Items()) god = god || it.flag == &fx.t.Find("player.god")->on, placed = placed && !it.where.empty();
+    CHECK(god && placed);
+    for (const char* q : {"theme", "sound", "money", "car", "teleport", "police"}) {
+        const_cast<Page&>(menu.Current()).SetFilter(q);
+        std::printf("search '%s':", q);
+        for (std::size_t i = 0; i < menu.Current().Items().size() && i < 5; ++i)
+            std::printf("  %s [%s]", menu.Current().Items()[i].label.c_str(), menu.Current().Items()[i].where.c_str());
+        std::printf("\n");
+        CHECK(menu.Current().Items().size() > 1 || menu.Current().Items()[0].label != "Nothing found");
+    }
+}
+
+// The themes' dressing and sounds (theme_decor.hpp). SHVI_DUMP_LAYOUT writes what each theme draws, SHVI_DUMP_SOUNDS (a
+// folder) every sound as raw 16-bit samples, to look at and listen to outside the game.
+void DumpCmd(std::FILE* f, const shvi::ui::DrawCmd& d) {
+    std::fprintf(f, "%d|%f|%f|%f|%f|%d,%d,%d,%d|%d,%d,%d,%d|%d|%d|%f|%f|%u|%f|%d|%d|%s\n", static_cast<int>(d.kind), d.x, d.y, d.w, d.h, d.color.r, d.color.g,
+                 d.color.b, d.color.a, d.color2.r, d.color2.g, d.color2.b, d.color2.a, d.gradient, d.vertical, d.radius, d.thickness, d.corners, d.scale, d.font,
+                 static_cast<int>(d.align), d.text.c_str());
+}
+// Settings > Window with the mouse: what the pointer does, control by control, and what it leaves alone.
+void TestMouseWindow() {
+    using namespace shvi::ui;
+    Menu m("T");
+    int runs = 0, level = 5, changes = 0, pick = 0, longPick = 0;
+    bool flag = false;
+    float size = 1.0f;
+    Page& a = m.AddPage("Alpha");
+    a.Button("Go", [&] { ++runs; }).Toggle("Flag", &flag).Int("Level", &level, 0, 10, 1, [&] { ++changes; }).Float("Size", &size, 0.5f, 1.5f, 0.1f, 1, [&] { ++changes; });
+    a.Choice("Pick", &pick, {"x", "y", "z"}).Choice("Long", &longPick, {"a", "b", "c", "d", "e", "f", "g", "h"});
+    Page& cars = m.AddPage("Cars");
+    for (int i = 0; i < 100; ++i) cars.Button("Car " + std::to_string(i), [&] { ++runs; }).Image("vehicles/a");
+    Page& all = m.AddPage("Find");
+    all.Button("Thing", [&] { ++runs; });
+    all.Searchable();
+    m.Root().Submenu("Find", all).SearchBox().Submenu("Alpha", a).Submenu("Cars", cars);
+    m.SetOpen(true);
+    const Style st = SidebarFrom(PrideStyle("T"));
+    std::uint32_t now = 1000;
+    float px = 0, py = 0;
+    auto spot = [&](const std::string& t, int nth = 0) {  // the middle of a drawn text
+        for (const DrawCmd& d : m.Layout(st))
+            if (d.kind == DrawCmd::Text && d.text == t && nth-- == 0) {
+                const float w = TextWidth(t, d.scale, d.font, st);
+                px = d.align == Align::Center ? d.x : d.align == Align::Right ? d.x - w * 0.5f : d.x + w * 0.5f;
+                py = d.y + d.scale * st.textHeight * 0.5f;
+                return true;
+            }
+        return false;
+    };
+    auto move = [&] { m.Layout(st); return m.Pointer(px, py, false, false, 0, now += 16); };
+    auto click = [&] { move(); const Action r = m.Pointer(px, py, true, false, 0, now += 16); m.Pointer(px, py, false, false, 0, now += 16); return r; };
+    // over the sidebar nothing opens; a click opens
+    CHECK(spot("Cars") && move() == Action::None && m.Current().Title() == m.Root().Title() && m.Cursor() == 0);
+    CHECK(spot("Alpha") && click() == Action::Select && m.Current().Title() == "Alpha");
+    // rows: over one selects it, a click runs it once however long it is held
+    CHECK(spot("Flag") && m.Clickable(px, py) && !m.Clickable(0.01f, 0.9f));
+    CHECK(spot("Flag") && move() == Action::Up && m.Cursor() == 1 && !flag && move() == Action::None);
+    CHECK(click() == Action::Select && flag);
+    CHECK(spot("Go") && click() == Action::Select && runs == 1);
+    m.Pointer(px, py, true, false, 0, now += 16);
+    for (int i = 0; i < 100; ++i) m.Pointer(px, py, true, false, 0, now += 16);
+    m.Pointer(px, py, false, false, 0, now += 16);
+    CHECK(runs == 2);
+    // the row of a number does nothing by itself: its arrows step it, and repeat while held
+    CHECK(spot("Level") && click() != Action::Right && level == 5);
+    CHECK(spot("\xE2\x80\xBA", 0) && click() == Action::Right && level == 6 && changes == 1);
+    CHECK(spot("\xE2\x80\xB9", 1) && click() == Action::Left && level == 5 && changes == 2);  // the first is the back button
+    CHECK(spot("\xE2\x80\xBA", 0));
+    m.Pointer(px, py, true, false, 0, now += 16);
+    for (int i = 0; i < 80; ++i) m.Pointer(px, py, true, false, 0, now += 16);
+    m.Pointer(px, py, false, false, 0, now += 16);
+    CHECK(level == 10);
+    // its track: the value follows, and is set once, when let go
+    changes = 0;
+    {
+        const float ry = [&] { spot("Size"); return py; }() + st.itemHeight * 0.38f;
+        spot("Size");
+        const float x0 = px;
+        py = ry;
+        move();
+        m.Pointer(x0, ry, true, false, 0, now += 16);
+        m.Pointer(x0 + 0.5f, ry + 0.2f, true, false, 0, now += 16);  // past its end, off the row: still held
+        CHECK(size == 1.0f && changes == 0);
+        CHECK(m.Pointer(x0 + 0.5f, ry + 0.2f, false, false, 0, now += 16) == Action::Right && size == 1.5f && changes == 1);
+    }
+    CHECK(spot("Pick") && click() == Action::Right && pick == 1);
+    CHECK(spot("Long") && click() == Action::Select && m.Current().Title() == "Long");  // a long list opens
+    CHECK(m.Pointer(px, py, false, true, 0, now += 16) == Action::Back && m.Current().Title() == "Alpha");
+    m.Pointer(px, py, false, false, 0, now += 16);
+    // the back button, the search box, a gallery's pages by wheel and number, and the X
+    CHECK(spot("\xE2\x80\xB9", 0) && click() == Action::Back && m.Current().Title() == m.Root().Title());
+    CHECK(m.Pointer(px, py, false, true, 0, now += 16) == Action::None && m.IsOpen());  // a right click never closes the menu
+    m.Pointer(px, py, false, false, 0, now += 16);
+    CHECK(spot("Cars") && click() == Action::Select && m.Current().Title() == "Cars");
+    m.Layout(st);
+    CHECK(m.Pointer(0.01f, 0.9f, false, false, -1, now += 16) == Action::Up);
+    const int second = m.Cursor();
+    CHECK(second > 4 && second % 5 == 0);
+    m.Layout(st);
+    CHECK(m.Pointer(0.01f, 0.9f, false, false, 1, now += 16) == Action::Up && m.Cursor() == 0);
+    m.Layout(st);
+    CHECK(m.Pointer(0.01f, 0.9f, false, false, 1, now += 16) == Action::None && m.Cursor() == 0);  // no page before the first
+    CHECK(spot("2") && click() == Action::Up && m.Cursor() == second);
+    CHECK(spot(Tr("Type what you are looking for")) && click() == Action::Select && m.Current().Title() == "Find" && m.Searching());
+    CHECK(spot("\xC3\x97") && click() == Action::Open && !m.IsOpen());
+    CHECK(m.Pointer(px, py, true, false, 0, now += 16) == Action::None);
+    // every size keeps the window on the screen
+    for (float k : {0.6f, 1.0f, 1.3f, 1.6f}) {
+        Style b = SidebarFrom(YoruStyle("T"));
+        b.y = 0.2f;
+        b = Scaled(b, k);
+        CHECK(b.x >= 0.0f && b.x + b.width <= 1.0f && b.y + b.sideHeight <= 0.986f);
+    }
+    // each theme's own pointer: its tip on the mouse, another picture over something to click, and none without the pictures
+    for (int theme = 0; theme <= 4; ++theme) {
+        DrawCmd p, over;
+        CHECK(decor::PointerPicture(theme, false, false, 16.0f / 9.0f, 1.0f, [](const char*) { return true; }, &p) && p.fit == 3);
+        CHECK(p.x < 0 && p.y < 0 && p.x + p.w > 0 && p.y + p.h > 0);
+        CHECK(decor::PointerPicture(theme, true, true, 16.0f / 9.0f, 1.0f, [](const char*) { return true; }, &over) && over.text != p.text && over.h < p.h);
+        CHECK(!decor::PointerPicture(theme, false, false, 16.0f / 9.0f, 1.0f, [](const char*) { return false; }, &p));
+    }
+    // what follows the arrow fades away and stops
+    decor::Trail trail;
+    int drawn = 0;
+    auto yes = [](const char*) { return true; };
+    auto count = [&](const DrawCmd&) { ++drawn; };
+    for (std::uint32_t i = 0; i < 40; ++i) trail.Step(1, i * 16, 0.2f + 0.02f * static_cast<float>(i), 0.5f, 16.0f / 9.0f, 1.0f, yes, count);
+    CHECK(drawn > 0 && trail.Size() > 0 && trail.Size() <= 14);
+    trail.Step(1, 5000, 0.2f + 0.02f * 39.0f, 0.5f, 16.0f / 9.0f, 1.0f, yes, count);
+    CHECK(trail.Size() == 0);
+}
+void TestThemeDecor() {
+    using namespace shvi::ui;
+    trainer::lang::Table pt;  // in Portuguese where a table is given, as the player sees it
+    if (const char* path = std::getenv("SHVI_PT_CHECK"); path && pt.Load(path)) Translator() = trainer::lang::MakeTranslator(pt, false);
+    Fixture fx; if (pt.Size()) fx.t.settings.language = "pt";
+    Menu menu("VI TRAINER");
+    fx.t.BuildMenu(menu);
+    menu.SetOpen(true);
+    std::FILE* f = nullptr;
+    if (const char* out = std::getenv("SHVI_DUMP_LAYOUT")) f = std::fopen(out, "wb");
+    auto all = [](const char*) { return true; };
+    auto none = [](const char*) { return false; };
+    for (int view = 0; view < 5; ++view) {
+        if (view >= 3) {  // Change clothes, and one of its lists
+            const Page* home = nullptr;
+            for (const Item& it : menu.Root().Items())
+                if (it.page && it.label == Tr("Appearance"))
+                    for (const Item& x : it.page->Items())
+                        if (x.page && x.label == Tr("Change clothes")) home = x.page;
+            CHECK(home != nullptr);
+            if (!home) break;
+            g_results[H("VI_GET_PLAYER_CHARACTER_HASH")] = {0xD058819Full};
+            const_cast<Page&>(menu.Current()).SetFilter("");
+            const Page* to = home;
+            if (view == 4)
+                for (const Item& x : home->Items())
+                    if (x.page && x.label == Tr("Dresses")) to = x.page;
+            menu.OpenPage(*to);
+            fx.Frame(50);
+            for (int d = 0; d < 2; ++d) menu.Handle(Action::Down);
+            if (view == 4) { if (const Item& x = to->Items()[static_cast<std::size_t>(menu.Cursor())]; x.id && x.onSelect) x.onSelect(); }
+        }
+        if (view == 2) {  // the search, with a word typed
+            menu.Handle(Action::Back);
+            menu.OpenPage(*fx.t.SearchAllPage());
+            for (const char c : std::string("carro")) menu.Type(c);
+        }
+        if (view == 1) {  // the Settings page: headings, switches and values
+            const auto& roots = menu.Root().Items();
+            for (const Item& it : roots)
+                if (it.page && it.label == Tr("Settings")) menu.OpenPage(*it.page);
+            CHECK(menu.Breadcrumb().find("/") != std::string::npos);
+            menu.Handle(Action::Down);
+            menu.Handle(Action::Down);
+        }
+        for (int theme = 0; theme <= 4; ++theme) {
+            Style s = theme == 1 ? PrideStyle("MaluX", "\xE2\x99\xA5") : theme == 2 ? BoneStyle("MaluX", "\xE2\x99\xA5")
+                      : theme == 3 ? YoruStyle("MaluX", "\xE2\x99\xA5") : theme == 4 ? PrideNightStyle("MaluX", "\xE2\x99\xA5")
+                                                                              : WatchDogsStyle("MaluX", "\xE2\x99\xA5");
+            s.y = 0.15f;
+            s.maxVisible = 14;
+            s.searchIcon = "themes/search";
+            const std::size_t plain = menu.Layout(s).size();
+            decor::Dress(s, theme, 100000, 0, 1.0f, none);  // pictures not installed: nothing asks for one
+            CHECK(s.panelImage.empty() && s.pillImage.empty() && s.markImage.empty() && s.bannerImage.empty() && s.bannerArt.empty() && s.panelArt.empty());
+            std::size_t most = 0;
+            for (std::uint32_t now = 0; now < 60000; now += 777) {
+                Style a = s;
+                decor::Dress(a, theme, now, 0, 1.0f, all);
+                CHECK(a.shine <= 1.0f);
+                most = std::max(most, menu.Layout(a).size());
+            }
+            CHECK(theme == 0 ? most == plain + 5 : most > plain && most < plain + 40);
+            if (f) {
+                decor::Dress(s, theme, 100260, 100000, 1.0f, all);
+                std::fprintf(f, "THEME %d %d\n", theme, view);
+                auto write = [&](const DrawCmd& d) {
+                    std::fprintf(f, "%d|%f|%f|%f|%f|%d,%d,%d,%d|%d,%d,%d,%d|%d|%d|%f|%f|%u|%f|%d|%d|%s\n", static_cast<int>(d.kind), d.x, d.y, d.w, d.h,
+                                 d.color.r, d.color.g, d.color.b, d.color.a, d.color2.r, d.color2.g, d.color2.b, d.color2.a, d.gradient, d.vertical,
+                                 d.radius, d.thickness, d.corners, d.scale, d.font, static_cast<int>(d.align), d.text.c_str());
+                };
+                decor::Around(s, theme, 100260, 1.0f, all, write);
+                std::fprintf(f, "MASCOT\n");
+                for (const DrawCmd& d : menu.Layout(s)) write(d);
+            }
+            {  // the window with the mouse, in the same theme: inside itself, and lighter or richer by the same dressing
+                Style w = SidebarFrom(theme == 1 ? PrideStyle("MaluX", "\xE2\x99\xA5") : theme == 2 ? BoneStyle("MaluX", "\xE2\x99\xA5")
+                          : theme == 3 ? YoruStyle("MaluX", "\xE2\x99\xA5") : theme == 4 ? PrideNightStyle("MaluX", "\xE2\x99\xA5")
+                                                                                  : WatchDogsStyle("MaluX", "\xE2\x99\xA5"));
+                w.y = 0.15f;
+                w.searchIcon = "themes/search";
+                const std::size_t bare = menu.Layout(w).size();
+                decor::Dress(w, theme, 100260, 100000, 1.0f, all);
+                CHECK(w.bannerTiles == 6 && w.bannerImage.find("_wide") != std::string::npos);
+                CHECK(w.panelImage.empty() == (theme == 0));
+                const auto list = menu.Layout(w);
+                CHECK(list.size() > bare);
+                for (const DrawCmd& d : list) {
+                    CHECK(d.y >= w.y - 0.02f && d.y + d.h <= w.y + w.sideHeight + 0.03f);
+                    CHECK(d.x >= w.x - 0.02f && d.x + d.w <= w.x + w.width + 0.02f);
+                }
+                if (f) {
+                    std::fprintf(f, "THEME %d %d\n", theme, 10 + view);
+                    auto write = [&](const DrawCmd& d) { DumpCmd(f, d); };
+                    decor::Around(w, theme, 100260, 1.0f, all, write);
+                    std::fprintf(f, "MASCOT %f %f\n", w.x, w.width);
+                    for (const DrawCmd& d : list) write(d);
+                }
+            }
+        }
+    }
+    if (f) {  // a gallery, with pictures of the folder
+        Menu g("MaluX");
+        Page& cars = g.AddPage("Carros esportivos");
+        for (const char* n : {"0x074C429DDE950BC5", "0x0BB9FDEFC4BDE3DB", "0x10B562DEC1E138AA", "0x14A504B2366C4081", "0x1A57DBC37E9F7092", "0x218ED6596DF2B209", "0x253F459366E7DC59", "0x2C2AED8CDC208C27", "0x30034415462A23E1", "0x37BBC46694970469", "0x3D45E1E69EC09232", "0x40992EE4E6B8203D", "0x475005FA83394E3E", "0x49BCB0CD2D5CEE43", "0x4D7D198C1208432D", "0x51FE21298AB08763", "0x585D8E38D55ED8B4", "0x5CC62112F58B4E42", "0x65A46D35B8A9CFAD", "0x6D2E53BDC0867BE1", "0x72B512241F9BB986", "0x785D0AEFE4DFABBB", "0x7F6580222551992E", "0x82DB2B6C2C21A79A"})
+            cars.Button(n, [] {}).Image(std::string("vehicles/") + n).Tag(n[1] == 'a' ? "Seu" : "", Color{90, 90, 100, 230});
+        for (const char* n : {"Favoritos", "Jogador", "Ve\xC3\xAD" "culos", "Armas"}) g.Root().Submenu(n, cars);
+        g.SetOpen(true);
+        g.Handle(Action::Down), g.Handle(Action::Down), g.Handle(Action::Select);
+        for (int theme = 0; theme <= 4; ++theme) {
+            Style w = SidebarFrom(theme == 1 ? PrideStyle("MaluX") : theme == 2 ? BoneStyle("MaluX") : theme == 3 ? YoruStyle("MaluX") : theme == 4 ? PrideNightStyle("MaluX") : WatchDogsStyle("MaluX"));
+            w.y = 0.15f;
+            w.searchIcon = "themes/search";
+            decor::Dress(w, theme, 100260, 100000, 1.0f, all);
+            std::fprintf(f, "THEME %d 15\nMASCOT %f %f\n", theme, w.x, w.width);
+            for (const DrawCmd& d : g.Layout(w)) DumpCmd(f, d);
+        }
+    }
+    if (f) std::fclose(f);
+    Translator() = nullptr;
+    const char* dir = std::getenv("SHVI_DUMP_SOUNDS");
+    for (int theme = 0; theme <= 4; ++theme)
+        for (int sfx = 0; sfx < decor::kSfxCount; ++sfx)
+            for (int note = 0; note < (sfx == 0 ? 5 : 1); ++note) {
+                const auto pcm = decor::Synth(theme, static_cast<decor::Sfx>(sfx), note, decor::VolumeOf(2));
+                int peak = 0;
+                for (std::int16_t v : pcm) peak = std::max(peak, std::abs(static_cast<int>(v)));
+                CHECK(!pcm.empty() && pcm.size() < static_cast<std::size_t>(decor::kRate) * 6 / 5);  // about a second at most
+                CHECK(peak > 800 && peak < 32767 / 5);                                      // heard, and soft
+                CHECK(std::abs(static_cast<int>(pcm.front())) < 60 && std::abs(static_cast<int>(pcm.back())) < 60);  // no click
+                if (dir) {
+                    const std::string name = std::string(dir) + "/t" + std::to_string(theme) + "_" + std::to_string(sfx) + "_" + std::to_string(note) + ".raw";
+                    if (std::FILE* r = std::fopen(name.c_str(), "wb")) std::fwrite(pcm.data(), 2, pcm.size(), r), std::fclose(r);
+                }
+            }
 }
 
 // Another person's look: the game never applies SET_PLAYER_MODEL in this build, so the look options and
@@ -1405,9 +2042,640 @@ void BenchMenu() {
                 us(t1 - t0) / n, us(t2 - t1) / n, us(t3 - t2) / n, us(t5 - t4) / 20, us(t6 - t5) / n, us(t7 - t6) / n);
 }
 
+// v0.7.2: Remember menu values (Kerosene 0.11.0's Remember Options)
+void TestLongListPick() {  // 2026-12-15: a long list opens on its own searchable page; picking sets it and runs OnPick
+    shvi::ui::Menu menu("T");
+    int v = 0, changed = 0, picked = 0;
+    shvi::ui::Page& p = menu.AddPage("Looks");
+    p.Choice("Outfit", &v, {"a", "b", "c", "d", "e", "f", "g", "h"}, [&] { ++changed; }).OnPick([&] { ++picked; });
+    menu.Root().Submenu("Looks", p);
+    shvi::ui::Page& search = menu.AddPage("Search");
+    search.Searchable();
+    search.Button("x", [] {});
+    menu.SetOpen(true);
+    menu.Handle(shvi::ui::Action::Select);  // Looks
+    menu.Handle(shvi::ui::Action::Select);  // the list's own page
+    CHECK(menu.Current().Title() == "Outfit" && menu.Current().IsSearchable() && menu.Current().Items().size() == 8);
+    menu.Handle(shvi::ui::Action::Down);
+    menu.Handle(shvi::ui::Action::Down);
+    menu.Handle(shvi::ui::Action::Select);
+    CHECK(v == 2 && changed == 1 && picked == 1 && menu.Current().Title() == "Looks");
+    menu.OpenPage(search);  // typing on a page without a search opens the search of every option
+    CHECK(menu.Searching());
+}
+
+void TestRememberValues() {
+    const std::string file = (std::filesystem::temp_directory_path() / "fro_trainer_options_test.txt").string();
+    std::remove(file.c_str());
+    {
+        Fixture fx;
+        fx.t.SetOptionsFile(file);
+        trainer::Feature* h = fx.t.Find("player.jumpheight");
+        trainer::Feature* g = fx.t.Find("veh.grip");
+        trainer::Feature* st = fx.t.Find("veh.apstyle");
+        CHECK(h && g && st);
+        h->i = 25; fx.t.Activate(*h);
+        g->f = 2.5f; fx.t.Activate(*g);
+        st->i = 2; fx.t.Activate(*st);
+    }
+    {
+        Fixture fx;
+        fx.t.SetOptionsFile(file);
+        CHECK(fx.t.Find("player.jumpheight")->i == 10);  // not before 5 s in the game
+        fx.Frame(1000);
+        fx.Frame(5000);
+        CHECK(fx.t.Find("player.jumpheight")->i == 25);
+        CHECK(std::fabs(fx.t.Find("veh.grip")->f - 2.5f) < 0.001f);
+        CHECK(fx.t.Find("veh.apstyle")->i == 2);
+    }
+    {
+        Fixture fx;  // out-of-range values are clamped; off: nothing comes back
+        std::FILE* f = std::fopen(file.c_str(), "w");
+        std::fputs("player.jumpheight 999\nno.such.row 3\n", f);
+        std::fclose(f);
+        fx.t.SetOptionsFile(file);
+        fx.Frame(1000);
+        fx.Frame(5000);
+        CHECK(fx.t.Find("player.jumpheight")->i == 50);
+    }
+    {
+        Fixture fx;
+        fx.t.SetOptionsFile(file);
+        fx.t.settings.rememberValues = false;
+        fx.Frame(1000);
+        fx.Frame(5000);
+        CHECK(fx.t.Find("player.jumpheight")->i == 10);
+    }
+    std::remove(file.c_str());
+}
+
+// v0.7.2: key bindings with Ctrl, Shift or Alt (Kerosene 0.11.0's Key Bindings)
+void TestKeyBindings() {
+    using T = trainer::Trainer;
+    int e = -1, f5 = -1;
+    for (std::size_t i = 0; i < T::KeyChoices().size(); ++i) {
+        if (std::string(T::KeyChoices()[i].name) == "E") e = static_cast<int>(i);
+        if (std::string(T::KeyChoices()[i].name) == "F5") f5 = static_cast<int>(i);
+    }
+    CHECK(e > 24 && f5 == 1);  // letters come after the old keys, whose indexes stay
+    std::set<int> held;
+    auto down = [&](int vk) { return held.count(vk) != 0; };
+    held = {'E'};
+    CHECK(T::KeyPressed(down, e, 0) && !T::KeyPressed(down, e, 3));
+    held = {'E', 0x12};  // Alt+E
+    CHECK(!T::KeyPressed(down, e, 0) && T::KeyPressed(down, e, 3) && !T::KeyPressed(down, e, 1));
+    held = {0x74, 0x10};  // Shift+F5: an F key with no modifier picked runs as before
+    CHECK(T::KeyPressed(down, f5, 0) && T::KeyPressed(down, f5, 2));
+    CHECK(T::KeyLabel(e, 3) == "Alt+E" && T::KeyLabel(f5, 0) == "F5");
+}
+
+// v0.7.2: Auto drive needs the driver's seat and a waypoint
+void TestAutoDriveNeedsDriver() {
+    Fixture fx;
+    const int before = Count("TASK_VEHICLE_DRIVE_TO_COORD");
+    fx.t.Activate("veh.apwaypoint");  // on foot: nothing
+    CHECK(Count("TASK_VEHICLE_DRIVE_TO_COORD") == before);
+}
+
+// Car editor: the car's categories are read when the player gets in, each row fits its parts live (the one fitted
+// before taken off first), Stock takes it off, and nothing is fitted once the player has left that car.
+void TestCarEditor() {
+    using trainer::Trainer;
+    // every known category name hashes to its value, and no value is listed twice
+    {
+        int bad = 0;
+        std::set<std::uint32_t> seen;
+        for (const auto& p : trainer::kPartNames) {
+            if (trainer::HashName32(p.name) != p.hash || !seen.insert(p.hash).second) ++bad;
+        }
+        CHECK(bad == 0);
+        CHECK(seen.size() == std::size(trainer::kPartNames));
+    }
+    CHECK(Trainer::PrettyPart("bumper_f") == "Bumper front");
+    CHECK(Trainer::PrettyPart("lights_rims_rear") == "Lights rims rear");
+    CHECK(Trainer::PartGroup("stickers_headlight") == "Lights");
+    CHECK(Trainer::PartGroup("calipers_front") == "Wheels and brakes");
+    CHECK(Trainer::PartGroup("engine_wear") == "Wear and dirt");
+    CHECK(Trainer::PartGroup("bumper_r") == "Body");
+    CHECK(Trainer::PartGroup("") == "Not named yet");
+    CHECK(Trainer::PartGroup("Headlights") == "Lights");  // the garage's display names have capitals
+    CHECK(Trainer::PartGroup("Underglow Front") == "Lights");
+    CHECK(Trainer::PartGroup("Window Tints") == "Body");
+    CHECK(Trainer::PartGroup("Steering Wheel") == "Interior");
+    // GitHub #12: the game's size and fitment categories on their own, first; rims and lights stay where they were
+    CHECK(Trainer::PartGroup("wheel_rim_size_front") == "Wheel size and fitment");
+    CHECK(Trainer::PartGroup("wheel_camber_rear") == "Wheel size and fitment");
+    CHECK(Trainer::PartGroup("tyres_wall") == "Wheel size and fitment");
+    CHECK(Trainer::PartGroup("tyre_presets_rear") == "Wheel size and fitment");
+    CHECK(Trainer::PartGroup("rims_front") == "Wheels and brakes");
+    CHECK(Trainer::PartGroup("lights_rims") == "Lights");
+
+    Fixture fx;
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    g_results[H("VI_VEHICLE_MOD_LIST")] = {2};  // two categories, two parts each (the fake host writes no hashes: 0)
+    fx.Frame(600);
+    CHECK(Count("VI_VEHICLE_MOD_LIST") == 0);  // not read while the editor is not open
+
+    shvi::ui::Menu first("VI TRAINER");
+    fx.t.BuildMenu(first);
+    for (const auto& it : first.Root().Items())
+        if (it.label == "Vehicles")
+            for (const auto& v : it.page->Items())
+                if (v.label == "Car editor" && !v.page->Items().empty()) v.page->Items()[0].onSelect();  // "Read this car again"
+    CHECK(Count("VI_VEHICLE_MOD_LIST") == 3);  // the categories, then each one's parts
+
+    shvi::ui::Menu menu("VI TRAINER");
+    fx.t.BuildMenu(menu);
+    const shvi::ui::Page* veh = nullptr;
+    const shvi::ui::Page* ed = nullptr;
+    for (const auto& it : menu.Root().Items())
+        if (it.label == "Vehicles") veh = it.page;
+    CHECK(veh != nullptr);
+    if (!veh) return;
+    for (const auto& it : veh->Items())
+        if (it.label == "Car editor") ed = it.page;
+    CHECK(ed != nullptr);
+    if (!ed) return;
+    std::vector<const shvi::ui::Item*> rows;
+    const shvi::ui::Page* unnamed = nullptr;  // the fake host's categories have no name: on their own page
+    for (const auto& it : ed->Items()) {
+        if (it.kind == shvi::ui::Item::Choice) rows.push_back(&it);
+        if (it.kind == shvi::ui::Item::Submenu && it.label.rfind("Categories not named yet", 0) == 0) unnamed = it.page;
+    }
+    CHECK(rows.empty() && unnamed != nullptr);
+    if (unnamed)
+        for (const auto& it : unnamed->Items())
+            if (it.kind == shvi::ui::Item::Choice) rows.push_back(&it);
+    CHECK(rows.size() == 2);
+    if (rows.empty()) return;
+    const shvi::ui::Item& row = *rows[0];
+    CHECK(row.options.size() == 3 && row.options[0] == "Stock");
+    CHECK(row.options[1] == "Part 1/2");  // no name for the part (hash 0 in the fake host)
+
+    *row.ival = 1;
+    row.onSelect();
+    CHECK(Count("_0xF8D9720AB9633C40") == 1 && Count("_0xBAF45734DD937C4E") == 0);
+    CHECK(Count("VI_VEHICLE_APPLY_VARIATION") == 1);
+    fx.Frame(400);  // a row changed again waits its gap (300 ms)
+    *row.ival = 2;
+    row.onSelect();
+    CHECK(Count("_0xBAF45734DD937C4E") == 1 && Count("_0xF8D9720AB9633C40") == 2);
+    fx.Frame(400);
+    *row.ival = 0;
+    row.onSelect();
+    CHECK(Count("_0xBAF45734DD937C4E") == 2 && Count("_0xF8D9720AB9633C40") == 2);
+
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {0, 0};  // got out
+    fx.Frame(600);
+    *row.ival = 1;
+    row.onSelect();
+    CHECK(Count("_0xF8D9720AB9633C40") == 2);  // not fitted on a car the player is not in
+
+    // a car with more than 256 categories (seen in game): each list that does not fit is read again, whole
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    g_results[H("VI_VEHICLE_MOD_LIST")] = {300};
+    fx.Frame(600);
+    const int before = Count("VI_VEHICLE_MOD_LIST");
+    shvi::ui::Menu third("VI TRAINER");
+    fx.t.BuildMenu(third);
+    for (const auto& it : third.Root().Items())
+        if (it.label == "Vehicles")
+            for (const auto& v : it.page->Items())
+                if (v.label == "Car editor" && !v.page->Items().empty()) v.page->Items()[0].onSelect();
+    CHECK(Count("VI_VEHICLE_MOD_LIST") - before == 2 + 300 * 2);
+    const Call* big = Last("VI_VEHICLE_MOD_LIST");
+    CHECK(big && big->args.size() >= 5 && big->args[4] == 300);  // the second read has room for all 300
+}
+
+// Car editor, specialist shops: with shvi\trainer_partshops.txt the page names the car's shop kind, each part shows
+// its kinds, and "Show parts from" keeps one kind's parts, the fitted one keeping its place and fit still working.
+void TestCarEditorShops() {
+    using trainer::Trainer;
+    CHECK(Trainer::ShopKindsText(0) == "");
+    CHECK(Trainer::ShopKindsText(1ull << 10) == "Tuner");
+    CHECK(Trainer::ShopKindsText((1ull << 2) | (1ull << 10)) == "Luxury, Tuner");
+    CHECK(Trainer::ShopKindsText((1ull << 0) | (1ull << 2) | (1ull << 4) | (1ull << 10)) == "Donk, Luxury +2");
+    CHECK(Trainer::ShopKindsText(1ull << 17) == "Special");  // a bit no known shop uses
+
+    // the fake host's parts all hash 0 and its car's model key is 0x5EED
+    const auto path = (std::filesystem::temp_directory_path() / "chiev_test_partshops.txt").string();
+    if (std::FILE* f = std::fopen(path.c_str(), "w")) {
+        std::fputs("# Parts\n0x00000000 0x400\n0x12345678 0x\n# Cars\n0x0000000000005EED 0x404\n", f);
+        std::fclose(f);
+    }
+    Fixture fx;
+    fx.t.SetPartShopsFile(path);
+    std::filesystem::remove(path);
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    g_results[H("GET_ENTITY_MODEL")] = {0x5EEDu};
+    g_results[H("VI_VEHICLE_MOD_LIST")] = {2};
+    fx.Frame(600);  // the player is seen in the car
+    auto editor =[&](shvi::ui::Menu& m) -> const shvi::ui::Page* {
+        fx.t.BuildMenu(m);
+        for (const auto& it : m.Root().Items())
+            if (it.label == "Vehicles")
+                for (const auto& v : it.page->Items())
+                    if (v.label == "Car editor") return v.page;
+        return nullptr;
+    };
+    shvi::ui::Menu first("VI TRAINER");
+    if (const auto* p = editor(first); p && !p->Items().empty()) p->Items()[0].onSelect();  // "Read this car again"
+
+    shvi::ui::Menu menu("VI TRAINER");
+    const shvi::ui::Page* ed = editor(menu);
+    CHECK(ed != nullptr);
+    if (!ed) return;
+    const shvi::ui::Item* specialist = nullptr;
+    const shvi::ui::Item* filter = nullptr;
+    const shvi::ui::Page* unnamed = nullptr;
+    for (const auto& it : ed->Items()) {
+        if (it.label.rfind("This car's specialist", 0) == 0) specialist = &it;
+        if (it.label == "Show parts from") filter = &it;
+        if (it.kind == shvi::ui::Item::Submenu && it.label.rfind("Categories not named yet", 0) == 0) unnamed = it.page;
+    }
+    CHECK(specialist && specialist->label == "This car's specialist: Luxury, Tuner");
+    CHECK(filter && filter->options.size() == 2);  // every shop, then the one kind its 4 parts carry
+    if (!filter || filter->options.size() != 2 || !unnamed) return;
+    CHECK(filter->options[0] == "Every shop" && filter->options[1] == "Tuner, this car's (4)");
+    const shvi::ui::Item* row = nullptr;
+    for (const auto& it : unnamed->Items())
+        if (it.kind == shvi::ui::Item::Choice) { row = &it; break; }
+    CHECK(row && row->options.size() == 3 && row->options[1] == "Part 1/2 [Tuner]");
+    if (!row) return;
+    *row->ival = 2;
+    row->onSelect();
+    CHECK(Count("_0xF8D9720AB9633C40") == 1);
+
+    // only the Tuner parts: the same two, the one fitted still chosen in its row
+    *filter->ival = 1;
+    filter->onSelect();
+    shvi::ui::Menu again("VI TRAINER");
+    const shvi::ui::Page* ed2 = editor(again);
+    const shvi::ui::Page* unnamed2 = nullptr;
+    if (ed2)
+        for (const auto& it : ed2->Items())
+            if (it.kind == shvi::ui::Item::Submenu && it.label.rfind("Categories not named yet", 0) == 0) unnamed2 = it.page;
+    CHECK(unnamed2 != nullptr);
+    if (!unnamed2) return;
+    const shvi::ui::Item* row2 = nullptr;
+    for (const auto& it : unnamed2->Items())
+        if (it.kind == shvi::ui::Item::Choice) { row2 = &it; break; }
+    CHECK(row2 && row2->options.size() == 3 && *row2->ival == 2);
+}
+
+// Car editor tools on a car with two categories: the spoiler (A1, A2) and an unnamed one (B1, B2 "Red LEDs",
+// B3 "Donk Build - Elite"). Spoilers fit again, each fit logged before and after with the car's items around a
+// spoiler; red LEDs, pro builds, saved looks, everything stock and the random look go through the same fit.
+// The editor reads the car's own parts (VI_VEHICLE_ITEMS_READ): Stock puts them back, a saved look keeps the whole car
+// and putting it on undoes every change made since (the game, 2026-12-13: a look kept only the one part fitted here).
+void TestCarEditorCarParts() {
+    const auto looks = (std::filesystem::temp_directory_path() / "chiev_test_carlooks3.txt").string();
+    std::filesystem::remove(looks);
+    constexpr std::uint32_t kCol = 0xC0, kLed = 0xD0, kX = 0xE0, kZ = 0xF0, kTrackerSlot = 0x8C570222u;
+    const std::map<std::uint32_t, std::vector<std::uint32_t>> rows = {
+        {kCol, {0xC1, 0xC2, 0xC3}}, {kLed, {0xD1, 0xD2}}, {kX, {0xE1, 0xE2}}, {kZ, {0xF1, 0xF2}}};
+    std::map<std::uint32_t, std::uint32_t> car = {{kCol, 0xC2}, {kLed, 0xD1}, {kZ, 0xF9}, {kTrackerSlot, 0xBCD8A25Fu}};
+    const std::map<std::uint32_t, std::uint32_t> asItCame = car;
+    auto rowOf = [&](std::uint32_t part) -> std::uint32_t {
+        for (const auto& [c, v] : rows)
+            for (std::uint32_t x : v)
+                if (x == part) return c;
+        return part == 0xF9 ? kZ : 0;
+    };
+    Fixture fx;
+    fx.t.SetCarLooksFile(looks);
+    g_bound.insert(H("VI_VEHICLE_ITEMS_READ"));
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    g_results[H("GET_ENTITY_MODEL")] = {0xBEEFu};
+    g_onCall = [&](std::uint64_t h, const std::vector<std::uint64_t>& a) {
+        if (h == H("VI_VEHICLE_MOD_LIST") && a.size() >= 5) {
+            std::vector<std::uint32_t> v;
+            if (a[2] == 0) {
+                for (const auto& [c, parts] : rows) v.push_back(c);
+            } else if (auto it = rows.find(static_cast<std::uint32_t>(a[2])); it != rows.end()) {
+                v = it->second;
+            }
+            auto* out = reinterpret_cast<std::uint32_t*>(a[3]);
+            for (std::size_t i = 0; i < v.size() && i < a[4]; ++i) out[i] = v[i];
+            g_ret[0] = v.size();
+        } else if (h == H("VI_VEHICLE_ITEMS_READ") && a.size() >= 4) {
+            auto* out = reinterpret_cast<std::uint32_t*>(a[2]);
+            std::uint64_t n = 0;
+            for (const auto& [slot, key] : car) {
+                if (n < a[3]) {
+                    out[2 * n] = slot;
+                    out[2 * n + 1] = key;
+                }
+                ++n;
+            }
+            g_ret[0] = n;
+        } else if (h == H("_0xF8D9720AB9633C40") && a.size() >= 3) {  // fit: in the place of the part there
+            const auto part = static_cast<std::uint32_t>(a[2]);
+            if (std::uint32_t c = rowOf(part)) car[c] = part;
+        } else if (h == H("_0xBAF45734DD937C4E") && a.size() >= 3) {  // remove
+            const auto part = static_cast<std::uint32_t>(a[2]);
+            if (auto it = car.find(rowOf(part)); it != car.end() && it->second == part) car.erase(it);
+        }
+    };
+    fx.Frame(600);
+    std::unique_ptr<shvi::ui::Menu> menu;
+    auto item = [&](const std::string& label) -> const shvi::ui::Item* {
+        menu = std::make_unique<shvi::ui::Menu>("VI TRAINER");
+        fx.t.BuildMenu(*menu);
+        const shvi::ui::Page* ed = nullptr;
+        for (const auto& it : menu->Root().Items())
+            if (it.label == "Vehicles")
+                for (const auto& v : it.page->Items())
+                    if (v.label == "Car editor") ed = v.page;
+        if (!ed) return nullptr;
+        for (const auto& it : ed->Items())
+            if (it.label == label) return &it;
+        for (const auto& it : ed->Items())
+            if (it.kind == shvi::ui::Item::Submenu && it.label.rfind("Categories not named yet", 0) == 0)
+                for (const auto& u : it.page->Items())
+                    if (u.label == label) return &u;
+        return nullptr;
+    };
+    auto pick = [&](const char* row, int sel) {
+        const shvi::ui::Item* r = item(row);
+        CHECK(r != nullptr);
+        if (!r) return;
+        fx.Frame(400);  // a player's pace: a row changed again waits its gap (300 ms)
+        *r->ival = sel;
+        r->onSelect();
+    };
+    auto logged = [&](const char* s) {
+        for (const auto& l : g_log)
+            if (l.find(s) != std::string::npos) return true;
+        return false;
+    };
+    auto fitsOf = [&](std::uint32_t part) {
+        int n = 0;
+        for (const auto& c : g_calls)
+            if (c.hash == H("_0xF8D9720AB9633C40") && c.args.size() >= 3 && static_cast<std::uint32_t>(c.args[2]) == part) ++n;
+        return n;
+    };
+    if (const auto* r = item("Read this car again")) r->onSelect();
+    CHECK(logged("the car has 4 parts on, 3 in the editor's categories (2 of them in their row)"));
+    // the car's own part shows as Stock
+    const shvi::ui::Item* col = item("Category 000000C0");
+    CHECK(col && *col->ival == 0);
+
+    // the whole car saved, the tracker (not an editor category) left out
+    if (const auto* s = item("Save this look")) s->onSelect();
+    std::string saved;
+    if (std::FILE* f = std::fopen(looks.c_str(), "r")) {
+        char line[512] = {};
+        if (std::fgets(line, sizeof(line), f)) saved = line;
+        std::fclose(f);
+    }
+    CHECK(saved.rfind("0x000000000000BEEF|Look 1|full| 0x000000C0:0x000000C2 0x000000D0:0x000000D1 0x000000F0:0x000000F9", 0) == 0);
+    // the same car again is not a second look
+    if (const auto* s = item("Save this look")) s->onSelect();
+    {
+        int lines = 0;
+        if (std::FILE* f = std::fopen(looks.c_str(), "r")) {
+            char line[512];
+            while (std::fgets(line, sizeof(line), f)) ++lines;
+            std::fclose(f);
+        }
+        CHECK(lines == 1 && logged("not saved, the same as Look 1"));
+    }
+
+    // changes: another colour (the car's own is replaced, not taken off first), a new part, other lights, a part in the
+    // row whose own part the row does not offer
+    pick("Category 000000C0", 1);
+    pick("Category 000000E0", 2);
+    pick("Category 000000D0", 2);
+    pick("Category 000000F0", 1);
+    CHECK(car[kCol] == 0xC1 && car[kX] == 0xE2 && car[kLed] == 0xD2 && car[kZ] == 0xF1);
+    CHECK(Count("_0xBAF45734DD937C4E") == 0);
+
+    // putting the look on gives back the car as it was saved
+    if (const auto* p = item("Put it on")) p->onSelect();
+    CHECK(car == asItCame);
+    CHECK(logged("Look 1 put on: 3 fitted, 1 taken off, 0 already there, 0 not on this car"));
+    CHECK(item("Category 000000C0") && *item("Category 000000C0")->ival == 0);
+
+    // putting it on again changes nothing
+    const std::size_t calls = g_calls.size();
+    if (const auto* p = item("Put it on")) p->onSelect();
+    CHECK(car == asItCame);
+    CHECK(logged("Look 1 put on: 0 fitted, 0 taken off, 4 already there, 0 not on this car"));
+    int changes = 0;
+    for (std::size_t k = calls; k < g_calls.size(); ++k)
+        changes += (g_calls[k].hash == H("_0xF8D9720AB9633C40") || g_calls[k].hash == H("_0xBAF45734DD937C4E")) ? 1 : 0;
+    CHECK(changes == 0);
+
+    // undo every change: the same, from what the car had when the editor read it
+    pick("Category 000000C0", 3);
+    pick("Category 000000F0", 2);
+    pick("Category 000000E0", 1);
+    CHECK(car[kCol] == 0xC3 && car[kZ] == 0xF2 && car[kX] == 0xE1);
+    const int f9 = fitsOf(0xF9);
+    if (const auto* u = item("Undo every change")) u->onSelect();
+    CHECK(car == asItCame);
+    CHECK(fitsOf(0xF9) == f9 + 1);  // the car's own part, put back though its row does not list it
+
+    // Stock in one row: that row only
+    pick("Category 000000C0", 1);
+    pick("Category 000000D0", 2);
+    if (const auto* r = item("Category 000000D0")) {  // the same row again at once: fitted once its gap has passed
+        *r->ival = 0;
+        r->onSelect();
+    }
+    CHECK(car[kLed] == 0xD2 && car[kCol] == 0xC1);
+    fx.Frame(400);
+    CHECK(car[kLed] == 0xD1 && car[kCol] == 0xC1);
+    std::filesystem::remove(looks);
+}
+
+void TestCarEditorTools() {
+    using trainer::Trainer;
+    CHECK(Trainer::PartGroup("Leather / Mock Crocodile Leather ...") == "Interior");
+    CHECK(Trainer::PartGroup("Painted / Black Plastic ...") == "Paint and materials");
+    CHECK(Trainer::PartGroup("Gloss / Smooth Gloss / Solid Metallic ...") == "Paint and materials");
+    CHECK(Trainer::PartGroup("Carbon Hood") == "Body");  // the piece first, its material second
+    CHECK(Trainer::PartGroup("bike_mudguard_f") == "Body");
+    CHECK(Trainer::PartGroup("Twin Stripe / Bolt Racer ...") == "Stickers, plates and livery");
+
+    const auto dir = std::filesystem::temp_directory_path();
+    const auto names = (dir / "chiev_test_partnames2.txt").string();
+    const auto looks = (dir / "chiev_test_carlooks.txt").string();
+    std::filesystem::remove(looks);
+    if (std::FILE* f = std::fopen(names.c_str(), "w")) {
+        std::fputs("0x000000B2 Red LEDs\n0x000000B3 Donk Build - Elite\n", f);
+        std::fclose(f);
+    }
+    constexpr std::uint32_t kSpoiler = 0x8CB81681u, kOther = 0x11111111u;
+    Fixture fx;
+    fx.t.SetPartNamesFile(names);
+    fx.t.SetCarLooksFile(looks);
+    std::filesystem::remove(names);
+    g_results[H("GET_VEHICLE_PED_IS_USING")] = {kVeh.lo, kVeh.hi};
+    g_results[H("GET_ENTITY_MODEL")] = {0xC0FFEEu};
+    g_onCall = [&](std::uint64_t h, const std::vector<std::uint64_t>& a) {
+        if (h != H("VI_VEHICLE_MOD_LIST") || a.size() < 5) return;
+        std::vector<std::uint32_t> v;
+        if (a[2] == 0) v = {kSpoiler, kOther};
+        else if (a[2] == kSpoiler) v = {0xA1, 0xA2};
+        else if (a[2] == kOther) v = {0xB1, 0xB2, 0xB3};
+        auto* out = reinterpret_cast<std::uint32_t*>(a[3]);
+        for (std::size_t i = 0; i < v.size() && i < a[4]; ++i) out[i] = v[i];
+        g_ret[0] = v.size();
+    };
+    fx.Frame(600);
+    std::unique_ptr<shvi::ui::Menu> menu;
+    const shvi::ui::Page* ed = nullptr;
+    auto build = [&] {
+        menu = std::make_unique<shvi::ui::Menu>("VI TRAINER");
+        fx.t.BuildMenu(*menu);
+        ed = nullptr;
+        for (const auto& it : menu->Root().Items())
+            if (it.label == "Vehicles")
+                for (const auto& v : it.page->Items())
+                    if (v.label == "Car editor") ed = v.page;
+    };
+    // an item of the editor page or of its "not named yet" page
+    auto item = [&](const std::string& label) -> const shvi::ui::Item* {
+        build();
+        if (!ed) return nullptr;
+        for (const auto& it : ed->Items())
+            if (it.label == label) return &it;
+        for (const auto& it : ed->Items())
+            if (it.kind == shvi::ui::Item::Submenu && it.label.rfind("Categories not named yet", 0) == 0)
+                for (const auto& u : it.page->Items())
+                    if (u.label == label) return &u;
+        return nullptr;
+    };
+    auto fits = [&](std::uint32_t part) {  // how many times this part was fitted
+        int n = 0;
+        for (const auto& c : g_calls)
+            if (c.hash == H("_0xF8D9720AB9633C40") && c.args.size() >= 3 && static_cast<std::uint32_t>(c.args[2]) == part) ++n;
+        return n;
+    };
+    auto removes = [&](std::uint32_t part) {
+        int n = 0;
+        for (const auto& c : g_calls)
+            if (c.hash == H("_0xBAF45734DD937C4E") && c.args.size() >= 3 && static_cast<std::uint32_t>(c.args[2]) == part) ++n;
+        return n;
+    };
+    auto logged = [&](const char* s) {
+        for (const auto& l : g_log)
+            if (l.find(s) != std::string::npos) return true;
+        return false;
+    };
+    if (const auto* r = item("Read this car again")) r->onSelect();
+
+    // the spoiler row fits, logged begin / end
+    const shvi::ui::Item* spoiler = item("Spoiler");
+    CHECK(spoiler && spoiler->options.size() == 3);
+    if (!spoiler) return;
+    *spoiler->ival = 1;
+    spoiler->onSelect();
+    CHECK(fits(0xA1) == 1);
+    CHECK(logged("fit part 0x000000A1 (category 0x8CB81681, spoiler)") && logged("fit part 0x000000A1: end"));
+    CHECK(logged("refresh the car: begin") && logged("refresh the car: end"));
+
+    // red LEDs, by name
+    if (const auto* r = item("Red LED headlights")) r->onSelect();
+    CHECK(fits(0xB2) == 1);
+    // pro builds: one, fitted in its row (the red LEDs come off first: same row)
+    const shvi::ui::Item* pro = item("Pro build");
+    CHECK(pro && pro->options.size() == 2 && pro->options[1] == "Donk Build - Elite");
+    if (pro) {
+        *pro->ival = 1;
+        pro->onSelect();
+    }
+    CHECK(fits(0xB3) == 1 && removes(0xB2) == 1);
+    // pro builds are spaced 1.2 s: scrolling past one fits only where it stops
+    if (pro) {
+        *pro->ival = 0;
+        pro->onSelect();
+        *pro->ival = 1;
+        pro->onSelect();
+        *pro->ival = 0;
+        pro->onSelect();
+    }
+    CHECK(removes(0xB3) == 0);
+    fx.Frame(600);
+    CHECK(removes(0xB3) == 0);
+    fx.Frame(700);
+    CHECK(removes(0xB3) == 1 && fits(0xB3) == 1);
+
+    // without the car's own parts (an older core): save, undo and put on refuse, and change nothing
+    const std::size_t before = g_calls.size();
+    if (const auto* s = item("Save this look")) s->onSelect();
+    if (const auto* s = item("Undo every change")) s->onSelect();
+    CHECK(!std::filesystem::exists(looks));
+    CHECK(item("Saved look") == nullptr);
+    int changed = 0;
+    for (std::size_t k = before; k < g_calls.size(); ++k)
+        changed += (g_calls[k].hash == H("_0xF8D9720AB9633C40") || g_calls[k].hash == H("_0xBAF45734DD937C4E")) ? 1 : 0;
+    CHECK(changed == 0);
+    // an older look in the file is listed, but not put on
+    if (std::FILE* f = std::fopen(looks.c_str(), "w")) {
+        std::fputs("0x0000000000C0FFEE|Look 1| 0x8CB81681:0x000000A1\n", f);
+        std::fclose(f);
+    }
+    fx.t.SetCarLooksFile(looks);
+    if (const auto* r = item("Read this car again")) r->onSelect();
+    const shvi::ui::Item* look = item("Saved look");
+    CHECK(look && look->options.size() == 1 && look->options[0] == "Look 1 (1 parts)");
+    const int a1 = fits(0xA1);
+    if (const auto* p = item("Put it on")) p->onSelect();
+    CHECK(fits(0xA1) == a1);
+
+    // random look: never the spoiler, never a build; only B1 or B2 in the other row
+    const int a = fits(0xA1) + fits(0xA2), b = fits(0xB1) + fits(0xB2), c = fits(0xB3);
+    if (const auto* r = item("Random look")) r->onSelect();
+    CHECK(fits(0xA1) + fits(0xA2) == a && fits(0xB3) == c && fits(0xB1) + fits(0xB2) == b + 1);
+
+    // deleting the look rewrites the file without it
+    if (const auto* d = item("Delete it")) d->onSelect();
+    CHECK(std::filesystem::exists(looks) && std::filesystem::file_size(looks) == 0);
+    CHECK(item("Saved look") == nullptr);
+    std::filesystem::remove(looks);
+}
+
+// SHVI_PT_CHECK=<pt.txt>: the menu in Portuguese, Lucia's outfits row as the game shows it
+void PtCheck() {
+    const char* path = std::getenv("SHVI_PT_CHECK");
+    if (!path) return;
+    trainer::lang::Table t;
+    if (!t.Load(path)) { std::printf("PT: no file\n"); return; }
+    std::printf("PT: %zu texts\n", t.Size());
+    Fixture fx;
+    shvi::ui::Translator() = trainer::lang::MakeTranslator(t, false);
+    shvi::ui::Menu menu("VI TRAINER");
+    fx.t.BuildMenu(menu);
+    for (const auto& it : menu.Root().Items()) {
+        if (!it.page) continue;
+        for (const auto& sub : it.page->Items())
+            if (sub.kind == shvi::ui::Item::Choice && sub.options.size() > 50)
+                std::printf("PT: [%s] %s: %zu options, first '%s', image %d\n", it.label.c_str(), sub.label.c_str(), sub.options.size(),
+                            sub.options[0].c_str(), sub.imageFn ? 1 : 0);
+    }
+    menu.SetOpen(true);
+    menu.OpenPage(*fx.t.SearchAllPage());
+    for (const char* q : {"car", "carro", "dinheiro", "policia", "vestido", "tema", "som", "vida", "voar", "arma", "roupa", "teleporte", "imortal", "helicopetro", "rastreador"}) {
+        const_cast<shvi::ui::Page&>(menu.Current()).SetFilter(q);
+        std::printf("PT '%s' (%zu):", q, menu.Current().Items().size());
+        for (std::size_t i = 0; i < menu.Current().Items().size() && i < 6; ++i)
+            std::printf("  %s [%s]", menu.Current().Items()[i].label.c_str(), menu.Current().Items()[i].where.c_str());
+        std::printf("\n");
+    }
+    shvi::ui::Translator() = nullptr;
+}
+
 int main() {
+    PtCheck();
     std::setvbuf(stdout, nullptr, _IONBF, 0);  // a crash still shows the tests that ran
     BenchMenu();
+    std::printf("> TestCarEditor\n"); TestCarEditor();
+    std::printf("> TestCarEditorShops\n"); TestCarEditorShops();
+    std::printf("> TestCarEditorTools\n"); TestCarEditorTools();
+    std::printf("> TestCarEditorCarParts\n"); TestCarEditorCarParts();
     std::printf("> TestMetaTable\n"); TestMetaTable();
     std::printf("> TestEveryNeedIsANamedNative\n"); TestEveryNeedIsANamedNative();
     std::printf("> TestNothingBoundMeansNothingCalled\n"); TestNothingBoundMeansNothingCalled();
@@ -1419,16 +2687,23 @@ int main() {
     std::printf("> TestVehicleFeaturesNeedAVehicle\n"); TestVehicleFeaturesNeedAVehicle();
     std::printf("> TestTeleportMovesTheVehicleWhenDriving\n"); TestTeleportMovesTheVehicleWhenDriving();
     std::printf("> TestWaypoint\n"); TestWaypoint();
+    std::printf("> TestEngineTeleportKeepsTheCar\n"); TestEngineTeleportKeepsTheCar();
+    std::printf("> TestMissionStart\n"); TestMissionStart();
     std::printf("> TestTimeAndWeather\n"); TestTimeAndWeather();
     std::printf("> TestWorldUsesNearbyEntitiesOnly\n"); TestWorldUsesNearbyEntitiesOnly();
     std::printf("> TestPedCashBlocked\n"); TestPedCashBlocked();
     std::printf("> TestCashFindsJasonsCarriedItem\n"); TestCashFindsJasonsCarriedItem();
     std::printf("> TestMenuBuilds\n"); TestMenuBuilds();
+    std::printf("> TestClothesAndNames\n"); TestClothesAndNames();
+    std::printf("> TestSearch\n"); TestSearch();
+    std::printf("> TestMouseWindow\n"); TestMouseWindow();
+    std::printf("> TestThemeDecor\n"); TestThemeDecor();
     std::printf("> TestMenuSizeIsKept\n"); TestMenuSizeIsKept();
     std::printf("> TestFirstPerson\n"); TestFirstPerson();
     std::printf("> TestFirstPersonEntry\n"); TestFirstPersonEntry();
     std::printf("> TestRememberMods\n"); TestRememberMods();
     std::printf("> TestVehicleCatalogPages\n"); TestVehicleCatalogPages();
+    std::printf("> TestVehiclePresets\n"); TestVehiclePresets();
     std::printf("> TestStatusLine\n"); TestStatusLine();
     std::printf("> TestWeaponGiveThroughWrapper\n"); TestWeaponGiveThroughWrapper();
     std::printf("> TestCarClasses\n"); TestCarClasses();
@@ -1441,6 +2716,11 @@ int main() {
     std::printf("> TestLanguages\n"); TestLanguages();
     std::printf("> TestLookThroughModelWrapper\n"); TestLookThroughModelWrapper();
     std::printf("> TestBecomeSomeone\n"); TestBecomeSomeone();
+    std::printf("> TestLongListPick\n"); TestLongListPick();
+    std::printf("> TestRememberValues\n"); TestRememberValues();
+    std::printf("> TestKeyBindings\n"); TestKeyBindings();
+    std::printf("> TestAutoDriveNeedsDriver\n"); TestAutoDriveNeedsDriver();
+    std::printf("> TestExperimentalKeptForOldSettings\n"); TestExperimentalKeptForOldSettings();
     std::printf("trainer tests: %d checks, %d failed\n", g_checks, g_fail);
     return g_fail ? 1 : 0;
 }

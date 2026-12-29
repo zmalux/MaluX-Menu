@@ -15,7 +15,8 @@
 //   UI_DISABLE_MENU_CONTROLS()   keep menu keys away from the game this frame
 //   i32 UI_DRAW_IMAGE(const char* relative, float x, float y, float w, float h, u32 rgba, float radius, i32 fit)
 //                a picture from the host's picture folder (Windows: <game>\shvi\images\; extension optional);
-//                fit 0 stretch, 1 inside, 2 fill. Returns 1 when the picture exists, 0 when not (draws nothing).
+//                fit 0 stretch, 1 inside, 2 fill, 3 the mouse pointer (x, y: its corner from the mouse;
+//                drawn instead of the host's arrow while UI_MOUSE has the pointer). Returns 1 when the picture exists, 0 when not (draws nothing).
 //   u64 UI_MOUSE(i32 want)       want 1 every frame the menu needs the pointer: the host frees and draws it
 //                and keeps the mouse away from the game. Bits 0..15 x, 16..31 y (of 65535), 32 left button,
 //                33 right button, 40 valid. 0 where there is no pointer.

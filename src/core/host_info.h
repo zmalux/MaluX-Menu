@@ -48,8 +48,11 @@ inline HostInfo HostInfoFromTitle(HMODULE base, std::wstring_view exePath) {
     return h;
 }
 
-// Mods-folder start: larp and Darner map the title as a prepared copy named
-// larp-image-<hash>.dll / darner-image-<hash>[-p<hash>].dll.
+// Mods-folder start: larp and the larp forks (funk-larp, larp-amd, MiniXS, CNF, Luna, VODKA, Tequila, Neo keep larp's name;
+// Clancy and mothercore rename it) and Darner map the title as a prepared copy named larp-image-<hash>.dll /
+// clancy-image-<hash>.dll / mothercore-image-<hash>.dll / darner-image-<hash>[-p<hash>].dll. VIctory builds
+// (VIctory-bogdy) name it victory-image-<hash>.dll; they have no mods folder, so the Chiev Launcher loads this DLL
+// into them before they start.
 inline bool StartsWithNoCase(std::wstring_view s, std::wstring_view prefix) {
     if (s.size() < prefix.size()) return false;
     for (std::size_t i = 0; i < prefix.size(); ++i) {
@@ -60,7 +63,36 @@ inline bool StartsWithNoCase(std::wstring_view s, std::wstring_view prefix) {
     return true;
 }
 inline bool IsLarpImageName(std::wstring_view baseName) {
-    return StartsWithNoCase(baseName, L"larp-image-") || StartsWithNoCase(baseName, L"darner-image-");
+    return StartsWithNoCase(baseName, L"larp-image-") || StartsWithNoCase(baseName, L"clancy-image-") ||
+           StartsWithNoCase(baseName, L"mothercore-image-") || StartsWithNoCase(baseName, L"victory-image-") ||
+           StartsWithNoCase(baseName, L"darner-image-");
+}
+
+// Tequila Native runs the prepared title as the process image. The loader
+// may temporarily present the classic host's path and original image size.
+// Check the build and code layout, plus the wrapper's two appended sections.
+struct TitleLayout {
+    DWORD timeDateStamp = 0;
+    DWORD sizeOfImage = 0;
+    DWORD textRva = 0;
+    DWORD textSize = 0;
+};
+
+inline bool IsTequilaNative(const pe::Module& main, DWORD stamp, const TitleLayout& title) {
+    if (!title.timeDateStamp || stamp != title.timeDateStamp || !title.sizeOfImage ||
+        main.image.size < title.sizeOfImage || !title.textRva || !title.textSize) return false;
+    const pe::Region game{main.image.begin, title.sizeOfImage};
+    bool code = false, data = false, entry = false;
+    for (const auto& s : main.sections) {
+        if (s.range.begin < game.begin) return false;
+        const auto rva = s.range.begin - game.begin;
+        if (s.name == ".text")
+            code = s.Executable() && rva == title.textRva && s.range.size == title.textSize &&
+                   game.Contains(s.range.begin, s.range.size);
+        if (s.name == ".pcdata") data = rva == title.sizeOfImage && s.range.size != 0;
+        if (s.name == ".pctext") entry = rva > title.sizeOfImage && s.Executable() && s.range.size != 0;
+    }
+    return code && data && entry;
 }
 
 // The title exe from the host's command line (`larp.exe run "<game_exe>" --execute ...`,

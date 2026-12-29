@@ -1,0 +1,41 @@
+GNU GENERAL PUBLIC LICENSE
+Version 3, 29 June 2007
+
+M0 Mod Menu — Auto-Tuning DirectX 12 Performance Suite & Built-In GTA VI Trainer for Larp
+Copyright (C) 2026 M0 Mod Menu Contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+================================================================================
+THIRD-PARTY COMPONENTS & ATTRIBUTIONS
+================================================================================
+
+1. menyoo-dx12 (MIT License)
+   https://github.com/joeplenty/menyoo-dx12
+   Pure-Rust DirectX 12 overlay inspiration and cleanroom GTA VI 1.0.2.1 trainer
+   engine architecture (`rvas.json` / `names.json` main-thread hook concepts).
+
+2. Protagonist Swap Mod (GPL-3.0-or-later)
+   https://github.com/Sweet-Victory/protagonist-swap-mod
+   Integrated protagonist & outfit swapping engine (alpha 1.4), extended with a
+   3-layer rapid-swap crash shield (450 ms edit debounce, session streaming
+   deduplication, and 650 ms live apply cooldown).
+
+3. leonida-formats / BCPack Decompressor (MIT / Apache-2.0)
+   Cleanroom pure-Rust BCPack / Oodle-style texture stream decompressor used at
+   runtime to decode vehicle showroom textures directly from the user's own
+   locally installed game archives. Zero copyrighted game assets are distributed
+   with M0 Mod Menu.
+
+4. zlib-rs (Zlib License)
+   Memory-safe Rust zlib decompression and PNG encoding.

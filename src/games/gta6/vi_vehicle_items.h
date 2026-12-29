@@ -31,6 +31,11 @@
 //
 // Engine functions (bound in gta6_profile.cpp), a vehicle given as its 16-byte script reference (two slots):
 //   VI_VEHICLE_ITEMS_LOG(ref) -> i32            logs every item (read only); the item count, or < 0
+//   VI_VEHICLE_ITEMS_READ(ref, u32* out, max) -> i32  the items whose slot is known, as pairs: out[2i] the slot (the
+//                                               part category's hash), out[2i+1] the item's key (the part's hash);
+//                                               at most `max` pairs written (out holds 2 * max); the pair count, or < 0
+//                                               (read in game 2026-12-13: a sports car's 183 items, every slot one of
+//                                               the car's part categories from VI_VEHICLE_MOD_LIST)
 //   VI_VEHICLE_TRACKER_COUNT(ref) -> i32        tracker items on the vehicle, or < 0
 //   VI_VEHICLE_REMOVE_TRACKERS(ref) -> i32      removes them, tells the game once; how many went, or < 0
 //   VI_VEHICLE_GET_PAINT(ref, which) -> i64     colour `which` (0 primary, 1 secondary) as 0xRRGGBB, or < 0
@@ -336,6 +341,27 @@ inline std::int32_t LogItems(std::uint64_t lo, std::uint64_t hi) {
             SHVI_LOG("gta6: vehicle item %3d/%d: key 0x%08X%s", i, total, it.key, note);
     }
     return total;
+}
+
+// The car's items as (slot, key) pairs, read only: what a saved look keeps, and what the car editor shows as fitted.
+inline std::int32_t ReadItemPairs(std::uint64_t lo, std::uint64_t hi, std::uint32_t* out, std::int32_t max) {
+    if (max < 0 || (max > 0 && !out)) return kBadArgument;
+    std::uintptr_t v = 0, list = 0;
+    std::uint32_t id = 0;
+    if (std::int32_t rc = FindList(lo, hi, &v, &list, &id)) return rc;
+    Item buf[kMaxItems];
+    const int total = SehReadItems(list, g_state.typeVtables, buf, static_cast<int>(kMaxItems));
+    if (total < 0) return kUnreadable;
+    std::int32_t n = 0;
+    for (int i = 0; i < total && i < static_cast<int>(kMaxItems); ++i) {
+        if (!buf[i].typed) continue;
+        if (n < max) {
+            out[2 * n] = buf[i].slot;
+            out[2 * n + 1] = buf[i].key;
+        }
+        ++n;
+    }
+    return n;
 }
 
 inline std::int32_t RemoveTrackers(std::uint64_t lo, std::uint64_t hi) {

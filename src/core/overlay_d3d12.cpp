@@ -786,7 +786,7 @@ void DrawItems(const Chain& c, ImDrawList* dl, const draw::Frame& frame, float W
             continue;
         }
         if (it.kind == draw::Item::Kind::Image) {
-            DrawImage(c, dl, it, W, H);
+            if (it.flags != draw::kImagePointer) DrawImage(c, dl, it, W, H);  // the pointer goes last, over everything
             continue;
         }
         float size = it.scale * H * kTextScale;
@@ -945,7 +945,20 @@ void DrawFrame(void* p) {
         PrepareImages(c, *frame);
         DrawItems(c, dl, *frame, drawW, drawH);
     }
-    if (float mx = 0, my = 0; uiwin::CursorForPresent(&mx, &my)) DrawCursor(dl, mx * drawW, my * drawH, drawH);
+    const draw::Item* pointer = nullptr;  // the menu's own, once its picture is on the GPU
+    if (frame && !stale)
+        for (const draw::Item& it : *frame)
+            if (it.kind == draw::Item::Kind::Image && it.flags == draw::kImagePointer)
+                if (auto f = c.images.find(it.text); f != c.images.end() && f->second.res) pointer = &it;
+    if (float mx = 0, my = 0; uiwin::CursorForPresent(&mx, &my, pointer != nullptr)) {
+        if (pointer) {
+            draw::Item at = *pointer;
+            at.x += mx, at.y += my;
+            DrawImage(c, dl, at, drawW, drawH);
+        } else {
+            DrawCursor(dl, mx * drawW, my * drawH, drawH);
+        }
+    }
     if (G->testPattern) dl->AddRectFilled(ImVec2(8, 8), ImVec2(72, 40), IM_COL32(255, 0, 255, 255));
     ImGui::Render();
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), c.list);

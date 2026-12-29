@@ -35,6 +35,9 @@ Page* Find() {
 
 void Arm() {
     wchar_t v[8];
+    // Clancy and mothercore (larp forks) read CLANCY_TRAINER / MOTHERCORE_TRAINER; the others LARP_TRAINER.
+    for (const wchar_t* own : {L"CLANCY_TRAINER", L"MOTHERCORE_TRAINER"})
+        if (!GetEnvironmentVariableW(own, v, 8)) SetEnvironmentVariableW(own, L"1");
     if (GetEnvironmentVariableW(L"LARP_TRAINER", v, 8) || GetEnvironmentVariableW(L"DARNER_TRAINER", v, 8)) return;
     SetEnvironmentVariableW(L"LARP_TRAINER", L"1");
 }

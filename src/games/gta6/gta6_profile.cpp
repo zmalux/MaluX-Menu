@@ -52,6 +52,7 @@
 #include "games/gta6/vi_vehicle_items.h"
 #include "games/gta6/vi_map_fog.h"
 #include "games/gta6/vi_kerosene.h"
+#include "games/gta6/vi_wallet.h"
 #include "games/gta6/vi_sky.h"
 #include "games/gta6/vi_rainbo.h"
 #include "games/gta6/vi_menyoo.h"
@@ -1899,7 +1900,8 @@ std::uint32_t JasonVehicleItemSerial(std::uintptr_t item) {
         // in 08D17348 (48391B87 local type 0x972). Payload follows its type pointer.
         if (!IsStoryObject(item, 0x48391B87u, 0x972)) return 0;
         const auto* data = reinterpret_cast<const std::uint32_t*>(item + sizeof(std::uintptr_t));
-        return data[2] == 0x072B3FF4u && (data[7] & (1u << 11)) ? data[3] : 0;
+        // Jason's or Lucia's (MaluX 2026-12-15: Lucia's personal vehicle through the same service)
+        return (data[2] == 0x072B3FF4u || data[2] == 0xD058819Fu) && (data[7] & (1u << 11)) ? data[3] : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
 }
 
@@ -1915,7 +1917,8 @@ std::uint64_t JasonVehicleService() {
         if (!IsStoryObject(services, 0xC3607FD5u, 0x41A)) return 0;
         const auto manager = *reinterpret_cast<const std::uintptr_t*>(services + 0x58);
         if (!IsStoryObject(manager, 0x0E8E47D1u, 0x4D1)) return 0;
-        return *reinterpret_cast<const std::uint32_t*>(manager + 0x124) == 0x072B3FF4u ? manager : 0;
+        const std::uint32_t hero = *reinterpret_cast<const std::uint32_t*>(manager + 0x124);
+        return hero == 0x072B3FF4u || hero == 0xD058819Fu ? manager : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
 }
 
@@ -2171,18 +2174,28 @@ int SehCatalog(std::uint32_t* out, int max) {
     } __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
 }
 
+std::uint32_t SehLabel(std::uint32_t hash) {
+    __try {
+        std::uint32_t label = 0;
+        return g_fn.itemDefNameLabel(hash, &label, 0) ? label : 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
 int SehName(std::uint32_t hash, char* out, int size) {
     __try {
         std::uint32_t label = hash;
         g_fn.itemDefNameLabel(hash, &label, 0);
         const char* p = g_fn.textGetString(label, 1);
         if (!p) return 0;
-        // Printable ASCII only (the menu font and the search keys); other bytes are dropped.
+        // The game's UTF-8 text (2026-12-11: accents were dropped, "Padrão" read "Padro"); control bytes are dropped,
+        // and a character cut by the end of `out` is left out whole.
         int n = 0;
         for (int i = 0; i < 512 && p[i] && n + 1 < size; ++i) {
             const auto ch = static_cast<unsigned char>(p[i]);
-            if (ch >= 0x20 && ch < 0x7F) out[n++] = static_cast<char>(ch);
+            if (ch >= 0x20 && ch != 0x7F) out[n++] = static_cast<char>(ch);
         }
+        if (n + 1 >= size)
+            while (n > 0 && (static_cast<unsigned char>(out[n - 1]) & 0xC0) == 0x80) --n;
+        if (n > 0 && static_cast<unsigned char>(out[n - 1]) >= 0xC0) --n;
         out[n] = 0;
         return n;
     } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
@@ -2275,6 +2288,8 @@ std::int32_t Name(std::uint32_t hash, char* out, std::int32_t size) {
     out[0] = 0;
     return SehName(hash, out, size);
 }
+// u32 VI_ITEM_LABEL(u32 hash): the text label an item (weapon, part, garment) is named by; 0 if none.
+std::uint32_t Label(std::uint32_t hash) { return SehLabel(hash); }
 // bool VI_HAS_WEAPON_ITEM(u32 hash): whether the player's inventory holds the weapon.
 bool HasWeapon(std::uint32_t hash) { return SehHasWeapon(hash) == 1; }
 // int VI_GIVE_WEAPON(u32 hash, int ammo, bool anyThread): kQueued, kOwned (nothing added), kRetry or < 0.
@@ -2331,6 +2346,7 @@ void Bind(const pe::Region& image, EngineTable& engine) {
     g_fn = f;
     engine.Bind<std::int32_t(std::uint32_t*, std::int32_t)>(EngineHash("VI_WEAPON_CATALOG"), &Catalog);
     engine.Bind<std::int32_t(std::uint32_t, char*, std::int32_t)>(EngineHash("VI_WEAPON_NAME"), &Name);
+    engine.Bind<std::uint32_t(std::uint32_t)>(EngineHash("VI_ITEM_LABEL"), &Label);
     engine.Bind<bool(std::uint32_t)>(EngineHash("VI_HAS_WEAPON_ITEM"), &HasWeapon);
     engine.Bind<std::int32_t(std::uint32_t, std::int32_t, bool)>(EngineHash("VI_GIVE_WEAPON"), &Give);
     engine.Bind<std::int32_t(std::uint32_t, bool)>(EngineHash("VI_DRAW_WEAPON"), &Draw);
@@ -3493,6 +3509,9 @@ namespace vitems = gta6::vehicle_items;
 std::int32_t VehicleItemsLog(std::uint64_t lo, std::uint64_t hi) {
     return t_tickThread ? vitems::LogItems(lo, hi) : vitems::kNotGameThread;
 }
+std::int32_t VehicleItemsRead(std::uint64_t lo, std::uint64_t hi, std::uint64_t out, std::int32_t max) {
+    return t_tickThread ? vitems::ReadItemPairs(lo, hi, reinterpret_cast<std::uint32_t*>(out), max) : vitems::kNotGameThread;
+}
 std::int32_t VehicleTrackerCount(std::uint64_t lo, std::uint64_t hi) {
     return t_tickThread ? vitems::TrackerCount(lo, hi) : vitems::kNotGameThread;
 }
@@ -3523,6 +3542,11 @@ std::int32_t MetapedDress(std::uint64_t lo, std::uint64_t hi, std::uint64_t item
     return t_tickThread ? kero::metaped::Dress(lo, hi, reinterpret_cast<const std::uint32_t*>(items), n) : kero::kNotGameThread;
 }
 std::int32_t MapFogState() { return t_tickThread ? mapfog::StateBits() : mapfog::kNotGameThread; }
+// Kerosene's wallet (vi_wallet.h): wallet, bank and stash through the game's own inventory code. Plugin tick only.
+std::int32_t MoneyBucketSet(std::int32_t bucket, std::int64_t value) {
+    return t_tickThread ? gta6::kwallet::SetBucket(bucket, value) : gta6::kwallet::kNotGameThread;
+}
+std::int64_t MoneyBalance(std::int32_t which) { return t_tickThread ? gta6::kwallet::Balance(which) : gta6::kwallet::kNotGameThread; }
 
 // VI_PIN_OBJECT(pin) -> where the pinned object is now (0: none). The script runtime moves objects, so the address a
 // native returned goes stale; the strong handle the pin holds follows the object (Kerosene 0.9 spawn.cpp,
@@ -4328,6 +4352,8 @@ private:
             if (can & vitems::kCanRead) {
                 engine_.Bind<std::int32_t(std::uint64_t, std::uint64_t)>(EngineHash("VI_VEHICLE_ITEMS_LOG"), &VehicleItemsLog);
                 engine_.Bind<std::int32_t(std::uint64_t, std::uint64_t)>(EngineHash("VI_VEHICLE_TRACKER_COUNT"), &VehicleTrackerCount);
+                engine_.Bind<std::int32_t(std::uint64_t, std::uint64_t, std::uint64_t, std::int32_t)>(EngineHash("VI_VEHICLE_ITEMS_READ"),
+                                                                                                 &VehicleItemsRead);
             }
             if (can & vitems::kCanRemove)
                 engine_.Bind<std::int32_t(std::uint64_t, std::uint64_t)>(EngineHash("VI_VEHICLE_REMOVE_TRACKERS"), &VehicleRemoveTrackers);
@@ -4389,6 +4415,10 @@ private:
             const int can = kero::Install(exe.image.begin, exe.image.size, entityResolve_);
             if (can & 1) engine_.Bind<std::int32_t(std::int32_t)>(EngineHash("VI_FIRST_PERSON"), &FirstPersonSet);
             if (can & 2) engine_.Bind<std::int32_t(float)>(EngineHash("VI_SNOW_LEVEL"), &SnowLevelSet);
+            if (gta6::kwallet::Install(exe.image.begin, exe.image.size)) {
+                engine_.Bind<std::int32_t(std::int32_t, std::int64_t)>(EngineHash("VI_MONEY_BUCKET_SET"), &MoneyBucketSet);
+                engine_.Bind<std::int64_t(std::int32_t)>(EngineHash("VI_MONEY_BALANCE"), &MoneyBalance);
+            }
             if (gta6::sky::Install(exe.image.begin, exe.image.size))
                 engine_.Bind<std::int32_t(std::int32_t, float, float, float)>(EngineHash("VI_SKY_COLOR"), &SkyColorSet);
             if (gta6::rainbo::Install(exe.image.begin, exe.image.size))

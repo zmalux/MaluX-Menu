@@ -8,7 +8,7 @@
 // Pointer: while a menu asks for it every frame (UI_MOUSE(1)), the OS cursor is let out of any clip the
 // host set (larp pins it to the window centre for mouse look), its position is read relative to the
 // window the overlay draws on, and the overlay draws its own arrow (the host may have hidden the OS
-// cursor). When the menu stops asking for ~250 ms the clip the host had is put back.
+// cursor). When the menu stops asking for ~1 s the clip the host had is put back.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -27,11 +27,13 @@ void SetView(HWND__* hwnd, float clientW, float clientH);
 std::uint64_t PollMouse(bool want);
 // From the present thread: releases the pointer once the menu stopped asking; true (and the position in
 // 0..1 of the view) while the arrow should be drawn.
-bool CursorForPresent(float* nx, float* ny);
+bool CursorForPresent(float* nx, float* ny, bool own);  // own: the menu draws its own pointer (the OS one is hidden for it)
+// The window's WM_SETCURSOR: true (and the OS cursor hidden) while a menu draws its own pointer.
+bool HideOsCursor();
 // The wheel: the window procedure adds WM_MOUSEWHEEL deltas while a menu has the pointer (true: eaten);
 // PollMouse hands out whole notches in bits 48..55 (signed).
 bool AddWheel(int delta);
-// A menu asked for the pointer in the last ~250 ms (exported to the host: larp lets go of mouse look).
+// A menu asked for the pointer in the last ~1 s (exported to the host: larp lets go of mouse look).
 bool WantsPointer();
 
 }  // namespace shvi::uiwin
